@@ -80,6 +80,15 @@ public class EnseignantBanqueController {
     @Value("${bank.api.auth.password:}")
     private String authPassword;
 
+    @org.springframework.beans.factory.annotation.Value("${bank.establishment.id:}")
+    private String establishmentIdConfig;
+
+    /** Identifiant de l'établissement auprès de la banque, pré-rempli dans le formulaire d'ouverture. */
+    @org.springframework.web.bind.annotation.ModelAttribute("establishmentId")
+    public String establishmentId() {
+        return establishmentIdConfig;
+    }
+
     @GetMapping("/banque")
     public String banque(Model model, Principal principal) {
         try {

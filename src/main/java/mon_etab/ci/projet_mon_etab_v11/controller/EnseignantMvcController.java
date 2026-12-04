@@ -49,14 +49,31 @@ public class EnseignantMvcController {
             var classes = classeService.getClassesByEnseignant(enseignant.getId());
             model.addAttribute("classes", classes);
 
-            // Pour le moment, cours vide mais structure prête
-            model.addAttribute("cours", List.of());
+            // Cours de la semaine, ceux du jour triés par heure, évaluations en attente de notes
+            var cours = coursService.getCoursByEnseignant(enseignant.getId());
+            model.addAttribute("cours", cours);
+            var aujourdhui = java.time.LocalDate.now().getDayOfWeek();
+            model.addAttribute("coursDuJour", cours.stream()
+                    .filter(c -> c.getJour() == aujourdhui && c.getHeureDebut() != null)
+                    .sorted(java.util.Comparator.comparing(CoursDTO::getHeureDebut))
+                    .toList());
+            model.addAttribute("minutesHebdo", cours.stream().mapToInt(CoursDTO::getDureeEnMinutes).sum());
+            int aSaisir = 0;
+            try {
+                aSaisir = evaluationService.getEvaluationsASaisirAvecFiltres(enseignant.getId(), null, null, null).size();
+            } catch (Exception ignore) {
+                // indicateur facultatif
+            }
+            model.addAttribute("evaluationsASaisir", aSaisir);
 
         } catch (Exception e) {
             model.addAttribute("error", "Erreur lors du chargement du tableau de bord: " + e.getMessage());
             model.addAttribute("enseignant", null);
             model.addAttribute("classes", List.of());
             model.addAttribute("cours", List.of());
+            model.addAttribute("coursDuJour", List.of());
+            model.addAttribute("minutesHebdo", 0);
+            model.addAttribute("evaluationsASaisir", 0);
         }
 
         return "enseignant/dashboard";
