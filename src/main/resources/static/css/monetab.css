@@ -511,38 +511,74 @@ button.mt-kcard.on { box-shadow: 0 0 0 2px var(--mt-pri) !important; }
 /* ══ Page d'accueil ═══════════════════════════════════════════════════════════════════════ */
 .mt-home { max-width: 1240px; margin: 0 auto; padding: 22px 20px 48px; }
 
-/* Carte d'accueil : salutation à gauche, année scolaire à droite */
-.mt-hello { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 32px; align-items: center;
-  margin-bottom: 20px; padding: 28px 32px; border: 1px solid #D6E4F5; border-radius: 18px;
-  background: radial-gradient(420px 220px at 100% 0%, rgba(19,169,232,.16), transparent 70%),
-              radial-gradient(360px 200px at 0% 120%, rgba(10,111,194,.10), transparent 70%),
-              linear-gradient(120deg, #FFFFFF 0%, #F3F8FF 100%); }
-.mt-hello::before { content: ""; position: absolute; right: -40px; bottom: -70px; width: 260px; height: 260px; border-radius: 50%;
-  border: 36px solid rgba(10,111,194,.05); pointer-events: none; }
-.mt-hello-txt { position: relative; }
-.mt-hello .date { font-size: 13px; font-weight: 600; color: var(--mt-pri); }
-.mt-hello .date::first-letter { text-transform: uppercase; }
-.mt-hello h1 { margin: 4px 0 6px; font-size: 30px; font-weight: 700; letter-spacing: -.01em; }
-.mt-hello p { margin: 0 0 18px; font-size: 15px; color: var(--mt-text2); }
+/* Fond « aurore » en haut de page */
+body.mt:has(.mt-home) { background:
+  radial-gradient(700px 360px at 8% -60px, rgba(10,111,194,.20), transparent 70%),
+  radial-gradient(620px 340px at 55% -120px, rgba(124,92,214,.16), transparent 70%),
+  radial-gradient(560px 320px at 100% -40px, rgba(31,190,140,.16), transparent 70%),
+  var(--mt-page) no-repeat; }
+.mt-aurore-tete { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; margin: 6px 0 20px; }
+.mt-aurore-tete .date { font-size: 13px; font-weight: 600; color: var(--mt-pri); }
+.mt-aurore-tete .date::first-letter { text-transform: uppercase; }
+.mt-aurore-tete h1 { margin: 4px 0 4px; font-size: 32px; font-weight: 700; letter-spacing: -.015em; }
+.mt-aurore-tete p { margin: 0; font-size: 15px; color: var(--mt-text2); }
 .mt-hello-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .mt-hello-actions .mt-btn, .mt-hello-actions .mt-btn2 { padding: 9px 16px; border-radius: 8px; font-size: 14px; }
-.mt-hello-annee { position: relative; padding: 18px 20px; background: rgba(255,255,255,.85); border: 1px solid var(--mt-line); border-radius: 14px;
-  box-shadow: 0 10px 30px -22px rgba(11,31,92,.45); backdrop-filter: blur(6px); }
-.mt-hello-annee .haut { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
-.mt-hello-annee .pct { font-weight: 700; color: var(--mt-ink); }
-.mt-hello-annee .jauge { position: relative; height: 10px; border-radius: 5px; background: #EAEFF6; }
-.mt-hello-annee .tri { position: absolute; top: 0; bottom: 0; border-right: 2px solid #fff; }
-.mt-hello-annee .tri:last-of-type { border-right: 0; }
-.mt-hello-annee .tri.courant { background: rgba(10,111,194,.12); }
-.mt-hello-annee .fait { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: linear-gradient(90deg, #13A9E8, #0A6FC2); }
-.mt-hello-annee .point { position: absolute; top: 50%; width: 16px; height: 16px; margin-left: -8px; transform: translateY(-50%); border-radius: 50%;
+.mt-hello-actions .mt-btn { box-shadow: 0 8px 20px -10px rgba(10,111,194,.8); }
+
+/* Indicateurs en cartes translucides */
+.mt-kpis-verre { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 20px; }
+.mt-verre { --c: var(--mt-pri); position: relative; overflow: hidden; padding: 16px 18px; border-radius: 16px; border: 1px solid rgba(255,255,255,.7);
+  background: rgba(255,255,255,.72); backdrop-filter: blur(12px); box-shadow: 0 12px 30px -20px rgba(11,31,92,.45); }
+.mt-verre::before { content: ""; position: absolute; right: -40px; top: -40px; width: 120px; height: 120px; border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--c) 22%, transparent), transparent 70%); }
+.mt-verre .haut { position: relative; display: flex; align-items: center; gap: 10px; }
+.mt-verre .ico { width: 34px; height: 34px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 14px;
+  background: linear-gradient(140deg, color-mix(in srgb, var(--c) 75%, white), var(--c)); box-shadow: 0 6px 14px -8px var(--c); }
+.mt-verre .lib { font-size: 13px; font-weight: 600; color: var(--mt-text2); }
+.mt-verre .corps { position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; margin-top: 14px; }
+.mt-verre .val { font-size: 30px; font-weight: 700; line-height: 1; color: var(--mt-ink); font-variant-numeric: tabular-nums; }
+.mt-verre .det { margin-top: 6px; font-size: 12px; color: var(--mt-muted); }
+.mt-verre .barres { display: flex; align-items: flex-end; gap: 4px; height: 44px; min-width: 70px; }
+.mt-verre .barres i { flex: 1; min-width: 6px; max-width: 12px; border-radius: 3px 3px 1px 1px;
+  background: linear-gradient(180deg, var(--c), color-mix(in srgb, var(--c) 45%, white)); }
+.mt-verre .anneau { --p: 0; width: 52px; height: 52px; flex: none; border-radius: 50%; position: relative; display: inline-flex; align-items: center; justify-content: center;
+  background: conic-gradient(var(--c) calc(var(--p) * 1%), color-mix(in srgb, var(--c) 14%, white) 0); }
+.mt-verre .anneau::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: #fff; }
+.mt-verre .anneau b { position: relative; font-size: 11.5px; color: var(--mt-ink); }
+
+/* Année scolaire (colonne de droite) */
+.mt-annee-carte .mt-k { font-size: 11px; }
+.mt-annee-carte .jauge { position: relative; height: 10px; border-radius: 5px; background: #EAEFF6; }
+.mt-annee-carte .tri { position: absolute; top: 0; bottom: 0; border-right: 2px solid #fff; }
+.mt-annee-carte .fait { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: linear-gradient(90deg, #13A9E8, #0A6FC2); }
+.mt-annee-carte .point { position: absolute; top: 50%; width: 16px; height: 16px; margin-left: -8px; transform: translateY(-50%); border-radius: 50%;
   background: #fff; border: 4px solid #0A6FC2; box-shadow: 0 2px 6px rgba(10,111,194,.35); }
-.mt-hello-annee .reperes { position: relative; height: 18px; margin-top: 6px; }
-.mt-hello-annee .reperes span { position: absolute; font-size: 11px; font-weight: 600; color: var(--mt-faint); }
-.mt-hello-annee .reperes span.courant { color: var(--mt-pri); }
-.mt-hello-annee .bas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--mt-line); }
-.mt-hello-annee .bas b { display: block; font-size: 22px; font-weight: 700; color: var(--mt-ink); font-variant-numeric: tabular-nums; line-height: 1.1; }
-.mt-hello-annee .bas span { font-size: 12px; color: var(--mt-muted); }
+.mt-annee-carte .reperes { position: relative; height: 18px; margin-top: 6px; }
+.mt-annee-carte .reperes span { position: absolute; font-size: 11px; font-weight: 600; color: var(--mt-faint); }
+.mt-annee-carte .reperes span.courant { color: var(--mt-pri); }
+.mt-annee-carte .bas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--mt-line); }
+.mt-annee-carte .bas b { display: block; font-size: 20px; font-weight: 700; color: var(--mt-ink); line-height: 1.1; }
+.mt-annee-carte .bas span { font-size: 11.5px; color: var(--mt-muted); }
+
+/* Grandes tuiles d'application */
+.mt-tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+.mt-tuile-pleine { --c: var(--mt-pri); position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 2px; min-height: 112px; padding: 13px;
+  border-radius: 14px; color: #fff !important;
+  background: linear-gradient(150deg, color-mix(in srgb, var(--c) 80%, white) 0%, var(--c) 55%, color-mix(in srgb, var(--c) 78%, black) 100%);
+  box-shadow: 0 12px 24px -18px var(--c); transition: transform .18s, box-shadow .18s; }
+.mt-tuile-pleine:hover { transform: translateY(-3px); box-shadow: 0 18px 30px -16px var(--c); }
+.mt-tuile-pleine .fond { position: absolute; right: -14px; bottom: -18px; font-size: 78px; opacity: .14; transform: rotate(-12deg); transition: transform .25s; }
+.mt-tuile-pleine:hover .fond { transform: rotate(-4deg) scale(1.06); }
+.mt-tuile-pleine .ic { width: 36px; height: 36px; margin-bottom: auto; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(255,255,255,.2); box-shadow: inset 0 0 0 1px rgba(255,255,255,.3); font-size: 16px; }
+.mt-tuile-pleine .nom { position: relative; margin-top: 14px; font-size: 14.5px; font-weight: 700; }
+.mt-tuile-pleine .desc { position: relative; font-size: 11.5px; color: rgba(255,255,255,.82); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mt-tuile-pleine .nb { position: absolute; top: 10px; right: 10px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #fff; color: #D92D20;
+  font-size: 11.5px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px -4px rgba(0,0,0,.35); }
+.mt-apps-carte { background: rgba(255,255,255,.86); }
+@media (max-width: 1100px) { .mt-kpis-verre { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .mt-kpis-verre { grid-template-columns: minmax(0, 1fr); } }
 
 /* Grille : applications + colonne */
 .mt-home-grille { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
@@ -555,19 +591,6 @@ button.mt-kcard.on { box-shadow: 0 0 0 2px var(--mt-pri) !important; }
 .mt-apps-carte .mt-card-b { padding: 6px 18px 18px; }
 .mt-rubrique { margin-top: 14px; }
 .mt-rubrique h3 { margin: 0 0 10px; font-size: 11.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--mt-faint); }
-.mt-tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
-.mt-tuile { --c: var(--mt-pri); position: relative; display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--mt-line); border-radius: 12px;
-  background: #fff; color: var(--mt-ink) !important; transition: border-color .15s, box-shadow .15s, transform .15s; }
-.mt-tuile::after { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 0 3px 3px 0; background: var(--c); opacity: 0; transition: opacity .15s; }
-.mt-tuile:hover { border-color: color-mix(in srgb, var(--c) 35%, white); box-shadow: 0 10px 22px -16px color-mix(in srgb, var(--c) 70%, black); transform: translateY(-1px); }
-.mt-tuile:hover::after { opacity: 1; }
-.mt-tuile .ic { width: 44px; height: 44px; flex: none; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 18px;
-  background: linear-gradient(140deg, color-mix(in srgb, var(--c) 78%, white), var(--c)); box-shadow: 0 6px 14px -8px var(--c), inset 0 0 0 1px rgba(255,255,255,.25); }
-.mt-tuile .txt { min-width: 0; flex: 1; }
-.mt-tuile .nom { display: block; font-size: 14px; font-weight: 600; }
-.mt-tuile .desc { display: block; font-size: 12px; color: var(--mt-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mt-tuile .nb { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #D92D20; color: #fff; font-size: 11.5px; font-weight: 700;
-  display: inline-flex; align-items: center; justify-content: center; }
 
 /* Colonne de droite */
 .mt-anneau { --p: 0; width: 56px; height: 56px; flex: none; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
@@ -584,8 +607,8 @@ button.mt-kcard.on { box-shadow: 0 0 0 2px var(--mt-pri) !important; }
 .mt-calme .ic { width: 46px; height: 46px; margin-bottom: 6px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
   background: var(--mt-okbg); color: var(--mt-ok); font-size: 18px; box-shadow: 0 0 0 6px rgba(31,143,90,.08); }
 .mt-calme b { color: var(--mt-ink); font-size: 14px; }
-@media (max-width: 1100px) { .mt-hello { grid-template-columns: minmax(0, 1fr); } .mt-home-grille { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 640px) { .mt-hello { padding: 20px; } .mt-hello h1 { font-size: 24px; } }
+@media (max-width: 1100px) { .mt-home-grille { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .mt-aurore-tete h1 { font-size: 24px; } }
 
 /* ══ Cartes scolaires : format carte bancaire ISO 7810 (85,6 × 54 mm) ══════════════════════ */
 .mt-cartes { display: grid; grid-template-columns: repeat(auto-fill, 85.6mm); gap: 8mm; justify-content: center; }

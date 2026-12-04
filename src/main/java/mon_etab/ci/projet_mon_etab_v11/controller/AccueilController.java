@@ -44,9 +44,13 @@ public class AccueilController {
     private final AbsenceService absenceService;
     private final RendezVousService rendezVousService;
     private final EleveService eleveService;
+    private final NoteService noteService;
 
     /** Une application de la grille. */
     public record App(String titre, String description, String icone, String couleur, String lien, String categorie, long badge) {}
+
+    /** Indicateur de la page d'accueil : valeur, détail, et éventuellement une série (barres) ou un pourcentage (anneau). */
+    public record Kpi(String libelle, String valeur, String detail, String icone, String couleur, List<Long> serie, Integer pct) {}
 
     /** Bouton d'action rapide de la carte d'accueil. */
     public record Action(String libelle, String lien, String icone, boolean primaire) {}
@@ -65,6 +69,7 @@ public class AccueilController {
         List<Attente> taches = new ArrayList<>();
         String eleves = parametres.libelleEleve() + "s";
         List<Action> actions = new ArrayList<>();
+        List<Kpi> kpis = new ArrayList<>();
         String sousTitre = "";
 
         switch (role) {
@@ -100,6 +105,17 @@ public class AccueilController {
                 long nbClasses = compter(classeRepository::count);
                 sousTitre = pluriel(nbEleves, parametres.libelleEleve().toLowerCase()) + " · " + pluriel(nbEns, "enseignant")
                         + " · " + pluriel(nbClasses, "classe");
+                List<Long> effectifs = liste(() -> classeRepository.findAll().stream()
+                        .map(c -> (long) (c.getEleves() == null ? 0 : c.getEleves().size())).toList());
+                long absentsJour = compter(() -> absenceService.getStatistiquesAbsences().getOrDefault("absencesAujourdhui", 0L));
+                int presence = nbEleves == 0 ? 100 : (int) Math.max(0, Math.round(100.0 * (nbEleves - absentsJour) / nbEleves));
+                long confirmees = compter(() -> (long) alertRepository.findByTypeAndStatus(AlertType.TUITION_PAYMENT, AlertStatus.CONFIRMED).size());
+                kpis.add(new Kpi(eleves, String.valueOf(nbEleves), "Effectif par classe", "fa-user-graduate", "#0A6FC2", effectifs, null));
+                kpis.add(new Kpi("Présence du jour", presence + " %", absentsJour + " absent(s) aujourd'hui", "fa-user-check", "#1F8F5A", null, presence));
+                kpis.add(new Kpi("Enseignants", String.valueOf(nbEns),
+                        nbEns == 0 ? "Aucun enseignant" : String.format(java.util.Locale.FRENCH, "%.1f %s par enseignant", (double) nbEleves / nbEns, parametres.libelleEleve().toLowerCase() + "s"),
+                        "fa-chalkboard-user", "#7C5CD6", null, null));
+                kpis.add(new Kpi("Inscriptions payées", String.valueOf(confirmees), inscriptions + " en attente de validation", "fa-file-signature", "#D9822B", null, null));
                 actions.add(new Action("Inscrire un " + parametres.libelleEleve().toLowerCase(), "/dirigeant/eleves/nouveau", "fa-user-plus", true));
                 actions.add(new Action("Tableau de bord", "/dirigeant/dashboard", "fa-chart-pie", false));
             }
@@ -122,6 +138,19 @@ public class AccueilController {
                 }
                 sousTitre = duJour.isEmpty() ? "Pas de cours aujourd'hui" : duJour.size() + " cours aujourd'hui, le premier à "
                         + duJour.get(0).getHeureDebut().toString().substring(0, 5);
+                var mesCours = liste(() -> coursService.getCoursByEnseignant(ens.getId()));
+                List<Long> parJour = new ArrayList<>();
+                for (var j : List.of(java.time.DayOfWeek.MONDAY, java.time.DayOfWeek.TUESDAY, java.time.DayOfWeek.WEDNESDAY,
+                        java.time.DayOfWeek.THURSDAY, java.time.DayOfWeek.FRIDAY, java.time.DayOfWeek.SATURDAY)) {
+                    parJour.add(mesCours.stream().filter(c -> c.getJour() == j).mapToLong(c -> c.getDureeEnMinutes()).sum() / 60);
+                }
+                long minutes = mesCours.stream().mapToLong(CoursDTO::getDureeEnMinutes).sum();
+                long suivis = compter(() -> ens.getClasses() == null ? 0L : ens.getClasses().stream()
+                        .mapToLong(c -> eleveRepository.findAll().stream().filter(e -> e.getClasse() != null && e.getClasse().getId().equals(c.getId())).count()).sum());
+                kpis.add(new Kpi("Cours aujourd'hui", String.valueOf(duJour.size()), mesCours.size() + " cours par semaine", "fa-calendar-day", "#0A6FC2", null, null));
+                kpis.add(new Kpi("Heures par semaine", String.format(java.util.Locale.FRENCH, "%.1f h", minutes / 60.0), "Du lundi au samedi", "fa-clock", "#1F8F5A", parJour, null));
+                kpis.add(new Kpi("Notes à saisir", String.valueOf(aSaisir), aSaisir == 0 ? "Rien en attente" : "Évaluations passées", "fa-pen-to-square", "#B42318", null, null));
+                kpis.add(new Kpi(parametres.libelleEleve() + "s suivis", String.valueOf(suivis), (ens.getClasses() == null ? 0 : ens.getClasses().size()) + " classe(s)", "fa-users", "#7C5CD6", null, null));
                 actions.add(new Action("Faire l'appel", "/enseignant/appel", "fa-clipboard-check", true));
                 actions.add(new Action("Saisir des notes", "/enseignant/notes", "fa-pen-to-square", false));
                 duJour.forEach(c -> taches.add(new Attente(
@@ -145,6 +174,14 @@ public class AccueilController {
                 apps.add(new App("Mon profil", "Coordonnées et mot de passe", "fa-id-badge", "#5B6478", "/parent/profil", "Paiements", 0));
                 int nbEnfants = parent.getEnfants() == null ? 0 : parent.getEnfants().size();
                 sousTitre = nbEnfants == 0 ? "Aucun enfant rattaché pour l'instant" : nbEnfants + (nbEnfants > 1 ? " enfants suivis" : " enfant suivi");
+                long evalsEnfants = compter(() -> parent.getEnfants() == null ? 0L : parent.getEnfants().stream()
+                        .map(e -> eleveService.getEleveById(e.getId()))
+                        .filter(e -> e.getClasse() != null)
+                        .mapToLong(e -> evaluationService.getEvaluationsAVenirPourClasse(e.getClasse().getId()).size()).sum());
+                kpis.add(new Kpi("Enfants", String.valueOf(nbEnfants), "Suivis dans l'établissement", "fa-children", "#0A6FC2", null, null));
+                kpis.add(new Kpi("Absences à justifier", String.valueOf(aJustifier), aJustifier == 0 ? "Tout est en ordre" : "Motif à indiquer", "fa-user-clock", "#B42318", null, null));
+                kpis.add(new Kpi("Évaluations à venir", String.valueOf(evalsEnfants), "Contrôles annoncés", "fa-clipboard-list", "#D9822B", null, null));
+                kpis.add(new Kpi("Rendez-vous", String.valueOf(rdvAttente), "En attente de réponse", "fa-calendar-check", "#1F8F5A", null, null));
                 actions.add(new Action("Mes enfants", "/parent/enfants", "fa-children", true));
                 actions.add(new Action("Demander un rendez-vous", "/parent/rendez-vous", "fa-calendar-plus", false));
                 if (aJustifier > 0) {
@@ -172,6 +209,26 @@ public class AccueilController {
                         "/eleve/dashboard", "fa-clipboard-list")));
                 sousTitre = (eleve.getClasse() != null ? "Classe de " + eleve.getClasse().getNom() : "Classe non attribuée")
                         + (evals.isEmpty() ? "" : " · " + evals.size() + " évaluation(s) à venir");
+                Double moyenne = null;
+                try {
+                    moyenne = noteService.calculerMoyenneTrimestrielle(eleve.getId(), mon_etab.ci.projet_mon_etab_v11.enums.Trimestre.fromDate(LocalDate.now()));
+                } catch (Exception ignore) {
+                    // pas de note
+                }
+                long totalAbs = compter(() -> (long) absenceService.getAbsencesByEleve(eleve.getId()).size());
+                var coursClasse = liste(() -> eleve.getClasse() == null ? List.<CoursDTO>of() : coursService.getCoursByClasse(eleve.getClasse().getId()));
+                List<Long> parJour = new ArrayList<>();
+                for (var j : List.of(java.time.DayOfWeek.MONDAY, java.time.DayOfWeek.TUESDAY, java.time.DayOfWeek.WEDNESDAY,
+                        java.time.DayOfWeek.THURSDAY, java.time.DayOfWeek.FRIDAY, java.time.DayOfWeek.SATURDAY)) {
+                    parJour.add(coursClasse.stream().filter(c -> c.getJour() == j).count());
+                }
+                boolean aDesNotes = moyenne != null && moyenne > 0;
+                kpis.add(new Kpi("Moyenne du trimestre", aDesNotes ? String.format(java.util.Locale.FRENCH, "%.2f", moyenne) : "—",
+                        aDesNotes ? "sur 20" : "Pas encore de note", "fa-star-half-stroke", "#1F8F5A", null,
+                        aDesNotes ? (int) Math.round(moyenne * 5) : null));
+                kpis.add(new Kpi("Évaluations à venir", String.valueOf(evals.size()), "Annoncées par vos enseignants", "fa-clipboard-list", "#D9822B", null, null));
+                kpis.add(new Kpi("Cours par semaine", String.valueOf(coursClasse.size()), "Du lundi au samedi", "fa-calendar-week", "#0A6FC2", parJour, null));
+                kpis.add(new Kpi("Absences", String.valueOf(totalAbs), nonJustifiees + " non justifiée(s)", "fa-user-clock", "#B42318", null, null));
                 actions.add(new Action("Mes notes", "/eleve/notes", "fa-star-half-stroke", true));
                 actions.add(new Action("Emploi du temps", "/eleve/emploi-du-temps", "fa-calendar-week", false));
                 if (nonJustifiees > 0) {
@@ -181,6 +238,7 @@ public class AccueilController {
         }
         anneeScolaire(model);
         model.addAttribute("actions", actions);
+        model.addAttribute("kpis", kpis);
         model.addAttribute("sousTitre", sousTitre);
         model.addAttribute("apps", apps);
         model.addAttribute("categories", apps.stream().map(App::categorie).distinct().toList());
