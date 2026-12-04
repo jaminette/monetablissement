@@ -40,7 +40,7 @@ public class DirigeantEnseignantController {
             model.addAttribute("enseignant", enseignant);
             return "dirigeant/enseignant-details";
         } catch (Exception e) {
-            return "redirect:/dirigeant/enseignants?error=Enseignant introuvable";
+            return Redirections.message("/dirigeant/enseignants", "error", "Enseignant introuvable");
         }
     }
 
@@ -168,7 +168,7 @@ public class DirigeantEnseignantController {
             // Sauvegarder l'enseignant complet avec mot de passe et rôle
             enseignantService.addEnseignantComplet(enseignantDTO, motDePasse, classeIds, matiereIds);
             
-            return "redirect:/dirigeant/enseignants?success=Enseignant créé avec succès";
+            return Redirections.message("/dirigeant/enseignants", "success", "Enseignant créé avec succès");
             
         } catch (Exception e) {
             model.addAttribute("error", "Erreur lors de la création: " + e.getMessage());
@@ -286,7 +286,7 @@ public class DirigeantEnseignantController {
             // Mettre à jour l'enseignant
             enseignantService.updateEnseignant(id, enseignantDTO);
             
-            return "redirect:/dirigeant/enseignants?success=Enseignant modifié avec succès";
+            return Redirections.message("/dirigeant/enseignants", "success", "Enseignant modifié avec succès");
             
         } catch (Exception e) {
             model.addAttribute("error", "Erreur lors de la modification: " + e.getMessage());
@@ -301,9 +301,9 @@ public class DirigeantEnseignantController {
     public String supprimerEnseignant(@PathVariable Long id) {
         try {
             enseignantService.deleteEnseignant(id);
-            return "redirect:/dirigeant/enseignants?success=Enseignant supprimé avec succès";
+            return Redirections.message("/dirigeant/enseignants", "success", "Enseignant supprimé avec succès");
         } catch (Exception e) {
-            return "redirect:/dirigeant/enseignants?error=Erreur lors de la suppression: " + e.getMessage();
+            return Redirections.message("/dirigeant/enseignants", "error", "Erreur lors de la suppression: " + e.getMessage());
         }
     }
 }

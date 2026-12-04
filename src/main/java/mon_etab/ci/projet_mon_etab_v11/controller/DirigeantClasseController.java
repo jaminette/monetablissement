@@ -73,7 +73,7 @@ public class DirigeantClasseController {
                     
             classeService.addClasse(classeDTO);
             
-            return "redirect:/dirigeant/classes?success=Classe créée avec succès";
+            return Redirections.message("/dirigeant/classes", "success", "Classe créée avec succès");
             
         } catch (Exception e) {
             model.addAttribute("error", "Erreur lors de la création: " + e.getMessage());
@@ -110,7 +110,7 @@ public class DirigeantClasseController {
             
             classeService.updateClasse(id, classeDTO);
             
-            return "redirect:/dirigeant/classes?success=Classe modifiée avec succès";
+            return Redirections.message("/dirigeant/classes", "success", "Classe modifiée avec succès");
             
         } catch (Exception e) {
             model.addAttribute("error", "Erreur lors de la modification: " + e.getMessage());
@@ -122,9 +122,9 @@ public class DirigeantClasseController {
     public String supprimerClasse(@PathVariable Long id) {
         try {
             classeService.deleteClasse(id);
-            return "redirect:/dirigeant/classes?success=Classe supprimée avec succès";
+            return Redirections.message("/dirigeant/classes", "success", "Classe supprimée avec succès");
         } catch (Exception e) {
-            return "redirect:/dirigeant/classes?error=Erreur lors de la suppression: " + e.getMessage();
+            return Redirections.message("/dirigeant/classes", "error", "Erreur lors de la suppression: " + e.getMessage());
         }
     }
 }

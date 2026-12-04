@@ -174,13 +174,13 @@ public class DirigeantBanqueController {
             var response = bankIntegrationService.createCorporateAccount(request);
 
             if (response != null && response.getAccountId() != null && ("ACTIVE".equalsIgnoreCase(response.getStatus()) || "PENDING".equalsIgnoreCase(response.getStatus()))) {
-                return "redirect:/dirigeant/banque?success=Compte créé avec succès. ID=" + response.getAccountId();
+                return Redirections.message("/dirigeant/banque", "success", "Compte créé avec succès. ID=" + response.getAccountId());
             } else {
                 String message = response != null ? response.getMessage() : "Réponse vide";
-                return "redirect:/dirigeant/banque?error=Échec de création du compte: " + java.net.URLEncoder.encode(message, java.nio.charset.StandardCharsets.UTF_8);
+                return Redirections.message("/dirigeant/banque", "error", "Échec de création du compte: " + java.net.URLEncoder.encode(message, java.nio.charset.StandardCharsets.UTF_8));
             }
         } catch (Exception e) {
-            return "redirect:/dirigeant/banque?error=" + java.net.URLEncoder.encode(e.getMessage(), java.nio.charset.StandardCharsets.UTF_8);
+            return Redirections.message("/dirigeant/banque", "error", "" + java.net.URLEncoder.encode(e.getMessage(), java.nio.charset.StandardCharsets.UTF_8));
         }
     }
 
@@ -312,13 +312,13 @@ public class DirigeantBanqueController {
 
             var resp = bankIntegrationService.processPayment(req);
             if (resp != null && resp.getTransactionId() != null) {
-                return "redirect:/dirigeant/banque?success=Paiement initié (" + resp.getStatus() + ") transactionId=" + resp.getTransactionId();
+                return Redirections.message("/dirigeant/banque", "success", "Paiement initié (" + resp.getStatus() + ") transactionId=" + resp.getTransactionId());
             } else {
                 String msg = resp != null ? resp.getMessage() : "Réponse vide";
-                return "redirect:/dirigeant/banque?error=" + java.net.URLEncoder.encode(msg, java.nio.charset.StandardCharsets.UTF_8);
+                return Redirections.message("/dirigeant/banque", "error", "" + java.net.URLEncoder.encode(msg, java.nio.charset.StandardCharsets.UTF_8));
             }
         } catch (Exception e) {
-            return "redirect:/dirigeant/banque?error=" + java.net.URLEncoder.encode(e.getMessage(), java.nio.charset.StandardCharsets.UTF_8);
+            return Redirections.message("/dirigeant/banque", "error", "" + java.net.URLEncoder.encode(e.getMessage(), java.nio.charset.StandardCharsets.UTF_8));
         }
     }
 

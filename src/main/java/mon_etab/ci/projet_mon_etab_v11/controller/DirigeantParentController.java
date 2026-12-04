@@ -145,7 +145,7 @@ public class DirigeantParentController {
             
             parentService.updateParent(id, parentDTO);
             
-            return "redirect:/dirigeant/parents?success=Parent modifié avec succès";
+            return Redirections.message("/dirigeant/parents", "success", "Parent modifié avec succès");
             
         } catch (Exception e) {
             model.addAttribute("error", "Erreur lors de la modification: " + e.getMessage());
@@ -159,9 +159,9 @@ public class DirigeantParentController {
     public String supprimerParent(@PathVariable Long id) {
         try {
             parentService.deleteParent(id);
-            return "redirect:/dirigeant/parents?success=Parent supprimé avec succès";
+            return Redirections.message("/dirigeant/parents", "success", "Parent supprimé avec succès");
         } catch (Exception e) {
-            return "redirect:/dirigeant/parents?error=Erreur lors de la suppression: " + e.getMessage();
+            return Redirections.message("/dirigeant/parents", "error", "Erreur lors de la suppression: " + e.getMessage());
         }
     }
 
@@ -169,7 +169,7 @@ public class DirigeantParentController {
     @PostMapping("/parents/supprimer")
     public String supprimerParentParForm(@RequestParam(value = "id", required = false) Long id) {
         if (id == null) {
-            return "redirect:/dirigeant/parents?error=Identifiant manquant pour la suppression";
+            return Redirections.message("/dirigeant/parents", "error", "Identifiant manquant pour la suppression");
         }
         return supprimerParent(id);
     }
@@ -180,9 +180,9 @@ public class DirigeantParentController {
         try {
             // TODO: Implémenter la réinitialisation de mot de passe
             // Pour l'instant, on fait juste un redirect avec succès
-            return "redirect:/dirigeant/parents?success=Mot de passe réinitialisé avec succès";
+            return Redirections.message("/dirigeant/parents", "success", "Mot de passe réinitialisé avec succès");
         } catch (Exception e) {
-            return "redirect:/dirigeant/parents?error=Erreur lors de la réinitialisation: " + e.getMessage();
+            return Redirections.message("/dirigeant/parents", "error", "Erreur lors de la réinitialisation: " + e.getMessage());
         }
     }
 }

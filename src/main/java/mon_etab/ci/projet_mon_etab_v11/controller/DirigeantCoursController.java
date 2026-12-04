@@ -101,7 +101,7 @@ public class DirigeantCoursController {
             
             coursService.addCours(coursDTO);
             
-            return "redirect:/dirigeant/cours?success=Cours créé avec succès";
+            return Redirections.message("/dirigeant/cours", "success", "Cours créé avec succès");
             
         } catch (Exception e) {
             model.addAttribute("error", "Erreur lors de la création: " + e.getMessage());
@@ -159,7 +159,7 @@ public class DirigeantCoursController {
             
             coursService.updateCours(id, coursDTO);
             
-            return "redirect:/dirigeant/cours?success=Cours modifié avec succès";
+            return Redirections.message("/dirigeant/cours", "success", "Cours modifié avec succès");
             
         } catch (Exception e) {
             model.addAttribute("error", "Erreur lors de la modification: " + e.getMessage());
@@ -175,9 +175,9 @@ public class DirigeantCoursController {
     public String supprimerCours(@PathVariable Long id) {
         try {
             coursService.deleteCours(id);
-            return "redirect:/dirigeant/cours?success=Cours supprimé avec succès";
+            return Redirections.message("/dirigeant/cours", "success", "Cours supprimé avec succès");
         } catch (Exception e) {
-            return "redirect:/dirigeant/cours?error=Erreur lors de la suppression: " + e.getMessage();
+            return Redirections.message("/dirigeant/cours", "error", "Erreur lors de la suppression: " + e.getMessage());
         }
     }
 

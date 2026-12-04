@@ -98,4 +98,68 @@
     document.getElementById('mtConfirmForm').setAttribute('action', b.getAttribute('data-mt-supprimer'));
     bootstrap.Modal.getOrCreateInstance(modale).show();
   });
+
+  // ── Calendrier hebdomadaire : MT.calendrier(element, cours, { lien: function (c) { return url; } })
+  //    cours = [{ id, jour: 'MONDAY', heureDebut: '08:00[:00]', dureeEnMinutes, matiere: {nom}, classe: {nom}, enseignant: {prenom, nom}, salle }]
+  var PALETTE = ['#0A6FC2', '#1F8F5A', '#7C5CD6', '#D9822B', '#C2410C', '#0E7490', '#B42318', '#4D7C0F', '#9333EA', '#0B1F5C'];
+  var JOURS = [['MONDAY', 'Lundi'], ['TUESDAY', 'Mardi'], ['WEDNESDAY', 'Mercredi'], ['THURSDAY', 'Jeudi'], ['FRIDAY', 'Vendredi'], ['SATURDAY', 'Samedi']];
+  function couleur(nom) {
+    var h = 0; nom = nom || '';
+    for (var i = 0; i < nom.length; i++) h = (h * 31 + nom.charCodeAt(i)) >>> 0;
+    return PALETTE[h % PALETTE.length];
+  }
+  function minutes(hhmm) { var p = String(hhmm || '0:0').split(':'); return (+p[0]) * 60 + (+p[1] || 0); }
+  function hhmm(min) { return String(Math.floor(min / 60)).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0'); }
+  function echapper(t) { var d = document.createElement('div'); d.textContent = t == null ? '' : t; return d.innerHTML; }
+
+  function calendrier(element, cours, options) {
+    if (!element) return;
+    options = options || {};
+    cours = (cours || []).filter(function (c) { return c && c.jour && c.heureDebut; });
+    var debut = 8 * 60, fin = 18 * 60;
+    cours.forEach(function (c) {
+      var m = minutes(c.heureDebut);
+      debut = Math.min(debut, Math.floor(m / 60) * 60);
+      fin = Math.max(fin, Math.ceil((m + (c.dureeEnMinutes || 60)) / 60) * 60);
+    });
+    var hauteur = 56, parMinute = hauteur / 60, total = (fin - debut) * parMinute;
+    var html = '<div class="hd"></div>';
+    JOURS.forEach(function (j) {
+      var n = cours.filter(function (c) { return c.jour === j[0]; }).length;
+      html += '<div class="hd">' + j[1] + '<b>' + (n ? n + ' cours' : '—') + '</b></div>';
+    });
+    html += '<div class="gut" style="height:' + total + 'px">';
+    for (var h = debut; h <= fin; h += 60) html += '<span style="top:' + ((h - debut) * parMinute) + 'px">' + hhmm(h) + '</span>';
+    html += '</div>';
+    JOURS.forEach(function (j) {
+      html += '<div class="col" style="height:' + total + 'px">';
+      cours.filter(function (c) { return c.jour === j[0]; }).forEach(function (c) {
+        var m = minutes(c.heureDebut), duree = c.dureeEnMinutes || 60;
+        var nomMatiere = c.matiere ? c.matiere.nom : 'Cours';
+        var sous = [];
+        if (options.afficherClasse !== false && c.classe) sous.push(c.classe.nom);
+        if (options.afficherEnseignant !== false && c.enseignant) sous.push((c.enseignant.prenom || '') + ' ' + (c.enseignant.nom || ''));
+        if (c.salle) sous.push(c.salle);
+        var url = options.lien ? options.lien(c) : null;
+        var balise = url ? 'a href="' + url + '"' : 'div';
+        html += '<' + balise + ' class="ev" style="--c:' + couleur(nomMatiere) + ';top:' + ((m - debut) * parMinute + 1) + 'px;height:' + (duree * parMinute - 3) + 'px"'
+          + ' title="' + echapper(nomMatiere + ' · ' + hhmm(m) + '–' + hhmm(m + duree) + (sous.length ? ' · ' + sous.join(' · ') : '')) + '">'
+          + '<b>' + echapper(nomMatiere) + '</b><span>' + hhmm(m) + ' – ' + hhmm(m + duree) + '</span>'
+          + (sous.length ? '<span>' + echapper(sous.join(' · ')) + '</span>' : '')
+          + '</' + (url ? 'a' : 'div') + '>';
+      });
+      html += '</div>';
+    });
+    element.classList.add('mt-cal');
+    element.innerHTML = html;
+
+    if (options.legende) {
+      var noms = Array.from(new Set(cours.map(function (c) { return c.matiere ? c.matiere.nom : 'Cours'; }))).sort();
+      options.legende.innerHTML = noms.map(function (n) {
+        return '<span><i style="--c:' + couleur(n) + '"></i>' + echapper(n) + '</span>';
+      }).join('');
+    }
+  }
+
+  window.MT = { calendrier: calendrier, couleur: couleur };
 })();

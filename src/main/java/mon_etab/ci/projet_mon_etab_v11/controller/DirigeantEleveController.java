@@ -213,7 +213,7 @@ public class DirigeantEleveController {
                 message += " (parent créé également)";
             }
             
-            return "redirect:/dirigeant/eleves?success=" + message;
+            return Redirections.message("/dirigeant/eleves", "success", "" + message);
             
         } catch (Exception e) {
             model.addAttribute("error", "Erreur lors de la création: " + e.getMessage());
@@ -266,9 +266,9 @@ public class DirigeantEleveController {
     public String supprimerEleve(@PathVariable Long id) {
         try {
             eleveService.deleteEleve(id);
-            return "redirect:/dirigeant/eleves?success=Élève supprimé avec succès";
+            return Redirections.message("/dirigeant/eleves", "success", "Élève supprimé avec succès");
         } catch (Exception e) {
-            return "redirect:/dirigeant/eleves?error=Erreur lors de la suppression: " + e.getMessage();
+            return Redirections.message("/dirigeant/eleves", "error", "Erreur lors de la suppression: " + e.getMessage());
         }
     }
 
@@ -320,7 +320,7 @@ public class DirigeantEleveController {
             }
 
             eleveService.updateEleve(id, eleveDTO);
-            return "redirect:/dirigeant/eleves?success=Élève modifié avec succès";
+            return Redirections.message("/dirigeant/eleves", "success", "Élève modifié avec succès");
         } catch (Exception e) {
             model.addAttribute("error", "Erreur lors de la modification: " + e.getMessage());
             model.addAttribute("classes", classeService.getAllClasses());

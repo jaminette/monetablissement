@@ -1,476 +1,172 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Créer / Modifier un Cours - Dirigeant</title>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
-<body class="theme-dirigeant">
-<div class="main-wrapper d-flex">
-    <!-- Sidebar -->
-    <div class="sidebar d-flex flex-column p-3">
-        <div class="sidebar-brand text-center mb-4">
-            <h2 class="fw-bold text-white"><i class="fas fa-graduation-cap"></i>Smart <br>Academy</h2>
-            <p class="text-light opacity-75 mb-0">Gestion Scolaire</p>
+<head th:replace="~{fragments/layout :: head(${cours != null} ? 'Modifier le cours' : 'Nouveau cours')}"></head>
+<body class="mt">
+<header th:replace="~{fragments/layout :: appbar('dirigeant', 'cours')}"></header>
+
+<form th:action="${cours != null} ? @{/dirigeant/cours/{id}/modifier(id=${cours.id})} : @{/dirigeant/cours/sauvegarder}" method="post" id="formCours">
+<div class="mt-control">
+    <div class="in">
+        <div class="mt-crumbs">
+            <a th:href="@{/dirigeant/cours}">Cours</a><span class="sep">/</span>
+            <span class="cur" th:text="${cours != null and cours.matiere != null} ? ${cours.matiere.nom + (cours.classe != null ? ' · ' + cours.classe.nom : '')} : 'Nouveau'">Nouveau</span>
         </div>
-
-        <!-- Info utilisateur -->
-        <div class="user-info d-flex align-items-center mb-4 px-2">
-            <div class="avatar bg-light text-dark rounded-circle d-flex align-items-center justify-content-center me-3">
-                <i class="fas fa-user-tie"></i>
-            </div>
-            <div>
-                <h6 class="mb-0 text-white" th:text="${dirigeant != null ? dirigeant.prenom + ' ' + dirigeant.nom : 'Dirigeant'}">M. Admin</h6>
-                <small class="text-light opacity-75">Dirigeant</small>
-            </div>
-        </div>
-
-        <!-- Menu -->
-        <ul class="nav flex-column sidebar-menu">
-            <li><a th:href="@{/dirigeant/dashboard}" class="nav-link"><i class="fas fa-tachometer-alt"></i> Tableau de bord</a></li>
-            <li><a th:href="@{/dirigeant/eleves}" class="nav-link"><i class="fas fa-user-graduate"></i> Élèves</a></li>
-            <li><a th:href="@{/dirigeant/enseignants}" class="nav-link"><i class="fas fa-chalkboard-teacher"></i> Enseignants</a></li>
-            <li><a th:href="@{/dirigeant/parents}" class="nav-link"><i class="fas fa-users"></i> Parents</a></li>
-            <li><a th:href="@{/dirigeant/classes}" class="nav-link"><i class="fas fa-door-open"></i> Classes</a></li>
-            <li><a th:href="@{/dirigeant/matieres}" class="nav-link"><i class="fas fa-layer-group"></i> Matières</a></li>
-            <li><a th:href="@{/dirigeant/cours}" class="nav-link active"><i class="fas fa-book"></i> Cours</a></li>
-            <li><a th:href="@{/dirigeant/statistiques}" class="nav-link"><i class="fas fa-chart-bar"></i> Statistiques</a></li>
-            <li><a th:href="@{/dirigeant/banque}" class="nav-link"><i class="fas fa-bank"></i> Comptes bancaires</a></li>
-
-        </ul>
-
-        <!-- Déconnexion -->
-        <div class="mt-auto">
-            <form th:action="@{/logout}" method="post">
-                <button type="submit" class="btn btn-outline-light w-100">
-                    <i class="fas fa-sign-out-alt"></i> Déconnexion
-                </button>
-            </form>
-        </div>
-    </div>
-
-    <!-- Contenu principal -->
-    <div class="content-area flex-grow-1 p-4">
-        <!-- Header -->
-        <div class="content-header d-flex justify-content-between align-items-center mb-4">
-            <div>
-                <h1 class="h3 fw-bold">
-                    <span th:if="${cours == null}">Nouveau Cours</span>
-                    <span th:if="${cours != null}">Modifier Cours</span>
-                </h1>
-                <p class="text-muted mb-0">Programmer un cours dans l'emploi du temps</p>
-            </div>
-            <a th:href="@{/dirigeant/cours}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left"></i> Retour</a>
-        </div>
-
-        <!-- Alertes -->
-        <div th:if="${error}" class="alert alert-danger"><i class="fas fa-exclamation-circle"></i> <span th:text="${error}"></span></div>
-
-        <!-- Formulaire -->
-        <div class="card shadow-sm border-0">
-            <div class="card-header bg-gradient-header">
-                <h5 class="mb-0 text-white"><i class="fas fa-book"></i> Informations du cours</h5>
-            </div>
-            <div class="card-body">
-                <form th:action="${cours != null} ? @{/dirigeant/cours/{id}/modifier(id=${cours.id})} : @{/dirigeant/cours/sauvegarder}" method="post">
-                    <div class="row">
-                        <!-- Bloc Enseignement -->
-                        <div class="col-md-6">
-                            <h6 class="section-title"><i class="fas fa-chalkboard-teacher"></i> Enseignement</h6>
-                            <div class="mb-3">
-                                <label class="form-label fw-semibold">Matière *</label>
-                                <select class="form-control form-control-custom" id="matiereId" name="matiereId" required onchange="chargerEnseignants()">
-                                    <option value="">-- Sélectionner une matière --</option>
-                                    <option th:each="matiere : ${matieres}" th:value="${matiere.id}" th:text="${matiere.nom}" th:selected="${cours != null and cours.matiere?.id == matiere.id}"></option>
-                                </select>
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label fw-semibold">Enseignant *</label>
-                                <select class="form-control form-control-custom" id="enseignantId" name="enseignantId" required></select>
-                                <small class="form-text text-muted"><i class="fas fa-info-circle text-info"></i> Enseignants liés à la matière & classe</small>
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label fw-semibold">Classe *</label>
-                                <select class="form-control form-control-custom" id="classeId" name="classeId" required onchange="chargerEnseignants()">
-                                    <option value="">-- Sélectionner une classe --</option>
-                                    <option th:each="classe : ${classes}" th:value="${classe.id}" th:text="${classe.nom}" th:selected="${cours != null and cours.classe?.id == classe.id}"></option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <!-- Bloc Planification -->
-                        <div class="col-md-6">
-                            <h6 class="section-title"><i class="fas fa-calendar-alt"></i> Planification</h6>
-                            <div class="mb-3">
-                                <label class="form-label fw-semibold">Jour *</label>
-                                <select class="form-control form-control-custom" id="jour" name="jour" required>
-                                    <option value="">-- Sélectionner un jour --</option>
-                                    <option value="MONDAY" th:selected="${cours?.jour?.name() == 'MONDAY'}">Lundi</option>
-                                    <option value="TUESDAY" th:selected="${cours?.jour?.name() == 'TUESDAY'}">Mardi</option>
-                                    <option value="WEDNESDAY" th:selected="${cours?.jour?.name() == 'WEDNESDAY'}">Mercredi</option>
-                                    <option value="THURSDAY" th:selected="${cours?.jour?.name() == 'THURSDAY'}">Jeudi</option>
-                                    <option value="FRIDAY" th:selected="${cours?.jour?.name() == 'FRIDAY'}">Vendredi</option>
-                                    <option value="SATURDAY" th:selected="${cours?.jour?.name() == 'SATURDAY'}">Samedi</option>
-                                </select>
-                            </div>
-                            <div class="row">
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label fw-semibold">Heure début *</label>
-                                    <input type="time" class="form-control form-control-custom" id="heureDebut" name="heureDebut" th:value="${cours?.heureDebut}" required>
-                                </div>
-                                <div class="col-md-6 mb-3">
-                                    <label class="form-label fw-semibold">Durée *</label>
-                                    <select class="form-control form-control-custom" id="dureeEnMinutes" name="dureeEnMinutes" required>
-                                        <option value="">-- Durée --</option>
-                                        <option value="30" th:selected="${cours?.dureeEnMinutes == 30}">30 min</option>
-                                        <option value="45" th:selected="${cours?.dureeEnMinutes == 45}">45 min</option>
-                                        <option value="60" th:selected="${cours?.dureeEnMinutes == 60}">1h</option>
-                                        <option value="90" th:selected="${cours?.dureeEnMinutes == 90}">1h30</option>
-                                        <option value="120" th:selected="${cours?.dureeEnMinutes == 120}">2h</option>
-                                    </select>
-                                </div>
-                            </div>
-                            <div class="mb-3">
-                                <label class="form-label fw-semibold">Salle <small class="text-muted">(optionnel)</small></label>
-                                <input type="text" class="form-control form-control-custom" id="salle" name="salle" th:value="${cours?.salle}" placeholder="Ex: Salle 101, Labo Sciences...">
-                            </div>
-
-                            <!-- Aperçu -->
-                            <div class="preview-card">
-                                <h6 class="preview-title"><i class="fas fa-eye text-info"></i> Aperçu du cours</h6>
-                                <div class="preview-content">
-                                    <div class="preview-item">
-                                        <i class="fas fa-graduation-cap text-primary"></i>
-                                        <strong>Matière :</strong> <span id="apercu-matiere" class="text-muted">Non sélectionnée</span>
-                                    </div>
-                                    <div class="preview-item">
-                                        <i class="fas fa-chalkboard-teacher text-success"></i>
-                                        <strong>Enseignant :</strong> <span id="apercu-enseignant" class="text-muted">Non sélectionné</span>
-                                    </div>
-                                    <div class="preview-item">
-                                        <i class="fas fa-door-open text-warning"></i>
-                                        <strong>Classe :</strong> <span id="apercu-classe" class="text-muted">Non sélectionnée</span>
-                                    </div>
-                                    <div class="preview-item">
-                                        <i class="fas fa-calendar-check text-info"></i>
-                                        <strong>Horaire :</strong> <span id="apercu-horaire" class="text-muted">Non défini</span>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Validation -->
-                    <div class="mt-4 d-flex justify-content-between">
-                        <a th:href="@{/dirigeant/cours}" class="btn btn-outline-secondary"><i class="fas fa-times"></i> Annuler</a>
-                        <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i>
-                            <span th:if="${cours == null}">Créer le cours</span>
-                            <span th:if="${cours != null}">Modifier le cours</span>
-                        </button>
-                    </div>
-                    <input type="hidden" name="id" th:value="${cours?.id}">
-                </form>
-            </div>
+        <div class="mt-actions" style="margin-left:auto">
+            <a th:href="@{/dirigeant/cours}" class="mt-btn2">Annuler</a>
+            <button type="submit" class="mt-btn"><i class="fas fa-floppy-disk"></i><span th:text="${cours != null} ? 'Enregistrer' : 'Planifier le cours'">Planifier le cours</span></button>
         </div>
     </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
-<script>
-    function chargerEnseignants() {
-        const matiereId = document.getElementById('matiereId').value;
-        const classeId = document.getElementById('classeId').value;
-        const enseignantSelect = document.getElementById('enseignantId');
-        enseignantSelect.innerHTML = '<option value="">-- Sélectionner --</option>';
-        if (matiereId && classeId) {
-            fetch(`/dirigeant/cours/enseignants?matiereId=${matiereId}&classeId=${classeId}`)
-                .then(r => r.json())
-                .then(data => data.forEach(e => {
-                    let opt = document.createElement('option');
-                    opt.value = e.id; opt.text = e.prenom + ' ' + e.nom;
-                    enseignantSelect.appendChild(opt);
-                }));
+<main class="mt-page">
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+    <input type="hidden" name="id" th:if="${cours != null}" th:value="${cours.id}">
+
+    <div class="mt-sheet" style="max-width:900px">
+        <div class="mt-sheet-title">
+            <span class="mt-av" style="background:#1F8F5A"><i class="fas fa-calendar-week"></i></span>
+            <div>
+                <div class="mt-k">Cours hebdomadaire</div>
+                <h1 id="titreCours" th:text="${cours != null} ? 'Modifier le cours' : 'Nouveau cours'">Nouveau cours</h1>
+            </div>
+        </div>
+
+        <section class="mt-section">
+            <h3><i class="fas fa-book-open"></i>Enseignement</h3>
+            <div class="mt-fields">
+                <div class="mt-field"><label for="matiereId">Matière <span class="req">*</span></label>
+                    <select class="form-select" id="matiereId" name="matiereId" required>
+                        <option value="">Choisir…</option>
+                        <option th:each="m : ${matieres}" th:value="${m.id}" th:text="${m.nom}"
+                                th:selected="${cours != null and cours.matiere?.id == m.id}">Mathématiques</option>
+                    </select></div>
+                <div class="mt-field"><label for="classeId">Classe <span class="req">*</span></label>
+                    <select class="form-select" id="classeId" name="classeId" required>
+                        <option value="">Choisir…</option>
+                        <option th:each="c : ${classes}" th:value="${c.id}" th:text="${c.nom}"
+                                th:selected="${cours != null and cours.classe?.id == c.id}">6ème A</option>
+                    </select></div>
+                <div class="mt-field full"><label for="enseignantId">Enseignant <span class="req">*</span></label>
+                    <select class="form-select" id="enseignantId" name="enseignantId" required
+                            th:attr="data-actuel=${cours != null and cours.enseignant != null ? cours.enseignant.id : ''}">
+                        <option value="">Choisir…</option>
+                        <option th:each="e : ${enseignants}" th:value="${e.id}" th:text="${e.prenom + ' ' + e.nom}"
+                                th:selected="${cours != null and cours.enseignant?.id == e.id}">Pierre Martin</option>
+                    </select>
+                    <div class="help" id="aideEnseignant">Choisissez d'abord la matière et la classe pour voir les enseignants qui y sont affectés.</div></div>
+            </div>
+        </section>
+
+        <section class="mt-section">
+            <h3><i class="fas fa-clock"></i>Créneau</h3>
+            <div class="mt-fields">
+                <div class="mt-field"><label for="jour">Jour <span class="req">*</span></label>
+                    <select class="form-select" id="jour" name="jour" required>
+                        <option value="MONDAY" th:selected="${cours?.jour?.name() == 'MONDAY'}">Lundi</option>
+                        <option value="TUESDAY" th:selected="${cours?.jour?.name() == 'TUESDAY'}">Mardi</option>
+                        <option value="WEDNESDAY" th:selected="${cours?.jour?.name() == 'WEDNESDAY'}">Mercredi</option>
+                        <option value="THURSDAY" th:selected="${cours?.jour?.name() == 'THURSDAY'}">Jeudi</option>
+                        <option value="FRIDAY" th:selected="${cours?.jour?.name() == 'FRIDAY'}">Vendredi</option>
+                        <option value="SATURDAY" th:selected="${cours?.jour?.name() == 'SATURDAY'}">Samedi</option>
+                    </select></div>
+                <div class="mt-field"><label for="heureDebut">Heure de début <span class="req">*</span></label>
+                    <input type="time" class="form-control" id="heureDebut" name="heureDebut" required min="07:00" max="19:00" step="900"
+                           th:value="${cours != null and cours.heureDebut != null} ? ${#temporals.format(cours.heureDebut, 'HH:mm')} : '08:00'"></div>
+                <div class="mt-field"><label for="dureeEnMinutes">Durée <span class="req">*</span></label>
+                    <select class="form-select" id="dureeEnMinutes" name="dureeEnMinutes" required>
+                        <option value="30" th:selected="${cours?.dureeEnMinutes == 30}">30 min</option>
+                        <option value="45" th:selected="${cours?.dureeEnMinutes == 45}">45 min</option>
+                        <option value="60" th:selected="${cours == null or cours.dureeEnMinutes == 60}">1 h</option>
+                        <option value="90" th:selected="${cours?.dureeEnMinutes == 90}">1 h 30</option>
+                        <option value="120" th:selected="${cours?.dureeEnMinutes == 120}">2 h</option>
+                    </select></div>
+                <div class="mt-field"><label for="salle">Salle</label>
+                    <input type="text" class="form-control" id="salle" name="salle" placeholder="Salle 101, Labo sciences…" th:value="${cours?.salle}"></div>
+            </div>
+            <div class="mt-alert ok mt-3 mb-0" id="etatConflits" hidden role="status"></div>
+        </section>
+    </div>
+</main>
+</form>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:inline="javascript">
+    (function () {
+        var coursId = /*[[${cours != null ? cours.id : null}]]*/ null;
+        var $ = function (id) { return document.getElementById(id); };
+        var selectEns = $('enseignantId');
+        var tousLesEnseignants = Array.prototype.map.call(selectEns.options, function (o) { return { id: o.value, nom: o.text }; })
+            .filter(function (e) { return e.id; });
+        var jours = { MONDAY: 'Lundi', TUESDAY: 'Mardi', WEDNESDAY: 'Mercredi', THURSDAY: 'Jeudi', FRIDAY: 'Vendredi', SATURDAY: 'Samedi' };
+
+        function remplir(liste) {
+            var actuel = selectEns.value || selectEns.dataset.actuel;
+            selectEns.innerHTML = '<option value="">Choisir…</option>';
+            liste.forEach(function (e) {
+                var o = new Option(e.nom, e.id);
+                if (String(e.id) === String(actuel)) o.selected = true;
+                selectEns.add(o);
+            });
         }
-        mettreAJourApercu();
-    }
-    function mettreAJourApercu() {
-        document.getElementById('apercu-matiere').textContent = document.getElementById('matiereId')?.selectedOptions[0]?.text || 'Non sélectionnée';
-        document.getElementById('apercu-enseignant').textContent = document.getElementById('enseignantId')?.selectedOptions[0]?.text || 'Non sélectionné';
-        document.getElementById('apercu-classe').textContent = document.getElementById('classeId')?.selectedOptions[0]?.text || 'Non sélectionnée';
-        let jour = document.getElementById('jour')?.value, heure = document.getElementById('heureDebut')?.value, duree = document.getElementById('dureeEnMinutes')?.value;
-        let jours = {MONDAY:"Lundi",TUESDAY:"Mardi",WEDNESDAY:"Mercredi",THURSDAY:"Jeudi",FRIDAY:"Vendredi",SATURDAY:"Samedi"};
-        document.getElementById('apercu-horaire').textContent = jour && heure && duree ? `${jours[jour]} ${heure} (${duree} min)` : 'Non défini';
-    }
-    document.addEventListener('DOMContentLoaded', ()=>["matiereId","enseignantId","classeId","jour","heureDebut","dureeEnMinutes"].forEach(id=>document.getElementById(id)?.addEventListener('change',mettreAJourApercu)));
+
+        // Enseignants affectés à la matière et à la classe ; à défaut, la liste complète.
+        function chargerEnseignants() {
+            var m = $('matiereId').value, c = $('classeId').value, aide = $('aideEnseignant');
+            if (!m || !c) { remplir(tousLesEnseignants); return; }
+            fetch('/dirigeant/cours/enseignants?matiereId=' + m + '&classeId=' + c)
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                    if (data.length) {
+                        remplir(data.map(function (e) { return { id: e.id, nom: e.prenom + ' ' + e.nom }; }));
+                        aide.textContent = data.length + (data.length > 1 ? ' enseignants affectés' : ' enseignant affecté') + ' à cette matière dans cette classe.';
+                    } else {
+                        remplir(tousLesEnseignants);
+                        aide.textContent = 'Aucun enseignant n’est affecté à cette matière dans cette classe : liste complète affichée.';
+                    }
+                    verifierConflits();
+                })
+                .catch(function () { remplir(tousLesEnseignants); });
+        }
+
+        // Vérification des conflits d'horaire (enseignant, classe, salle) à chaque changement.
+        function verifierConflits() {
+            var zone = $('etatConflits');
+            var ens = selectEns.value, classe = $('classeId').value, heure = $('heureDebut').value;
+            if (!ens || !classe || !heure) { zone.hidden = true; return; }
+            var d = new FormData();
+            d.append('enseignantId', ens); d.append('classeId', classe); d.append('salle', $('salle').value);
+            d.append('jour', $('jour').value); d.append('heureDebut', heure); d.append('dureeEnMinutes', $('dureeEnMinutes').value);
+            if (coursId) d.append('coursId', coursId);
+            fetch('/dirigeant/cours/verifier-conflits', { method: 'POST', body: d })
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    if (!res.success) { zone.hidden = true; return; }
+                    zone.hidden = false;
+                    if (!res.hasConflicts) {
+                        zone.className = 'mt-alert ok mt-3 mb-0';
+                        zone.innerHTML = '<i class="fas fa-circle-check"></i><div>Créneau libre : aucun conflit pour l’enseignant, la classe et la salle.</div>';
+                        return;
+                    }
+                    var lignes = [];
+                    function decrire(liste, quoi) {
+                        (liste || []).forEach(function (c) {
+                            lignes.push('<li>' + quoi + ' : ' + (c.matiere ? c.matiere.nom : 'cours') + (c.classe ? ' en ' + c.classe.nom : '') +
+                                ', ' + (jours[c.jour] || c.jour) + ' ' + String(c.heureDebut).substring(0, 5) + '</li>');
+                        });
+                    }
+                    decrire(res.conflitsEnseignant, 'Enseignant déjà pris');
+                    decrire(res.conflitsClasse, 'Classe déjà en cours');
+                    decrire(res.conflitsSalle, 'Salle occupée');
+                    zone.className = 'mt-alert warn mt-3 mb-0';
+                    zone.innerHTML = '<i class="fas fa-triangle-exclamation"></i><div><b>Conflit d’horaire.</b><ul class="mb-0 mt-1 ps-3">' + lignes.join('') + '</ul></div>';
+                })
+                .catch(function () { zone.hidden = true; });
+        }
+
+        ['matiereId', 'classeId'].forEach(function (id) { $(id).addEventListener('change', chargerEnseignants); });
+        ['enseignantId', 'jour', 'heureDebut', 'dureeEnMinutes', 'salle'].forEach(function (id) { $(id).addEventListener('change', verifierConflits); });
+        if ($('matiereId').value && $('classeId').value) chargerEnseignants();
+    })();
 </script>
-
-<style>
-    .theme-dirigeant {
-        /* Variables de couleurs */
-        --primary-50: #faf5ff;
-        --primary-100: #f3e8ff;
-        --primary-200: #e9d5ff;
-        --primary-300: #d8b4fe;
-        --primary-400: #c084fc;
-        --primary-500: #a855f7;
-        --primary-600: #9333ea;
-        --primary-700: #7c3aed;
-        --primary-800: #6b21a8;
-        --primary-900: #581c87;
-        --secondary-50: #eef2ff;
-        --secondary-100: #e0e7ff;
-        --secondary-200: #c7d2fe;
-        --secondary-300: #a5b4fc;
-        --secondary-400: #818cf8;
-        --secondary-500: #6366f1;
-        --secondary-600: #4f46e5;
-        --secondary-700: #4338ca;
-        --secondary-800: #3730a3;
-        --secondary-900: #312e81;
-        --accent-50: #f8faff;
-        --accent-100: #f1f5ff;
-        --accent-200: #e2e8ff;
-        --accent-300: #c7d2fe;
-        --accent-400: #a5b4fc;
-        --accent-500: #8b5cf6;
-        --accent-600: #7c3aed;
-        --accent-700: #6d28d9;
-        --accent-800: #5b21b6;
-        --accent-900: #4c1d95;
-        --white: #ffffff;
-
-        /* Gradients spécifiques dirigeant */
-        --gradient-primary: linear-gradient(135deg, var(--primary-500) 0%, var(--secondary-500) 100%);
-        --gradient-secondary: linear-gradient(135deg, var(--accent-400) 0%, var(--primary-600) 100%);
-        --gradient-background: linear-gradient(135deg, var(--primary-50) 0%, var(--secondary-50) 50%, var(--accent-50) 100%);
-        --gradient-sidebar: linear-gradient(180deg, var(--primary-800) 0%, var(--primary-900) 100%);
-        --gradient-card: linear-gradient(135deg, var(--white) 0%, var(--primary-50) 100%);
-    }
-
-    body.theme-dirigeant {
-        font-family: 'Segoe UI', sans-serif;
-        background: var(--gradient-background);
-        min-height: 100vh;
-    }
-
-    .theme-dirigeant .sidebar {
-        width: 250px;
-        height: 100vh;
-        background: var(--gradient-sidebar);
-        color: #fff;
-        box-shadow: 0 10px 30px rgba(107, 33, 168, 0.2);
-        position: fixed;
-        top: 0;
-        left: 0;
-        z-index: 1000;
-        overflow-y: auto;
-    }
-
-    /* Scrollbar personnalisée pour la sidebar */
-    .theme-dirigeant .sidebar::-webkit-scrollbar {
-        width: 6px;
-    }
-
-    .theme-dirigeant .sidebar::-webkit-scrollbar-track {
-        background: rgba(255, 255, 255, 0.1);
-    }
-
-    .theme-dirigeant .sidebar::-webkit-scrollbar-thumb {
-        background: rgba(255, 255, 255, 0.3);
-        border-radius: 3px;
-    }
-
-    .theme-dirigeant .sidebar::-webkit-scrollbar-thumb:hover {
-        background: rgba(255, 255, 255, 0.5);
-    }
-
-    .theme-dirigeant .sidebar .nav-link {
-        color: rgba(255, 255, 255, 0.8);
-        padding: 12px 16px;
-        border-radius: 10px;
-        margin: 4px 0;
-        transition: all 0.3s ease;
-        border: 1px solid transparent;
-    }
-
-    .theme-dirigeant .sidebar .nav-link:hover {
-        background: rgba(255, 255, 255, 0.1);
-        color: #fff;
-        transform: translateX(5px);
-        border-color: rgba(255, 255, 255, 0.2);
-    }
-
-    .theme-dirigeant .sidebar .nav-link.active {
-        background: var(--gradient-secondary);
-        color: #fff;
-        box-shadow: 0 4px 15px rgba(124, 58, 237, 0.3);
-        border-color: rgba(255, 255, 255, 0.3);
-    }
-
-    .theme-dirigeant .content-area {
-        background: transparent;
-        margin-left: 250px;
-    }
-
-    .theme-dirigeant .card {
-        border-radius: 16px;
-        border: none;
-        background: var(--gradient-card);
-        backdrop-filter: blur(10px);
-        box-shadow: 0 8px 32px rgba(107, 33, 168, 0.1);
-        transition: all 0.3s ease;
-    }
-
-    .theme-dirigeant .card:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 12px 40px rgba(107, 33, 168, 0.15);
-    }
-
-    .theme-dirigeant .card-header.bg-gradient-header {
-        background: var(--gradient-primary) !important;
-        color: white;
-        border-radius: 16px 16px 0 0 !important;
-        border: none;
-    }
-
-    .theme-dirigeant .card-header.bg-gradient-header h5 {
-        color: white;
-    }
-
-    .theme-dirigeant .content-header h1 {
-        color: var(--primary-800);
-        text-shadow: 0 2px 4px rgba(107, 33, 168, 0.1);
-    }
-
-    .theme-dirigeant .sidebar-brand h2 {
-        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-    }
-
-    .theme-dirigeant .section-title {
-        color: var(--primary-700);
-        font-weight: 600;
-        border-bottom: 2px solid var(--primary-500);
-        padding-bottom: 8px;
-        margin-bottom: 20px;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-    }
-
-    .theme-dirigeant .form-control-custom {
-        border: 2px solid #e5e7eb;
-        border-radius: 10px;
-        padding: 12px 16px;
-        transition: all 0.3s ease;
-        background: rgba(255, 255, 255, 0.8);
-    }
-
-    .theme-dirigeant .form-control-custom:focus {
-        border-color: var(--primary-500);
-        box-shadow: 0 0 0 0.2rem rgba(168, 85, 247, 0.15);
-        background: white;
-    }
-
-    .theme-dirigeant .form-label.fw-semibold {
-        color: var(--primary-800);
-        margin-bottom: 8px;
-    }
-
-    .theme-dirigeant .btn-primary {
-        background: var(--gradient-primary);
-        border: none;
-        transition: all 0.3s ease;
-    }
-
-    .theme-dirigeant .btn-primary:hover {
-        background: var(--gradient-secondary);
-        transform: translateY(-2px);
-        box-shadow: 0 5px 15px rgba(124, 58, 237, 0.4);
-    }
-
-    .theme-dirigeant .btn-outline-secondary {
-        border-color: #6b7280;
-        color: #6b7280;
-        transition: all 0.3s ease;
-    }
-
-    .theme-dirigeant .btn-outline-secondary:hover {
-        background-color: #6b7280;
-        border-color: #6b7280;
-        color: white;
-        transform: translateY(-1px);
-    }
-
-    .theme-dirigeant .alert-danger {
-        background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
-        border: none;
-        border-left: 4px solid #ef4444;
-        color: #dc2626;
-    }
-
-    .theme-dirigeant .preview-card {
-        background: linear-gradient(135deg, var(--accent-50) 0%, var(--primary-50) 100%);
-        border: 2px solid var(--primary-200);
-        border-radius: 12px;
-        padding: 16px;
-        margin-top: 20px;
-        box-shadow: 0 4px 15px rgba(107, 33, 168, 0.05);
-    }
-
-    .theme-dirigeant .preview-title {
-        color: var(--primary-700);
-        font-weight: 600;
-        margin-bottom: 12px;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-    }
-
-    .theme-dirigeant .preview-content {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-    }
-
-    .theme-dirigeant .preview-item {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        font-size: 14px;
-    }
-
-    .theme-dirigeant .preview-item i {
-        width: 16px;
-        text-align: center;
-    }
-
-    .theme-dirigeant .preview-item strong {
-        color: var(--primary-800);
-        min-width: 80px;
-    }
-
-    .theme-dirigeant .text-info {
-        color: var(--accent-600) !important;
-    }
-
-    .theme-dirigeant .text-primary {
-        color: var(--primary-600) !important;
-    }
-
-    .theme-dirigeant .text-success {
-        color: #059669 !important;
-    }
-
-    .theme-dirigeant .text-warning {
-        color: #d97706 !important;
-    }
-
-    .theme-dirigeant .form-text {
-        font-size: 0.875rem;
-        margin-top: 4px;
-    }
-</style>
 </body>
 </html>

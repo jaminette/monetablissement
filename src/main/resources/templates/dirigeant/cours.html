@@ -1,601 +1,99 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gestion des Cours - Dirigeant</title>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
-<body class="theme-dirigeant">
-<div class="main-wrapper d-flex">
-    <!-- Sidebar -->
-    <div class="sidebar d-flex flex-column p-3">
-        <div class="sidebar-brand text-center mb-4">
-            <h2 class="fw-bold text-white"><i class="fas fa-graduation-cap"></i>Smart <br>Academy</h2>
-            <p class="text-light opacity-75 mb-0">Gestion Scolaire</p>
-        </div>
+<head th:replace="~{fragments/layout :: head('Cours')}"></head>
+<body class="mt">
+<header th:replace="~{fragments/layout :: appbar('dirigeant', 'cours')}"></header>
 
-        <!-- Info utilisateur -->
-        <div class="user-info d-flex align-items-center mb-4 px-2">
-            <div class="avatar bg-light text-dark rounded-circle d-flex align-items-center justify-content-center me-3">
-                <i class="fas fa-user-tie"></i>
-            </div>
-            <div>
-                <h6 class="mb-0 text-white"
-                    th:text="${dirigeant != null ? dirigeant.prenom + ' ' + dirigeant.nom : 'Dirigeant'}">M. Admin</h6>
-                <small class="text-light opacity-75">Dirigeant</small>
-            </div>
-        </div>
-
-        <!-- Menu -->
-        <ul class="nav flex-column sidebar-menu">
-            <li><a th:href="@{/dirigeant/dashboard}" class="nav-link"><i class="fas fa-tachometer-alt"></i> Tableau de bord</a></li>
-            <li><a th:href="@{/dirigeant/eleves}" class="nav-link"><i class="fas fa-user-graduate"></i> Élèves</a></li>
-            <li><a th:href="@{/dirigeant/enseignants}" class="nav-link"><i class="fas fa-chalkboard-teacher"></i> Enseignants</a></li>
-            <li><a th:href="@{/dirigeant/parents}" class="nav-link"><i class="fas fa-users"></i> Parents</a></li>
-            <li><a th:href="@{/dirigeant/classes}" class="nav-link"><i class="fas fa-door-open"></i> Classes</a></li>
-            <li><a th:href="@{/dirigeant/matieres}" class="nav-link"><i class="fas fa-layer-group"></i> Matières</a></li>
-            <li><a th:href="@{/dirigeant/cours}" class="nav-link active"><i class="fas fa-book"></i> Cours</a></li>
-            <li><a th:href="@{/dirigeant/statistiques}" class="nav-link"><i class="fas fa-chart-bar"></i> Statistiques</a></li>
-            <li><a th:href="@{/dirigeant/banque}" class="nav-link"><i class="fas fa-bank"></i> Comptes bancaires</a></li>
-
-        </ul>
-
-        <!-- Déconnexion -->
-        <div class="mt-auto">
-            <form th:action="@{/logout}" method="post">
-                <button type="submit" class="btn btn-outline-light w-100">
-                    <i class="fas fa-sign-out-alt"></i> Déconnexion
-                </button>
-            </form>
-        </div>
-    </div>
-
-    <!-- Contenu principal -->
-    <div class="content-area flex-grow-1 p-4">
-        <!-- Header -->
-        <div class="content-header d-flex justify-content-between align-items-center mb-4">
-            <div>
-                <h1 class="h3 fw-bold">Gestion des Cours</h1>
-                <p class="text-muted mb-0">Planifier et organiser l'emploi du temps</p>
-            </div>
-            <div>
-                <a th:href="@{/dirigeant/cours/emploi-du-temps}" class="btn btn-info me-2">
-                    <i class="fas fa-calendar-week"></i> Emploi du temps
-                </a>
-                <a th:href="@{/dirigeant/cours/nouveau}" class="btn btn-primary">
-                    <i class="fas fa-plus"></i> Nouveau cours
-                </a>
-            </div>
-        </div>
-
-        <!-- Alertes -->
-        <div th:if="${param.success}" class="alert alert-success"><i class="fas fa-check-circle"></i> <span th:text="${param.success}"></span></div>
-        <div th:if="${param.error}" class="alert alert-danger"><i class="fas fa-exclamation-circle"></i> <span th:text="${param.error}"></span></div>
-        <div th:if="${error}" class="alert alert-danger"><i class="fas fa-exclamation-circle"></i> <span th:text="${error}"></span></div>
-
-        <!-- Stats rapides -->
-        <div class="row g-3 mb-4">
-            <div class="col-md-3">
-                <div class="card shadow-sm border-0 stats-card">
-                    <div class="card-body d-flex align-items-center">
-                        <div class="icon-circle bg-gradient-primary text-white me-3"><i class="fas fa-book"></i></div>
-                        <div>
-                            <h6 class="text-muted mb-1">Total Cours</h6>
-                            <h3 class="fw-bold mb-0 text-primary" th:text="${cours != null ? cours.size() : 0}">0</h3>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card shadow-sm border-0 stats-card">
-                    <div class="card-body d-flex align-items-center">
-                        <div class="icon-circle bg-gradient-success text-white me-3"><i class="fas fa-clock"></i></div>
-                        <div>
-                            <h6 class="text-muted mb-1">Heures / semaine</h6>
-                            <h3 class="fw-bold mb-0 text-success">35h</h3>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card shadow-sm border-0 stats-card">
-                    <div class="card-body d-flex align-items-center">
-                        <div class="icon-circle bg-gradient-warning text-white me-3"><i class="fas fa-door-open"></i></div>
-                        <div>
-                            <h6 class="text-muted mb-1">Classes</h6>
-                            <h3 class="fw-bold mb-0 text-warning" th:text="${classes != null ? classes.size() : 0}">0</h3>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card shadow-sm border-0 stats-card">
-                    <div class="card-body d-flex align-items-center">
-                        <div class="icon-circle bg-gradient-info text-white me-3"><i class="fas fa-chalkboard-teacher"></i></div>
-                        <div>
-                            <h6 class="text-muted mb-1">Enseignants</h6>
-                            <h3 class="fw-bold mb-0 text-info" th:text="${enseignants != null ? enseignants.size() : 0}">0</h3>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Liste des cours -->
-        <div class="card shadow-sm border-0">
-            <div class="card-header bg-gradient-header d-flex justify-content-between align-items-center">
-                <h5 class="mb-0 text-white"><i class="fas fa-book"></i> Liste des cours <span class="badge bg-light text-dark rounded-pill ms-2" th:text="${cours != null ? cours.size() : 0}">0</span></h5>
-                <a th:href="@{/dirigeant/cours/nouveau}" class="btn btn-sm btn-light"><i class="fas fa-plus"></i> Nouveau cours</a>
-            </div>
-            <div class="card-body">
-                <div th:if="${cours != null and !cours.empty}">
-                    <div class="table-responsive">
-                        <table class="table align-middle table-custom">
-                            <thead class="table-header-custom">
-                            <tr>
-                                <th class="fw-semibold">Matière</th>
-                                <th class="fw-semibold">Enseignant</th>
-                                <th class="fw-semibold">Classe</th>
-                                <th class="fw-semibold">Jour & Heure</th>
-                                <th class="fw-semibold">Durée</th>
-                                <th class="fw-semibold">Salle</th>
-                                <th class="fw-semibold">Actions</th>
-                            </tr>
-                            </thead>
-                            <tbody>
-                            <tr th:each="coursItem : ${cours}" class="table-row-custom">
-                                <td><span class="badge bg-gradient-primary text-white rounded-pill" th:text="${coursItem.matiere != null ? coursItem.matiere.nom : 'N/A'}">Matière</span></td>
-                                <td>
-                                    <div class="d-flex align-items-center">
-                                        <div class="avatar bg-gradient-secondary text-white rounded-circle d-flex align-items-center justify-content-center me-2" style="width:35px;height:35px;">
-                                            <i class="fas fa-user"></i>
-                                        </div>
-                                        <span th:text="${coursItem.enseignant != null ? coursItem.enseignant.prenom + ' ' + coursItem.enseignant.nom : 'N/A'}">Enseignant</span>
-                                    </div>
-                                </td>
-                                <td><span class="badge bg-gradient-info text-white rounded-pill" th:text="${coursItem.classe != null ? coursItem.classe.nom : 'N/A'}">Classe</span></td>
-                                <td>
-                                    <div><strong class="text-primary" th:text="${coursItem.jour != null ? coursItem.jour.name() : 'N/A'}">Jour</strong></div>
-                                    <small class="text-muted"><i class="fas fa-clock"></i> <span th:text="${coursItem.heureDebut != null ? coursItem.heureDebut : 'N/A'}">Heure</span></small>
-                                </td>
-                                <td>
-                                    <span class="badge bg-light text-dark border" th:text="${coursItem.dureeEnMinutes != null ? coursItem.dureeEnMinutes + ' min' : 'N/A'}">Durée</span>
-                                </td>
-                                <td>
-                                    <span th:if="${coursItem.salle != null and !coursItem.salle.isEmpty()}" class="badge bg-gradient-secondary text-white rounded-pill" th:text="${coursItem.salle}">Salle</span>
-                                    <span th:if="${coursItem.salle == null or coursItem.salle.isEmpty()}" class="text-muted"><i class="fas fa-question-circle"></i> Non assignée</span>
-                                </td>
-                                <td>
-                                    <div class="btn-group btn-group-sm">
-                                        <a th:href="@{'/dirigeant/cours/' + ${coursItem.id} + '/modifier'}" class="btn btn-outline-warning btn-action" title="Modifier"><i class="fas fa-edit"></i></a>
-                                        <button type="button" class="btn btn-outline-danger btn-action" data-bs-toggle="modal" data-bs-target="#modalSuppressionCours" th:onclick="'confirmerSuppressionCours(' + ${coursItem.id} + ', \\'' + ${coursItem.matiere != null ? coursItem.matiere.nom : 'Cours'} + ' - ' + ${coursItem.classe != null ? coursItem.classe.nom : 'Classe'} + '\\')'">
-                                            <i class="fas fa-trash"></i>
-                                        </button>
-                                    </div>
-                                </td>
-                            </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-                <div th:if="${cours == null or cours.empty}" class="text-center text-muted py-5">
-                    <div class="empty-state">
-                        <div class="icon-circle-large bg-gradient-primary text-white mb-3 mx-auto">
-                            <i class="fas fa-book fa-2x"></i>
-                        </div>
-                        <h5 class="text-primary">Aucun cours programmé</h5>
-                        <p class="mb-3">Commencez par créer des cours pour organiser l'emploi du temps</p>
-                        <a th:href="@{/dirigeant/cours/nouveau}" class="btn btn-primary"><i class="fas fa-plus"></i> Créer un cours</a>
-                    </div>
-                </div>
-            </div>
-        </div>
+<div class="mt-control">
+    <div class="in">
+        <a th:href="@{/dirigeant/cours/nouveau}" class="mt-btn"><i class="fas fa-plus"></i>Nouveau</a>
+        <div class="mt-crumbs"><span class="cur">Cours</span></div>
+        <a th:href="@{/dirigeant/cours/emploi-du-temps}" class="mt-btn2"><i class="fas fa-calendar-week"></i>Vue calendrier</a>
+        <label class="mt-search">
+            <span class="mt-sr">Rechercher un cours</span>
+            <i class="fas fa-magnifying-glass"></i>
+            <input type="search" data-mt-filtre="#tCours" placeholder="Rechercher : matière, enseignant, salle…">
+        </label>
+        <span class="mt-count" data-mt-compte="#tCours"></span>
     </div>
 </div>
 
-<!-- Modal suppression -->
-<div class="modal fade" id="modalSuppressionCours" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content modal-custom">
-            <div class="modal-header bg-gradient-header text-white">
-                <h5 class="modal-title"><i class="fas fa-exclamation-triangle"></i> Confirmer la suppression</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <p>Êtes-vous sûr de vouloir supprimer le cours <strong id="nomCoursASupprimer"></strong> ?</p>
-                <div class="alert alert-warning border-0"><i class="fas fa-exclamation-triangle"></i> Cette action est irréversible.</div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
-                <form id="formSuppressionCours" method="post" class="d-inline"><input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                    <button type="submit" class="btn btn-danger"><i class="fas fa-trash"></i> Supprimer</button>
-                </form>
-            </div>
+<main class="mt-page" th:with="jours=${ {'MONDAY':'Lundi','TUESDAY':'Mardi','WEDNESDAY':'Mercredi','THURSDAY':'Jeudi','FRIDAY':'Vendredi','SATURDAY':'Samedi','SUNDAY':'Dimanche'} }">
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+
+    <section class="mt-kpis" aria-label="Indicateurs" th:if="${cours != null and !cours.empty}">
+        <div class="mt-kpi"><span class="ic" style="--c:#0A6FC2"><i class="fas fa-book-open"></i></span>
+            <span><span class="t">Cours planifiés</span><span class="v d-block" th:text="${cours.size()}">0</span></span></div>
+        <div class="mt-kpi"><span class="ic" style="--c:#1F8F5A"><i class="fas fa-clock"></i></span>
+            <span><span class="t">Volume hebdomadaire</span>
+                <span class="v d-block" th:text="${#numbers.formatDecimal(#aggregates.sum(cours.![dureeEnMinutes]) / 60.0, 1, 1)} + ' h'">0 h</span></span></div>
+        <div class="mt-kpi"><span class="ic" style="--c:#D9822B"><i class="fas fa-door-open"></i></span>
+            <span><span class="t">Classes</span><span class="v d-block" th:text="${classes != null ? classes.size() : 0}">0</span></span></div>
+        <div class="mt-kpi"><span class="ic" style="--c:#7C5CD6"><i class="fas fa-chalkboard-user"></i></span>
+            <span><span class="t">Enseignants</span><span class="v d-block" th:text="${enseignants != null ? enseignants.size() : 0}">0</span></span></div>
+    </section>
+
+    <th:block th:if="${cours != null and !cours.empty}">
+        <div class="mt-head">
+            <select class="form-select" style="width:auto;min-width:190px" data-mt-choix-pour="#tCours" data-mt-choix-cle="classe" aria-label="Filtrer par classe">
+                <option value="">Toutes les classes</option>
+                <option th:each="c : ${classes}" th:value="${c.nom}" th:text="${c.nom}">6ème A</option>
+            </select>
+            <select class="form-select" style="width:auto;min-width:160px" data-mt-choix-pour="#tCours" data-mt-choix-cle="jour" aria-label="Filtrer par jour">
+                <option value="">Tous les jours</option>
+                <option value="MONDAY">Lundi</option><option value="TUESDAY">Mardi</option><option value="WEDNESDAY">Mercredi</option>
+                <option value="THURSDAY">Jeudi</option><option value="FRIDAY">Vendredi</option><option value="SATURDAY">Samedi</option>
+            </select>
         </div>
-    </div>
-</div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
-<script>
-    function confirmerSuppressionCours(id, nom) {
-        document.getElementById('nomCoursASupprimer').textContent = nom;
-        document.getElementById('formSuppressionCours').action = '/dirigeant/cours/' + id + '/supprimer';
-    }
-</script>
+        <section class="mt-card">
+            <div class="mt-scroll">
+                <table class="mt-table" id="tCours">
+                    <thead>
+                    <tr><th>Matière</th><th>Classe</th><th>Enseignant</th><th>Créneau</th><th>Salle</th><th class="act"><span class="mt-sr">Actions</span></th></tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="c : ${cours}" data-mt-ligne class="click"
+                        th:attr="data-href=@{'/dirigeant/cours/' + ${c.id} + '/modifier'},data-classe=${c.classe != null ? c.classe.nom : ''},data-jour=${c.jour != null ? c.jour.name() : ''}">
+                        <td><div class="mt-t1" th:text="${c.matiere != null ? c.matiere.nom : '—'}">Mathématiques</div></td>
+                        <td><span class="mt-pill info" th:text="${c.classe != null ? c.classe.nom : '—'}">6ème A</span></td>
+                        <td>
+                            <div class="mt-who" th:if="${c.enseignant != null}">
+                                <span class="mt-av sm" th:classappend="'c' + ${c.enseignant.id % 6 + 1}"
+                                      th:text="${(c.enseignant.prenom != null and !c.enseignant.prenom.isEmpty() ? c.enseignant.prenom.substring(0,1) : '') + (c.enseignant.nom != null and !c.enseignant.nom.isEmpty() ? c.enseignant.nom.substring(0,1) : '')}">PM</span>
+                                <span th:text="${c.enseignant.prenom + ' ' + c.enseignant.nom}">Pierre Martin</span>
+                            </div>
+                            <span class="mt-pill warn" th:if="${c.enseignant == null}">Non affecté</span>
+                        </td>
+                        <td class="mt-num">
+                            <div class="mt-t1" th:text="${c.jour != null ? jours[c.jour.name()] : '—'}">Lundi</div>
+                            <div class="mt-t2" th:if="${c.heureDebut != null}"
+                                 th:text="${#temporals.format(c.heureDebut, 'HH:mm')} + ' – ' + ${#temporals.format(c.heureDebut.plusMinutes(c.dureeEnMinutes), 'HH:mm')} + ' · ' + ${c.dureeEnMinutes} + ' min'">08:00 – 09:00</div>
+                        </td>
+                        <td th:text="${c.salle != null and !c.salle.isEmpty() ? c.salle : '—'}">Salle 101</td>
+                        <td class="act">
+                            <a class="mt-ib" th:href="@{'/dirigeant/cours/' + ${c.id} + '/modifier'}" title="Modifier" aria-label="Modifier"><i class="fas fa-pen"></i></a>
+                            <button type="button" class="mt-ib danger" title="Supprimer" aria-label="Supprimer"
+                                    th:attr="data-mt-supprimer=@{'/dirigeant/cours/' + ${c.id} + '/supprimer'},data-mt-nom=${(c.matiere != null ? c.matiere.nom : 'ce cours') + (c.classe != null ? ' en ' + c.classe.nom : '')}"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="mt-empty" data-mt-vide="#tCours" hidden><p>Aucun cours ne correspond à ces filtres.</p></div>
+        </section>
+    </th:block>
 
-<style>
-    .theme-dirigeant {
-        /* Variables de couleurs */
-        --primary-50: #faf5ff;
-        --primary-100: #f3e8ff;
-        --primary-200: #e9d5ff;
-        --primary-300: #d8b4fe;
-        --primary-400: #c084fc;
-        --primary-500: #a855f7;
-        --primary-600: #9333ea;
-        --primary-700: #7c3aed;
-        --primary-800: #6b21a8;
-        --primary-900: #581c87;
-        --secondary-50: #eef2ff;
-        --secondary-100: #e0e7ff;
-        --secondary-200: #c7d2fe;
-        --secondary-300: #a5b4fc;
-        --secondary-400: #818cf8;
-        --secondary-500: #6366f1;
-        --secondary-600: #4f46e5;
-        --secondary-700: #4338ca;
-        --secondary-800: #3730a3;
-        --secondary-900: #312e81;
-        --accent-50: #f8faff;
-        --accent-100: #f1f5ff;
-        --accent-200: #e2e8ff;
-        --accent-300: #c7d2fe;
-        --accent-400: #a5b4fc;
-        --accent-500: #8b5cf6;
-        --accent-600: #7c3aed;
-        --accent-700: #6d28d9;
-        --accent-800: #5b21b6;
-        --accent-900: #4c1d95;
-        --white: #ffffff;
+    <section class="mt-card" th:if="${cours == null or cours.empty}">
+        <div class="mt-empty">
+            <div class="ic"><i class="fas fa-calendar-plus"></i></div>
+            <h3>Aucun cours planifié</h3>
+            <p>Planifiez les cours de la semaine : matière, classe, enseignant et créneau.</p>
+            <a th:href="@{/dirigeant/cours/nouveau}" class="mt-btn"><i class="fas fa-plus"></i>Planifier un cours</a>
+        </div>
+    </section>
+</main>
 
-        /* Gradients spécifiques dirigeant */
-        --gradient-primary: linear-gradient(135deg, var(--primary-500) 0%, var(--secondary-500) 100%);
-        --gradient-secondary: linear-gradient(135deg, var(--accent-400) 0%, var(--primary-600) 100%);
-        --gradient-success: linear-gradient(135deg, #10b981 0%, #059669 100%);
-        --gradient-warning: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-        --gradient-info: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
-        --gradient-background: linear-gradient(135deg, var(--primary-50) 0%, var(--secondary-50) 50%, var(--accent-50) 100%);
-        --gradient-sidebar: linear-gradient(180deg, var(--primary-800) 0%, var(--primary-900) 100%);
-        --gradient-card: linear-gradient(135deg, var(--white) 0%, var(--primary-50) 100%);
-    }
-
-    body.theme-dirigeant {
-        font-family: 'Segoe UI', sans-serif;
-        background: var(--gradient-background);
-        min-height: 100vh;
-    }
-
-    .theme-dirigeant .sidebar {
-        width: 250px;
-        height: 100vh;
-        background: var(--gradient-sidebar);
-        color: #fff;
-        box-shadow: 0 10px 30px rgba(107, 33, 168, 0.2);
-        position: fixed;
-        top: 0;
-        left: 0;
-        z-index: 1000;
-        overflow-y: auto;
-    }
-
-    /* Scrollbar personnalisée pour la sidebar */
-    .theme-dirigeant .sidebar::-webkit-scrollbar {
-        width: 6px;
-    }
-
-    .theme-dirigeant .sidebar::-webkit-scrollbar-track {
-        background: rgba(255, 255, 255, 0.1);
-    }
-
-    .theme-dirigeant .sidebar::-webkit-scrollbar-thumb {
-        background: rgba(255, 255, 255, 0.3);
-        border-radius: 3px;
-    }
-
-    .theme-dirigeant .sidebar::-webkit-scrollbar-thumb:hover {
-        background: rgba(255, 255, 255, 0.5);
-    }
-
-    .theme-dirigeant .sidebar .nav-link {
-        color: rgba(255, 255, 255, 0.8);
-        padding: 12px 16px;
-        border-radius: 10px;
-        margin: 4px 0;
-        transition: all 0.3s ease;
-        border: 1px solid transparent;
-    }
-
-    .theme-dirigeant .sidebar .nav-link:hover {
-        background: rgba(255, 255, 255, 0.1);
-        color: #fff;
-        transform: translateX(5px);
-        border-color: rgba(255, 255, 255, 0.2);
-    }
-
-    .theme-dirigeant .sidebar .nav-link.active {
-        background: var(--gradient-secondary);
-        color: #fff;
-        box-shadow: 0 4px 15px rgba(124, 58, 237, 0.3);
-        border-color: rgba(255, 255, 255, 0.3);
-    }
-
-    .theme-dirigeant .content-area {
-        background: transparent;
-        margin-left: 250px;
-    }
-
-    .theme-dirigeant .card {
-        border-radius: 16px;
-        border: none;
-        background: var(--gradient-card);
-        backdrop-filter: blur(10px);
-        box-shadow: 0 8px 32px rgba(107, 33, 168, 0.1);
-        transition: all 0.3s ease;
-    }
-
-    .theme-dirigeant .card:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 12px 40px rgba(107, 33, 168, 0.15);
-    }
-
-    .theme-dirigeant .stats-card {
-        background: var(--white);
-        border-left: 4px solid var(--primary-500);
-    }
-
-    .theme-dirigeant .stats-card:hover {
-        border-left-color: var(--primary-600);
-    }
-
-    .theme-dirigeant .card-header.bg-gradient-header {
-        background: var(--gradient-primary) !important;
-        color: white;
-        border-radius: 16px 16px 0 0 !important;
-        border: none;
-    }
-
-    .theme-dirigeant .card-header.bg-gradient-header h5 {
-        color: white;
-    }
-
-    .theme-dirigeant .content-header h1 {
-        color: var(--primary-800);
-        text-shadow: 0 2px 4px rgba(107, 33, 168, 0.1);
-    }
-
-    .theme-dirigeant .sidebar-brand h2 {
-        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-    }
-
-    .theme-dirigeant .icon-circle {
-        width: 50px;
-        height: 50px;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 20px;
-        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
-    }
-
-    .theme-dirigeant .icon-circle-large {
-        width: 80px;
-        height: 80px;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        box-shadow: 0 8px 25px rgba(107, 33, 168, 0.2);
-    }
-
-    .theme-dirigeant .bg-gradient-primary {
-        background: var(--gradient-primary) !important;
-    }
-
-    .theme-dirigeant .bg-gradient-secondary {
-        background: var(--gradient-secondary) !important;
-    }
-
-    .theme-dirigeant .bg-gradient-success {
-        background: var(--gradient-success) !important;
-    }
-
-    .theme-dirigeant .bg-gradient-warning {
-        background: var(--gradient-warning) !important;
-    }
-
-    .theme-dirigeant .bg-gradient-info {
-        background: var(--gradient-info) !important;
-    }
-
-    .theme-dirigeant .text-primary {
-        color: var(--primary-600) !important;
-    }
-
-    .theme-dirigeant .text-success {
-        color: #059669 !important;
-    }
-
-    .theme-dirigeant .text-warning {
-        color: #d97706 !important;
-    }
-
-    .theme-dirigeant .text-info {
-        color: #0284c7 !important;
-    }
-
-    .theme-dirigeant .btn-primary {
-        background: var(--gradient-primary);
-        border: none;
-        transition: all 0.3s ease;
-    }
-
-    .theme-dirigeant .btn-primary:hover {
-        background: var(--gradient-secondary);
-        transform: translateY(-2px);
-        box-shadow: 0 5px 15px rgba(124, 58, 237, 0.4);
-    }
-
-    .theme-dirigeant .btn-info {
-        background: var(--gradient-info);
-        border: none;
-        transition: all 0.3s ease;
-    }
-
-    .theme-dirigeant .btn-info:hover {
-        background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
-        transform: translateY(-2px);
-        box-shadow: 0 5px 15px rgba(2, 132, 199, 0.4);
-    }
-
-    .theme-dirigeant .btn-light {
-        background: rgba(255, 255, 255, 0.9);
-        border: 1px solid rgba(255, 255, 255, 0.3);
-        color: var(--primary-700);
-        transition: all 0.3s ease;
-    }
-
-    .theme-dirigeant .btn-light:hover {
-        background: white;
-        transform: translateY(-1px);
-        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
-    }
-
-    .theme-dirigeant .table-custom {
-        background: transparent;
-    }
-
-    .theme-dirigeant .table-header-custom {
-        background: linear-gradient(135deg, var(--primary-50) 0%, var(--accent-50) 100%) !important;
-    }
-
-    .theme-dirigeant .table-header-custom th {
-        color: var(--primary-800);
-        border: none;
-        padding: 16px;
-    }
-
-    .theme-dirigeant .table-row-custom {
-        border: none;
-        transition: all 0.3s ease;
-    }
-
-    .theme-dirigeant .table-row-custom:hover {
-        background: linear-gradient(135deg, var(--primary-50) 0%, rgba(255, 255, 255, 0.5) 100%);
-        transform: translateX(5px);
-    }
-
-    .theme-dirigeant .table-row-custom td {
-        border: none;
-        padding: 16px;
-        vertical-align: middle;
-    }
-
-    .theme-dirigeant .btn-action {
-        transition: all 0.3s ease;
-    }
-
-    .theme-dirigeant .btn-action:hover {
-        transform: translateY(-2px);
-    }
-
-    .theme-dirigeant .btn-outline-warning {
-        border-color: #f59e0b;
-        color: #d97706;
-    }
-
-    .theme-dirigeant .btn-outline-warning:hover {
-        background: var(--gradient-warning);
-        border-color: #f59e0b;
-        box-shadow: 0 4px 15px rgba(245, 158, 11, 0.4);
-    }
-
-    .theme-dirigeant .btn-outline-danger {
-        border-color: #ef4444;
-        color: #dc2626;
-    }
-
-    .theme-dirigeant .btn-outline-danger:hover {
-        background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-        border-color: #ef4444;
-        box-shadow: 0 4px 15px rgba(239, 68, 68, 0.4);
-    }
-
-    .theme-dirigeant .badge.bg-light {
-        background: rgba(255, 255, 255, 0.9) !important;
-        color: var(--primary-700) !important;
-    }
-
-    .theme-dirigeant .empty-state {
-        padding: 40px 20px;
-    }
-
-    .theme-dirigeant .alert-danger {
-        background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
-        border: none;
-        border-left: 4px solid #ef4444;
-        color: #dc2626;
-    }
-
-    .theme-dirigeant .alert-success {
-        background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
-        border: none;
-        border-left: 4px solid #22c55e;
-        color: #16a34a;
-    }
-
-    .theme-dirigeant .alert-warning {
-        background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
-        border-left: 4px solid #f59e0b;
-        color: #d97706;
-    }
-
-    .theme-dirigeant .modal-custom {
-        border: none;
-        border-radius: 16px;
-        overflow: hidden;
-    }
-
-    .theme-dirigeant .modal-header.bg-gradient-header {
-        background: var(--gradient-primary) !important;
-    }
-
-    .theme-dirigeant .btn-outline-secondary {
-        border-color: #6b7280;
-        color: #6b7280;
-        transition: all 0.3s ease;
-    }
-
-    .theme-dirigeant .btn-outline-secondary:hover {
-        background-color: #6b7280;
-        border-color: #6b7280;
-        color: white;
-        transform: translateY(-1px);
-    }
-
-    .theme-dirigeant .btn-danger {
-        background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
-        border: none;
-        transition: all 0.3s ease;
-    }
-
-    .theme-dirigeant .btn-danger:hover {
-        background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
-        transform: translateY(-1px);
-        box-shadow: 0 4px 15px rgba(220, 38, 38, 0.4);
-    }
-</style>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
 </body>
 </html>

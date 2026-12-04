@@ -327,6 +327,25 @@ a.mt-kpi:hover { box-shadow: var(--mt-shadow-h); transform: translateY(-1px); }
 .mt-slot b { display: block; color: var(--mt-ink); font-size: 12.5px; }
 .mt-slot span { color: var(--mt-muted); }
 
+/* Calendrier hebdomadaire */
+.mt-cal { --h: 56px; display: grid; grid-template-columns: 64px repeat(6, minmax(120px, 1fr)); min-width: 820px; }
+.mt-cal .hd { position: sticky; top: 0; z-index: 2; padding: 10px 8px; background: var(--mt-panel); border-bottom: 1px solid var(--mt-line);
+  font-size: 12px; font-weight: 700; color: var(--mt-text2); text-align: center; }
+.mt-cal .hd b { display: block; font-size: 11px; font-weight: 600; color: var(--mt-faint); }
+.mt-cal .gut { position: relative; }
+.mt-cal .gut span { position: absolute; right: 8px; transform: translateY(-50%); font-size: 11px; font-weight: 600; color: var(--mt-faint); }
+.mt-cal .gut span:first-child { transform: translateY(2px); }
+.mt-cal .gut span:last-child { transform: translateY(-100%); }
+.mt-cal .col { position: relative; border-left: 1px solid var(--mt-line);
+  background-image: linear-gradient(var(--mt-line) 1px, transparent 1px); background-size: 100% var(--h); }
+.mt-cal .ev { position: absolute; left: 4px; right: 4px; padding: 5px 8px; border-radius: 8px; overflow: hidden; font-size: 11.5px; line-height: 1.3;
+  background: color-mix(in srgb, var(--c) 14%, white); border-left: 3px solid var(--c); color: var(--mt-ink); }
+.mt-cal a.ev:hover { box-shadow: var(--mt-shadow-h); z-index: 1; }
+.mt-cal .ev b { display: block; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mt-cal .ev span { display: block; color: var(--mt-text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mt-legend { display: flex; flex-wrap: wrap; gap: 10px 16px; font-size: 12.5px; color: var(--mt-text2); }
+.mt-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; background: var(--c); }
+
 /* ── Réactivité ─────────────────────────────────────────────────────────── */
 @media (max-width: 1150px) {
   .mt-grid { grid-template-columns: minmax(0, 1fr); }

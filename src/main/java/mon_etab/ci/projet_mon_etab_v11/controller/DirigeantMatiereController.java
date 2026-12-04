@@ -85,7 +85,7 @@ public class DirigeantMatiereController {
                     
             matiereService.addMatiere(matiereDTO);
             
-            return "redirect:/dirigeant/matieres?success=Matière créée avec succès";
+            return Redirections.message("/dirigeant/matieres", "success", "Matière créée avec succès");
             
         } catch (Exception e) {
             model.addAttribute("error", "Erreur lors de la création: " + e.getMessage());
@@ -121,7 +121,7 @@ public class DirigeantMatiereController {
             
             matiereService.updateMatiere(id, matiereDTO);
             
-            return "redirect:/dirigeant/matieres?success=Matière modifiée avec succès";
+            return Redirections.message("/dirigeant/matieres", "success", "Matière modifiée avec succès");
             
         } catch (Exception e) {
             model.addAttribute("error", "Erreur lors de la modification: " + e.getMessage());
@@ -133,9 +133,9 @@ public class DirigeantMatiereController {
     public String supprimerMatiere(@PathVariable Long id) {
         try {
             matiereService.deleteMatiere(id);
-            return "redirect:/dirigeant/matieres?success=Matière supprimée avec succès";
+            return Redirections.message("/dirigeant/matieres", "success", "Matière supprimée avec succès");
         } catch (Exception e) {
-            return "redirect:/dirigeant/matieres?error=Erreur lors de la suppression: " + e.getMessage();
+            return Redirections.message("/dirigeant/matieres", "error", "Erreur lors de la suppression: " + e.getMessage());
         }
     }
 
