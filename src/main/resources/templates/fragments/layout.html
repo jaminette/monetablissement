@@ -40,7 +40,7 @@
             <span><th:block th:text="${nomEtablissement != null} ? ${nomEtablissement} : 'Smart Academy'">Smart Academy</th:block><small th:text="${espace == 'dirigeant'} ? 'Direction' : (${espace == 'enseignant'} ? 'Espace enseignant' : (${espace == 'parent'} ? 'Espace parent' : 'Espace élève'))">Direction</small></span>
         </a>
 
-        <nav class="mt-menu" aria-label="Menu principal" th:switch="${espace}">
+        <nav class="mt-menu" aria-label="Menu principal" th:switch="${espace}" th:unless="${actif == 'accueil'}">
             <th:block th:case="'dirigeant'">
                 <a th:href="@{/dirigeant/dashboard}" th:classappend="${actif == 'dashboard'} ? 'on'"><i class="fas fa-chart-pie"></i>Tableau de bord</a>
                 <a th:href="@{/dirigeant/eleves}" th:classappend="${actif == 'eleves'} ? 'on'"><i class="fas fa-user-graduate"></i><th:block th:text="${libEleves != null} ? ${libEleves} : 'Élèves'">Élèves</th:block></a>
