@@ -508,63 +508,84 @@ button.mt-kcard.on { box-shadow: 0 0 0 2px var(--mt-pri) !important; }
   .mt-control { position: static; }
 }
 
-/* ══ Page d'accueil ═══════════════════════════════════════════════════════════════════════
-   Frise de l'année scolaire, applications par rubrique (grille d'icônes), colonne « À traiter ». */
+/* ══ Page d'accueil ═══════════════════════════════════════════════════════════════════════ */
 .mt-home { max-width: 1240px; margin: 0 auto; padding: 22px 20px 48px; }
-.mt-home-tete { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
-.mt-home-tete h1 { margin: 2px 0 0; font-size: 26px; font-weight: 600; }
-.mt-home-tete .mt-k::first-letter { text-transform: uppercase; }
-.mt-home-recherche { position: relative; flex: 0 1 340px; margin: 0; }
-.mt-home-recherche > i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--mt-faint); }
-.mt-home-recherche input { width: 100%; height: 38px; padding: 0 64px 0 34px; border: 1px solid var(--mt-line2); border-radius: 6px; background: #fff; font: inherit; outline: none; }
+
+/* Carte d'accueil : salutation à gauche, année scolaire à droite */
+.mt-hello { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 32px; align-items: center;
+  margin-bottom: 20px; padding: 28px 32px; border: 1px solid #D6E4F5; border-radius: 18px;
+  background: radial-gradient(420px 220px at 100% 0%, rgba(19,169,232,.16), transparent 70%),
+              radial-gradient(360px 200px at 0% 120%, rgba(10,111,194,.10), transparent 70%),
+              linear-gradient(120deg, #FFFFFF 0%, #F3F8FF 100%); }
+.mt-hello::before { content: ""; position: absolute; right: -40px; bottom: -70px; width: 260px; height: 260px; border-radius: 50%;
+  border: 36px solid rgba(10,111,194,.05); pointer-events: none; }
+.mt-hello-txt { position: relative; }
+.mt-hello .date { font-size: 13px; font-weight: 600; color: var(--mt-pri); }
+.mt-hello .date::first-letter { text-transform: uppercase; }
+.mt-hello h1 { margin: 4px 0 6px; font-size: 30px; font-weight: 700; letter-spacing: -.01em; }
+.mt-hello p { margin: 0 0 18px; font-size: 15px; color: var(--mt-text2); }
+.mt-hello-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.mt-hello-actions .mt-btn, .mt-hello-actions .mt-btn2 { padding: 9px 16px; border-radius: 8px; font-size: 14px; }
+.mt-hello-annee { position: relative; padding: 18px 20px; background: rgba(255,255,255,.85); border: 1px solid var(--mt-line); border-radius: 14px;
+  box-shadow: 0 10px 30px -22px rgba(11,31,92,.45); backdrop-filter: blur(6px); }
+.mt-hello-annee .haut { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+.mt-hello-annee .pct { font-weight: 700; color: var(--mt-ink); }
+.mt-hello-annee .jauge { position: relative; height: 10px; border-radius: 5px; background: #EAEFF6; }
+.mt-hello-annee .tri { position: absolute; top: 0; bottom: 0; border-right: 2px solid #fff; }
+.mt-hello-annee .tri:last-of-type { border-right: 0; }
+.mt-hello-annee .tri.courant { background: rgba(10,111,194,.12); }
+.mt-hello-annee .fait { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: linear-gradient(90deg, #13A9E8, #0A6FC2); }
+.mt-hello-annee .point { position: absolute; top: 50%; width: 16px; height: 16px; margin-left: -8px; transform: translateY(-50%); border-radius: 50%;
+  background: #fff; border: 4px solid #0A6FC2; box-shadow: 0 2px 6px rgba(10,111,194,.35); }
+.mt-hello-annee .reperes { position: relative; height: 18px; margin-top: 6px; }
+.mt-hello-annee .reperes span { position: absolute; font-size: 11px; font-weight: 600; color: var(--mt-faint); }
+.mt-hello-annee .reperes span.courant { color: var(--mt-pri); }
+.mt-hello-annee .bas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--mt-line); }
+.mt-hello-annee .bas b { display: block; font-size: 22px; font-weight: 700; color: var(--mt-ink); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.mt-hello-annee .bas span { font-size: 12px; color: var(--mt-muted); }
+
+/* Grille : applications + colonne */
+.mt-home-grille { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
+.mt-home-recherche { position: relative; flex: 0 1 260px; margin: 0; }
+.mt-home-recherche > i { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--mt-faint); font-size: 12px; }
+.mt-home-recherche input { width: 100%; height: 32px; padding: 0 58px 0 30px; border: 1px solid var(--mt-line2); border-radius: 6px; background: #fff; font: inherit; font-size: 13px; outline: none; }
 .mt-home-recherche input:focus { border-color: var(--mt-pri); box-shadow: 0 0 0 3px var(--mt-hover); }
-.mt-home-recherche kbd { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); padding: 1px 6px; border: 1px solid var(--mt-line2);
-  border-radius: 4px; background: var(--mt-panel); color: var(--mt-muted); font: inherit; font-size: 11px; }
+.mt-home-recherche kbd { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); padding: 0 5px; border: 1px solid var(--mt-line2);
+  border-radius: 4px; background: var(--mt-panel); color: var(--mt-muted); font: inherit; font-size: 10.5px; }
+.mt-apps-carte .mt-card-b { padding: 6px 18px 18px; }
+.mt-rubrique { margin-top: 14px; }
+.mt-rubrique h3 { margin: 0 0 10px; font-size: 11.5px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--mt-faint); }
+.mt-tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+.mt-tuile { --c: var(--mt-pri); position: relative; display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--mt-line); border-radius: 12px;
+  background: #fff; color: var(--mt-ink) !important; transition: border-color .15s, box-shadow .15s, transform .15s; }
+.mt-tuile::after { content: ""; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 0 3px 3px 0; background: var(--c); opacity: 0; transition: opacity .15s; }
+.mt-tuile:hover { border-color: color-mix(in srgb, var(--c) 35%, white); box-shadow: 0 10px 22px -16px color-mix(in srgb, var(--c) 70%, black); transform: translateY(-1px); }
+.mt-tuile:hover::after { opacity: 1; }
+.mt-tuile .ic { width: 44px; height: 44px; flex: none; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 18px;
+  background: linear-gradient(140deg, color-mix(in srgb, var(--c) 78%, white), var(--c)); box-shadow: 0 6px 14px -8px var(--c), inset 0 0 0 1px rgba(255,255,255,.25); }
+.mt-tuile .txt { min-width: 0; flex: 1; }
+.mt-tuile .nom { display: block; font-size: 14px; font-weight: 600; }
+.mt-tuile .desc { display: block; font-size: 12px; color: var(--mt-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mt-tuile .nb { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #D92D20; color: #fff; font-size: 11.5px; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center; }
 
-.mt-annee { margin-bottom: 22px; padding: 16px 20px 12px; background: #fff; border: 1px solid var(--mt-line); border-radius: var(--mt-radius); }
-.mt-annee-info { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
-.mt-annee-info b { display: block; font-size: 18px; font-weight: 600; color: var(--mt-ink); }
-.mt-annee-chiffres { display: flex; gap: 22px; }
-.mt-annee-chiffres span { display: flex; align-items: baseline; gap: 5px; color: var(--mt-muted); font-variant-numeric: tabular-nums; }
-.mt-annee-chiffres b { display: inline; font-size: 20px; }
-.mt-annee-chiffres small { margin-left: 3px; font-size: 12px; }
-.mt-frise { position: relative; height: 26px; border-radius: 6px; background: repeating-linear-gradient(90deg, #F2F4F8 0 6px, #ECEFF5 6px 12px); }
-.mt-frise .seg { position: absolute; top: 0; bottom: 0; border-radius: 6px; background: #DDE6F3; overflow: hidden; }
-.mt-frise .seg em { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 11.5px; font-weight: 600; color: #5B6478; white-space: nowrap; }
-.mt-frise .seg.courant { background: linear-gradient(90deg, #0A6FC2, #3D8FD6); }
-.mt-frise .seg.courant em { color: #fff; }
-.mt-frise .repere { position: absolute; top: -5px; bottom: -5px; width: 0; }
-.mt-frise .repere i { position: absolute; left: -1.5px; top: 0; bottom: 0; width: 3px; border-radius: 2px; background: #F2B01E; box-shadow: 0 0 0 2px #fff; }
-.mt-frise .repere::after { content: "Aujourd'hui"; position: absolute; top: -20px; left: 50%; transform: translateX(-50%); font-size: 10.5px; font-weight: 700; color: #B7791F; white-space: nowrap; }
-.mt-frise-mois { display: grid; grid-template-columns: repeat(10, 1fr); margin-top: 6px; font-size: 11px; color: var(--mt-faint); }
-
-.mt-home-grille { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 24px; align-items: start; }
-.mt-rubriques { display: flex; flex-wrap: wrap; gap: 0 28px; align-content: start; }
-.mt-rubrique { --n: 2; flex: 1 1 calc(var(--n) * 118px); min-width: 236px; margin-bottom: 22px; }
-.mt-rubrique h2 { margin: 0 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--mt-line); font-size: 12.5px; font-weight: 700;
-  letter-spacing: .06em; text-transform: uppercase; color: var(--mt-muted); }
-.mt-apps-odoo { display: grid; grid-template-columns: repeat(auto-fill, 112px); gap: 6px; }
-.mt-tuile { display: flex; flex-direction: column; align-items: center; gap: 9px; padding: 14px 6px 12px; border-radius: 10px; color: var(--mt-ink) !important; text-align: center; }
-.mt-tuile:hover { background: #fff; box-shadow: 0 0 0 1px var(--mt-line), 0 6px 16px -10px rgba(11,31,92,.35); }
-.mt-tuile:focus-visible { background: #fff; }
-.mt-tuile .ic { --c: var(--mt-pri); position: relative; width: 58px; height: 58px; border-radius: 16px; display: inline-flex; align-items: center; justify-content: center;
-  font-size: 23px; color: var(--c); background: color-mix(in srgb, var(--c) 13%, white); border: 1px solid color-mix(in srgb, var(--c) 22%, white);
-  transition: transform .15s; }
-.mt-tuile:hover .ic { transform: translateY(-2px); }
-.mt-tuile .nb { position: absolute; top: -6px; right: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #D92D20; color: #fff;
-  font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px var(--mt-page); }
-.mt-tuile .nom { font-size: 13px; font-weight: 500; line-height: 1.25; }
-
+/* Colonne de droite */
 .mt-anneau { --p: 0; width: 56px; height: 56px; flex: none; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
   background: conic-gradient(var(--mt-ok) calc(var(--p) * 1%), #E4E9F2 0); position: relative; }
 .mt-anneau::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: #fff; }
 .mt-anneau b { position: relative; font-size: 13px; font-variant-numeric: tabular-nums; }
 .mt-atraiter li { padding: 0; }
-.mt-atraiter a { display: block; width: 100%; padding: 10px 18px 10px 15px; border-left: 3px solid var(--mt-pri); color: inherit !important; }
-.mt-atraiter li.urgent a { border-left-color: #D92D20; }
+.mt-atraiter a { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 18px; color: inherit !important; }
 .mt-atraiter a:hover { background: var(--mt-rowhov); }
-.mt-atraiter .mt-t1, .mt-atraiter .mt-t2 { display: block; }
-@media (max-width: 1000px) { .mt-home-grille { grid-template-columns: minmax(0, 1fr); } .mt-frise-mois { display: none; } }
+.mt-atraiter .ico { width: 32px; height: 32px; flex: none; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--mt-infobg); color: var(--mt-pri); font-size: 13px; }
+.mt-atraiter li.urgent .ico { background: var(--mt-latebg); color: #D92D20; }
+.mt-calme { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 26px 18px 28px; text-align: center; color: var(--mt-muted); font-size: 13px; }
+.mt-calme .ic { width: 46px; height: 46px; margin-bottom: 6px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  background: var(--mt-okbg); color: var(--mt-ok); font-size: 18px; box-shadow: 0 0 0 6px rgba(31,143,90,.08); }
+.mt-calme b { color: var(--mt-ink); font-size: 14px; }
+@media (max-width: 1100px) { .mt-hello { grid-template-columns: minmax(0, 1fr); } .mt-home-grille { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .mt-hello { padding: 20px; } .mt-hello h1 { font-size: 24px; } }
 
 /* ══ Cartes scolaires : format carte bancaire ISO 7810 (85,6 × 54 mm) ══════════════════════ */
 .mt-cartes { display: grid; grid-template-columns: repeat(auto-fill, 85.6mm); gap: 8mm; justify-content: center; }

@@ -48,6 +48,9 @@ public class AccueilController {
     /** Une application de la grille. */
     public record App(String titre, String description, String icone, String couleur, String lien, String categorie, long badge) {}
 
+    /** Bouton d'action rapide de la carte d'accueil. */
+    public record Action(String libelle, String lien, String icone, boolean primaire) {}
+
     /** Un élément des blocs « en attente ». */
     public record Attente(String titre, String detail, String lien, String icone) {}
 
@@ -61,6 +64,8 @@ public class AccueilController {
         List<Attente> validations = new ArrayList<>();
         List<Attente> taches = new ArrayList<>();
         String eleves = parametres.libelleEleve() + "s";
+        List<Action> actions = new ArrayList<>();
+        String sousTitre = "";
 
         switch (role) {
             case "ROLE_ADMIN" -> {
@@ -90,6 +95,13 @@ public class AccueilController {
                     taches.add(new Attente(sansClasse + " " + eleves.toLowerCase() + " sans classe", "À affecter à une classe", "/dirigeant/eleves", "fa-user-graduate"));
                 }
                 configuration(model);
+                long nbEleves = compter(eleveRepository::count);
+                long nbEns = compter(enseignantRepository::count);
+                long nbClasses = compter(classeRepository::count);
+                sousTitre = pluriel(nbEleves, parametres.libelleEleve().toLowerCase()) + " · " + pluriel(nbEns, "enseignant")
+                        + " · " + pluriel(nbClasses, "classe");
+                actions.add(new Action("Inscrire un " + parametres.libelleEleve().toLowerCase(), "/dirigeant/eleves/nouveau", "fa-user-plus", true));
+                actions.add(new Action("Tableau de bord", "/dirigeant/dashboard", "fa-chart-pie", false));
             }
             case "ROLE_TEACHER" -> {
                 var ens = enseignantService.getEnseignantByEmail(auth.getName());
@@ -108,6 +120,10 @@ public class AccueilController {
                 if (aSaisir > 0) {
                     validations.add(new Attente(aSaisir + " évaluation(s) à noter", "Saisir puis valider les notes", "/enseignant/notes", "fa-pen-to-square"));
                 }
+                sousTitre = duJour.isEmpty() ? "Pas de cours aujourd'hui" : duJour.size() + " cours aujourd'hui, le premier à "
+                        + duJour.get(0).getHeureDebut().toString().substring(0, 5);
+                actions.add(new Action("Faire l'appel", "/enseignant/appel", "fa-clipboard-check", true));
+                actions.add(new Action("Saisir des notes", "/enseignant/notes", "fa-pen-to-square", false));
                 duJour.forEach(c -> taches.add(new Attente(
                         (c.getMatiere() != null ? c.getMatiere().getNom() : "Cours") + " · " + (c.getClasse() != null ? c.getClasse().getNom() : ""),
                         "Aujourd'hui à " + c.getHeureDebut().toString().substring(0, 5) + (c.getSalle() != null && !c.getSalle().isBlank() ? " · " + c.getSalle() : ""),
@@ -127,6 +143,10 @@ public class AccueilController {
                 apps.add(new App("Contacter", "Écrire aux enseignants", "fa-envelope", "#7C5CD6", "/parent/messages", "Échanges", 0));
                 apps.add(new App("Banque", "Compte et frais d'inscription", "fa-building-columns", "#0E7490", "/parent/banque", "Paiements", 0));
                 apps.add(new App("Mon profil", "Coordonnées et mot de passe", "fa-id-badge", "#5B6478", "/parent/profil", "Paiements", 0));
+                int nbEnfants = parent.getEnfants() == null ? 0 : parent.getEnfants().size();
+                sousTitre = nbEnfants == 0 ? "Aucun enfant rattaché pour l'instant" : nbEnfants + (nbEnfants > 1 ? " enfants suivis" : " enfant suivi");
+                actions.add(new Action("Mes enfants", "/parent/enfants", "fa-children", true));
+                actions.add(new Action("Demander un rendez-vous", "/parent/rendez-vous", "fa-calendar-plus", false));
                 if (aJustifier > 0) {
                     validations.add(new Attente(aJustifier + " absence(s) à justifier", "Indiquez le motif depuis la fiche de l'enfant", "/parent/enfants", "fa-user-clock"));
                 }
@@ -150,12 +170,18 @@ public class AccueilController {
                         (ev.getMatiere() != null ? ev.getMatiere().getNom() + " · " : "") + ev.getTypeNote(),
                         ev.getDateEvaluation() != null ? "Le " + ev.getDateEvaluation().format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM", java.util.Locale.FRENCH)) : "",
                         "/eleve/dashboard", "fa-clipboard-list")));
+                sousTitre = (eleve.getClasse() != null ? "Classe de " + eleve.getClasse().getNom() : "Classe non attribuée")
+                        + (evals.isEmpty() ? "" : " · " + evals.size() + " évaluation(s) à venir");
+                actions.add(new Action("Mes notes", "/eleve/notes", "fa-star-half-stroke", true));
+                actions.add(new Action("Emploi du temps", "/eleve/emploi-du-temps", "fa-calendar-week", false));
                 if (nonJustifiees > 0) {
                     validations.add(new Attente(nonJustifiees + " absence(s) non justifiée(s)", "À régulariser auprès de l'établissement", "/eleve/absences", "fa-user-clock"));
                 }
             }
         }
         anneeScolaire(model);
+        model.addAttribute("actions", actions);
+        model.addAttribute("sousTitre", sousTitre);
         model.addAttribute("apps", apps);
         model.addAttribute("categories", apps.stream().map(App::categorie).distinct().toList());
         model.addAttribute("validations", validations);
@@ -220,6 +246,10 @@ public class AccueilController {
         model.addAttribute("configFaites", faites);
         model.addAttribute("configSuivante", suivante == null ? null : suivante[0]);
         model.addAttribute("configLien", suivante == null ? null : suivante[2]);
+    }
+
+    private static String pluriel(long n, String mot) {
+        return n + " " + mot + (n > 1 ? "s" : "");
     }
 
     private static long compter(Supplier<Long> s) {

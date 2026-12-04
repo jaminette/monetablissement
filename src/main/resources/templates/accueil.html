@@ -7,57 +7,65 @@
 <main class="mt-home">
     <th:block th:replace="~{fragments/layout :: flash}"></th:block>
 
-    <!-- En-tête : salutation + recherche -->
-    <div class="mt-home-tete">
-        <div>
-            <div class="mt-k" th:text="${#temporals.format(#temporals.createNow(), 'EEEE d MMMM yyyy', #locale)}">jeudi 4 décembre 2026</div>
-            <h1 th:text="'Bonjour, ' + ${moi != null ? moi.prenom : ''}">Bonjour,</h1>
-        </div>
-        <label class="mt-home-recherche">
-            <span class="mt-sr">Rechercher une application</span>
-            <i class="fas fa-magnifying-glass"></i>
-            <input type="search" id="rechercheApp" placeholder="Aller à…" autocomplete="off">
-            <kbd>Ctrl K</kbd>
-        </label>
-    </div>
-
-    <!-- Frise de l'année scolaire -->
-    <section class="mt-annee">
-        <div class="mt-annee-info">
-            <div>
-                <span class="mt-k" th:text="'Année scolaire ' + ${anneeLibelle}">Année scolaire</span>
-                <b th:text="${enVacances} ? 'Vacances d\'été' : ${trimestreCourant}">1er trimestre</b>
-            </div>
-            <div class="mt-annee-chiffres" th:unless="${enVacances}">
-                <span><b th:text="${semaine}">14</b> / <th:block th:text="${semaines}">44</th:block><small>semaine</small></span>
-                <span><b th:text="${joursFinTrimestre}">26</b><small>jours avant la fin du trimestre</small></span>
+    <!-- Carte d'accueil -->
+    <section class="mt-hello">
+        <div class="mt-hello-txt">
+            <div class="date" th:text="${#temporals.format(#temporals.createNow(), 'EEEE d MMMM', #locale)}">jeudi 4 décembre</div>
+            <h1 th:text="'Bonjour, ' + ${moi != null ? moi.prenom : ''}">Bonjour</h1>
+            <p th:text="${sousTitre}">Classe de 6ème A</p>
+            <div class="mt-hello-actions">
+                <a th:each="a : ${actions}" th:href="@{${a.lien}}" th:class="${a.primaire} ? 'mt-btn' : 'mt-btn2'">
+                    <i class="fas" th:classappend="${a.icone}"></i><th:block th:text="${a.libelle}">Action</th:block></a>
             </div>
         </div>
-        <div class="mt-frise" role="img" th:attr="aria-label=${trimestreCourant} + ', semaine ' + ${semaine} + ' sur ' + ${semaines}">
-            <span th:each="s : ${frise}" class="seg" th:classappend="${s.courant} ? 'courant'"
-                  th:style="'left:' + ${s.debut} + '%;width:' + ${s.largeur} + '%'"><em th:text="${s.libelle}">T1</em></span>
-            <span class="repere" th:style="'left:' + ${frisePosition} + '%'"><i></i></span>
+        <div class="mt-hello-annee" >
+            <div class="haut">
+                <span class="mt-k" th:text="'Année ' + ${anneeLibelle}">Année 2026-2027</span>
+                <span class="pct" th:text="${enVacances} ? 'Vacances' : ${trimestreCourant}">1er trimestre</span>
+            </div>
+            <div class="jauge">
+                <span th:each="s, it : ${frise}" class="tri" th:classappend="${s.courant} ? 'courant'"
+                      th:style="'left:' + ${s.debut} + '%;width:' + ${s.largeur} + '%'"></span>
+                <span class="fait" th:style="'width:' + ${frisePosition} + '%'"></span>
+                <span class="point" th:style="'left:' + ${frisePosition} + '%'"></span>
+            </div>
+            <div class="reperes">
+                <span th:each="s, it : ${frise}" th:style="'left:' + ${s.debut} + '%'" th:classappend="${s.courant} ? 'courant'" th:text="'T' + ${it.count}">T1</span>
+            </div>
+            <div class="bas" th:unless="${enVacances}">
+                <div><b th:text="${semaine}">14</b><span th:text="'semaine sur ' + ${semaines}">semaine sur 44</span></div>
+                <div><b th:text="${joursFinTrimestre}">27</b><span>jours avant la fin du trimestre</span></div>
+            </div>
         </div>
-        <div class="mt-frise-mois"><span>sept.</span><span>oct.</span><span>nov.</span><span>déc.</span><span>janv.</span><span>févr.</span><span>mars</span><span>avr.</span><span>mai</span><span>juin</span></div>
     </section>
 
     <div class="mt-home-grille">
-        <!-- Applications par rubrique -->
-        <div class="mt-rubriques">
-            <section class="mt-rubrique" th:each="c : ${categories}" th:attr="data-rubrique=${c}"
-                     th:style="'--n:' + ${apps.?[categorie == '__${c}__'].size()}">
-                <h2 th:text="${c}">Scolarité</h2>
-                <div class="mt-apps-odoo">
-                    <a class="mt-tuile" th:each="a : ${apps}" th:if="${a.categorie == c}" th:href="@{${a.lien}}"
-                       th:attr="data-texte=${a.titre + ' ' + a.description}" th:title="${a.description}">
-                        <span class="ic" th:style="'--c:' + ${a.couleur}"><i class="fas" th:classappend="${a.icone}"></i>
-                            <span class="nb" th:if="${a.badge > 0}" th:text="${a.badge > 99 ? '99+' : a.badge}">3</span></span>
-                        <span class="nom" th:text="${a.titre}">Élèves</span>
-                    </a>
+        <!-- Applications -->
+        <section class="mt-card mt-apps-carte">
+            <div class="mt-card-h">
+                <h2><i class="fas fa-grip"></i>Applications</h2>
+                <label class="mt-home-recherche ms-auto">
+                    <span class="mt-sr">Rechercher une application</span>
+                    <i class="fas fa-magnifying-glass"></i>
+                    <input type="search" id="rechercheApp" placeholder="Rechercher…" autocomplete="off">
+                    <kbd>Ctrl K</kbd>
+                </label>
+            </div>
+            <div class="mt-card-b">
+                <div class="mt-rubrique" th:each="c : ${categories}" th:attr="data-rubrique=${c}">
+                    <h3 th:text="${c}">Scolarité</h3>
+                    <div class="mt-tuiles">
+                        <a class="mt-tuile" th:each="a : ${apps}" th:if="${a.categorie == c}" th:href="@{${a.lien}}"
+                           th:attr="data-texte=${a.titre + ' ' + a.description}" th:style="'--c:' + ${a.couleur}">
+                            <span class="ic"><i class="fas" th:classappend="${a.icone}"></i></span>
+                            <span class="txt"><span class="nom" th:text="${a.titre}">Élèves</span><span class="desc" th:text="${a.description}">Fiches</span></span>
+                            <span class="nb" th:if="${a.badge > 0}" th:text="${a.badge > 99 ? '99+' : a.badge}">3</span>
+                        </a>
+                    </div>
                 </div>
-            </section>
-            <p class="mt-muted w-100" id="aucuneApp" hidden>Aucune application ne correspond.</p>
-        </div>
+                <p class="mt-muted mb-0" id="aucuneApp" hidden>Aucune application ne correspond.</p>
+            </div>
+        </section>
 
         <!-- Colonne de droite -->
         <aside class="mt-stack">
@@ -68,25 +76,28 @@
                 </div>
                 <ul class="mt-list">
                     <li th:each="e : ${configEtapes}">
-                        <i class="fas" th:classappend="${e[1] == '1'} ? 'fa-circle-check text-success' : 'fa-circle mt-muted'" style="font-size:14px"></i>
+                        <i class="fas" th:classappend="${e[1] == '1'} ? 'fa-circle-check text-success' : 'fa-circle-dot mt-muted'" style="font-size:14px"></i>
                         <span class="grow" th:classappend="${e[1] == '1'} ? 'mt-muted'" th:text="${e[0]}">Classes</span>
                         <a class="mt-btn sm" th:if="${e[1] == '0' and e[0] == configSuivante}" th:href="@{${e[2]}}">Continuer</a>
                     </li>
                 </ul>
             </section>
 
-            <section class="mt-card">
-                <div class="mt-card-h"><h2><i class="fas fa-inbox"></i>À traiter</h2>
+            <section class="mt-card mt-atraiter-carte">
+                <div class="mt-card-h"><h2><i class="fas fa-bell"></i>À traiter</h2>
                     <span class="mt-pill ms-auto" th:classappend="${validations.size() + taches.size() > 0} ? 'warn'" th:text="${validations.size() + taches.size()}">0</span></div>
                 <ul class="mt-list mt-atraiter" th:if="${!validations.empty or !taches.empty}">
                     <li th:each="v : ${validations}" class="urgent"><a th:href="@{${v.lien}}">
-                        <span class="mt-t1" th:text="${v.titre}">—</span><span class="mt-t2" th:text="${v.detail}">—</span></a></li>
+                        <span class="ico"><i class="fas" th:classappend="${v.icone}"></i></span>
+                        <span><span class="mt-t1 d-block" th:text="${v.titre}">—</span><span class="mt-t2 d-block" th:text="${v.detail}">—</span></span></a></li>
                     <li th:each="t : ${taches}"><a th:href="@{${t.lien}}">
-                        <span class="mt-t1" th:text="${t.titre}">—</span><span class="mt-t2" th:text="${t.detail}">—</span></a></li>
+                        <span class="ico"><i class="fas" th:classappend="${t.icone}"></i></span>
+                        <span><span class="mt-t1 d-block" th:text="${t.titre}">—</span><span class="mt-t2 d-block" th:text="${t.detail}">—</span></span></a></li>
                 </ul>
-                <div class="mt-empty" th:if="${validations.empty and taches.empty}" style="padding:22px 16px">
-                    <div class="ic" style="width:44px;height:44px;font-size:18px;border-radius:12px"><i class="fas fa-mug-hot"></i></div>
-                    <p class="mb-0">Rien à traiter pour l'instant.</p>
+                <div class="mt-calme" th:if="${validations.empty and taches.empty}">
+                    <span class="ic"><i class="fas fa-check"></i></span>
+                    <b>Tout est à jour</b>
+                    <span>Rien ne demande votre attention pour le moment.</span>
                 </div>
             </section>
         </aside>
