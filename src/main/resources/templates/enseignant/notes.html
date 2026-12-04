@@ -1,0 +1,1461 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion des Notes - Enseignant</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link th:href="@{/css/style.css}" rel="stylesheet">
+    <style>
+        /* Variables CSS cohérentes */
+        :root {
+            --primary: #dc3545;
+            --secondary: #6c757d;
+            --success: #28a745;
+            --info: #17a2b8;
+            --warning: #ffc107;
+            --danger: #dc3545;
+            --light: #f8f9fa;
+            --dark: #343a40;
+            --sidebar-bg: #2c3e50;
+            --sidebar-text: #ffffff;
+            --sidebar-hover: #34495e;
+            --card-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            --transition: all 0.3s ease;
+            --gradient-primary: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+            --gradient-success: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            --gradient-info: linear-gradient(135deg, #17a2b8 0%, #20c997 100%);
+            --gradient-warning: linear-gradient(135deg, #ffc107 0%, #fd7e14 100%);
+        }
+
+        /* Styles généraux */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f5f7fb;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .main-wrapper {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar cohérente */
+        .sidebar {
+            width: 280px;
+            background: var(--sidebar-bg);
+            color: var(--sidebar-text);
+            display: flex;
+            flex-direction: column;
+            transition: var(--transition);
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .sidebar-brand {
+            padding: 24px 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .brand-content {
+            display: flex;
+            align-items: center;
+        }
+
+        .brand-icon {
+            margin-right: 12px;
+            font-size: 24px;
+            color: var(--primary);
+        }
+
+        .sidebar-brand h2 {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .sidebar-brand .text-muted {
+            color: rgba(255, 255, 255, 0.7) !important;
+            font-size: 12px;
+        }
+
+        .user-info {
+            padding: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .user-content {
+            display: flex;
+            align-items: center;
+        }
+
+        .avatar {
+            width: 45px;
+            height: 45px;
+            background: var(--primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 12px;
+            font-size: 18px;
+        }
+
+        .user-details h6 {
+            font-weight: 500;
+        }
+
+        .user-details small {
+            color: rgba(255, 255, 255, 0.7);
+        }
+
+        .sidebar-menu {
+            list-style: none;
+            padding: 10px 0;
+            flex-grow: 1;
+        }
+
+        .sidebar-item {
+            margin: 5px 15px;
+        }
+
+        .sidebar-link {
+            display: flex;
+            align-items: center;
+            padding: 12px 15px;
+            color: rgba(255, 255, 255, 0.8);
+            text-decoration: none;
+            border-radius: 8px;
+            transition: var(--transition);
+            position: relative;
+        }
+
+        .sidebar-link:hover {
+            background: var(--sidebar-hover);
+            color: white;
+        }
+
+        .sidebar-link.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        .sidebar-link i {
+            margin-right: 12px;
+            font-size: 18px;
+            width: 24px;
+            text-align: center;
+        }
+
+        .active-indicator {
+            position: absolute;
+            right: 15px;
+            width: 8px;
+            height: 8px;
+            background: white;
+            border-radius: 50%;
+        }
+
+        .logout-section {
+            padding: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-logout {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            padding: 12px 15px;
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            color: rgba(255, 255, 255, 0.8);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .btn-logout:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+
+        .btn-logout i {
+            margin-right: 12px;
+        }
+
+        /* Contenu principal */
+        .content-area {
+            flex: 1;
+            padding: 20px 30px;
+            overflow-y: auto;
+        }
+
+        /* Cartes avec dégradés */
+        .card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: var(--card-shadow);
+            transition: var(--transition);
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        .card-header {
+            background: var(--gradient-primary);
+            color: white;
+            border-radius: 12px 12px 0 0 !important;
+            border: none;
+            padding: 20px;
+        }
+
+        .card-header h5 {
+            margin: 0;
+            font-weight: 600;
+        }
+
+        /* Boutons avec couleurs cohérentes */
+        .btn-primary {
+            background: var(--gradient-primary);
+            border: none;
+            border-radius: 8px;
+            padding: 10px 20px;
+            font-weight: 500;
+            transition: var(--transition);
+        }
+
+        .btn-primary:hover {
+            background: var(--primary);
+            transform: translateY(-1px);
+        }
+
+        .btn-success {
+            background: var(--gradient-success);
+            border: none;
+            border-radius: 8px;
+            padding: 10px 20px;
+            font-weight: 500;
+            transition: var(--transition);
+        }
+
+        .btn-success:hover {
+            background: var(--success);
+            transform: translateY(-1px);
+        }
+
+        .btn-warning {
+            background: var(--gradient-warning);
+            border: none;
+            border-radius: 8px;
+            padding: 10px 20px;
+            font-weight: 500;
+            color: #212529;
+            transition: var(--transition);
+        }
+
+        .btn-warning:hover {
+            background: var(--warning);
+            transform: translateY(-1px);
+        }
+
+        .btn-info {
+            background: var(--gradient-info);
+            border: none;
+            border-radius: 8px;
+            padding: 10px 20px;
+            font-weight: 500;
+            transition: var(--transition);
+        }
+
+        .btn-info:hover {
+            background: var(--info);
+            transform: translateY(-1px);
+        }
+
+        /* Formulaires */
+        .form-control, .form-select {
+            border-radius: 8px;
+            border: 1px solid #e0e6ed;
+            padding: 12px 15px;
+            transition: var(--transition);
+        }
+
+        .form-control:focus, .form-select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25);
+        }
+
+        /* Tables */
+        .table {
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .table thead th {
+            background: var(--light);
+            border: none;
+            font-weight: 600;
+            color: var(--dark);
+        }
+
+        .table tbody td {
+            border-color: #f1f3f4;
+            vertical-align: middle;
+        }
+
+        /* Badges */
+        .badge {
+            border-radius: 6px;
+            padding: 6px 12px;
+            font-weight: 500;
+        }
+
+        /* Alertes */
+        .alert {
+            border: none;
+            border-radius: 8px;
+            padding: 15px 20px;
+        }
+
+        .alert-info {
+            background: linear-gradient(135deg, rgba(23, 162, 184, 0.1) 0%, rgba(32, 201, 151, 0.1) 100%);
+            color: var(--info);
+        }
+
+        .alert-warning {
+            background: linear-gradient(135deg, rgba(255, 193, 7, 0.1) 0%, rgba(253, 126, 20, 0.1) 100%);
+            color: #856404;
+        }
+
+        /* Styles spécifiques aux notes */
+        .evaluation-card {
+            border-left: 4px solid var(--primary);
+        }
+
+        .note-input {
+            width: 80px;
+            text-align: center;
+        }
+
+        .student-row:hover {
+            background-color: rgba(220, 53, 69, 0.05);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 250px;
+            }
+            
+            .content-area {
+                padding: 15px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="main-wrapper">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-content">
+                    <div class="brand-icon">
+                        <i class="fas fa-graduation-cap"></i>
+                    </div>
+                    <div>
+                        <h2>SmartAcademy</h2>
+                        <p class="text-muted">Gestion Scolaire</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Informations utilisateur -->
+            <div class="user-info">
+                <div class="user-content">
+                    <div class="avatar">
+                        <i class="fas fa-chalkboard-teacher"></i>
+                    </div>
+                    <div class="user-details">
+                        <h6 class="mb-0" th:text="${enseignant != null ? enseignant.prenom + ' ' + enseignant.nom : 'Pierre Martin'}">Pierre Martin</h6>
+                        <small class="text-muted">Enseignant</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Menu Enseignant -->
+            <ul class="sidebar-menu">
+                <li class="sidebar-item">
+                    <a th:href="@{/enseignant/dashboard}" class="sidebar-link">
+                        <i class="fas fa-tachometer-alt"></i>
+                        <span>Tableau de bord</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a th:href="@{/enseignant/classes}" class="sidebar-link">
+                        <i class="fas fa-users"></i>
+                        <span>Mes classes</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a th:href="@{/enseignant/notes}" class="sidebar-link active">
+                        <i class="fas fa-edit"></i>
+                        <span>Saisir notes</span>
+                        <div class="active-indicator"></div>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a th:href="@{/enseignant/absences}" class="sidebar-link">
+                        <i class="fas fa-user-check"></i>
+                        <span>Gérer absences</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a th:href="@{/enseignant/appel}" class="sidebar-link">
+                        <i class="fas fa-clipboard-list"></i>
+                        <span>Faire l'appel</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a th:href="@{/enseignant/emploi-du-temps}" class="sidebar-link">
+                        <i class="fas fa-calendar-week"></i>
+                        <span>Emploi du temps</span>
+                    </a>
+                </li>
+
+                <li class="sidebar-item">
+                    <a th:href="@{/enseignant/profil}" class="sidebar-link">
+                        <i class="fas fa-user"></i>
+                        <span>Mon profil</span>
+                    </a>
+                </li>
+            </ul>
+
+            <!-- Déconnexion -->
+            <div class="logout-section">
+                <form th:action="@{/logout}" method="post">
+                    <button type="submit" class="btn-logout">
+                        <i class="fas fa-sign-out-alt"></i>
+                        <span>Déconnexion</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Contenu principal -->
+        <div class="content-area">
+            <!-- Header -->
+            <div class="content-header mb-4">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h1 class="h3 mb-1">
+                            <i class="fas fa-clipboard-list text-primary me-2"></i>
+                            Gestion des Notes
+                        </h1>
+                        <p class="text-muted">Annoncez vos évaluations et saisissez les notes de vos élèves</p>
+                    </div>
+                    <div class="d-none d-md-block">
+                        <span class="text-muted" th:text="${#temporals.format(#temporals.createNow(), 'dd MMMM yyyy')}">02 septembre 2025</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Alertes -->
+            <div th:if="${success}" class="alert alert-success alert-dismissible fade show">
+                <i class="fas fa-check-circle"></i> <span th:text="${success}"></span>
+                <button type="button" class="btn-close" onclick="this.parentElement.remove()">×</button>
+            </div>
+            
+            <div th:if="${error}" class="alert alert-danger alert-dismissible fade show">
+                <i class="fas fa-exclamation-circle"></i> <span th:text="${error}"></span>
+                <button type="button" class="btn-close" onclick="this.parentElement.remove()">×</button>
+            </div>
+
+            <!-- Onglets Navigation -->
+            <div class="row mb-4">
+                <div class="col-12">
+                    <ul class="nav nav-tabs nav-justified" id="notesTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="annoncer-tab" data-bs-toggle="tab" data-bs-target="#annoncer" type="button" role="tab">
+                                <i class="fas fa-bullhorn me-2"></i>
+                                Annoncer une Évaluation
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="saisir-tab" data-bs-toggle="tab" data-bs-target="#saisir" type="button" role="tab">
+                                <i class="fas fa-edit me-2"></i>
+                                Saisir les Notes
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="mes-evaluations-tab" data-bs-toggle="tab" data-bs-target="#mes-evaluations" type="button" role="tab">
+                                <i class="fas fa-list me-2"></i>
+                                Mes Évaluations
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Contenu des onglets -->
+            <div class="tab-content" id="notesTabsContent">
+                
+                <!-- ONGLET 1: ANNONCER UNE ÉVALUATION -->
+                <div class="tab-pane fade show active" id="annoncer" role="tabpanel">
+                    <div class="row">
+                        <div class="col-lg-8">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5 class="card-title mb-0">
+                                        <i class="fas fa-plus-circle text-success me-2"></i>
+                                        Nouvelle Évaluation
+                                    </h5>
+                                </div>
+                                <div class="card-body">
+                                    <form th:action="@{/enseignant/evaluations/annoncer}" method="post" id="formAnnoncer">
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <label for="classe" class="form-label">
+                                                    <i class="fas fa-users me-1"></i>Classe *
+                                                </label>
+                                                <select class="form-select" id="classe" name="classeId" required>
+                                                    <option value="">Sélectionner une classe</option>
+                                                    <option th:each="classe : ${classes}" 
+                                                            th:value="${classe.id}" 
+                                                            th:text="${classe.nom}"
+                                                            th:selected="${classeSelectionne != null and classeSelectionne == classe.id}">6ème A</option>
+                                                </select>
+                                            </div>
+                                            
+                                            <div class="col-md-6 mb-3">
+                                                <label for="matiere" class="form-label">
+                                                    <i class="fas fa-book me-1"></i>Matière *
+                                                </label>
+                                                <select class="form-select" id="matiere" name="matiereId" required>
+                                                    <option value="">Sélectionner une matière</option>
+                                                    <option th:each="matiere : ${enseignant?.matieres ?: matieres}" 
+                                                            th:value="${matiere.id}" 
+                                                            th:text="${matiere.nom}">Mathématiques</option>
+                                                </select>
+                                                <div class="form-text" th:if="${enseignant != null and enseignant.matieres != null and !enseignant.matieres.empty}">
+                                                    <i class="fas fa-info-circle me-1"></i>Seules vos matières d'enseignement sont affichées
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <label for="typeNote" class="form-label">
+                                                    <i class="fas fa-tag me-1"></i>Type de Note *
+                                                </label>
+                                                <input type="text" class="form-control" id="typeNote" name="typeNote" 
+                                                       placeholder="Ex: Note 1, Note 2, Contrôle..." required>
+                                                <div class="form-text">Vous pouvez personnaliser le type (Note 1, Note 2, DS, DM...)</div>
+                                            </div>
+                                            
+                                            <div class="col-md-6 mb-3">
+                                                <label for="dateEvaluation" class="form-label">
+                                                    <i class="fas fa-calendar me-1"></i>Date d'Évaluation *
+                                                </label>
+                                                <input type="date" class="form-control" id="dateEvaluation" name="dateEvaluation" required>
+                                            </div>
+                                        </div>
+
+                                        <div class="row">
+                                            <div class="col-md-6 mb-3">
+                                                <label for="dureeMinutes" class="form-label">
+                                                    <i class="fas fa-clock me-1"></i>Durée (minutes) *
+                                                </label>
+                                                <input type="number" class="form-control" id="dureeMinutes" name="dureeMinutes" 
+                                                       min="1" max="300" placeholder="60" required>
+                                            </div>
+                                        </div>
+
+                                        <div class="mb-3">
+                                            <label for="description" class="form-label">
+                                                <i class="fas fa-info-circle me-1"></i>Description (optionnelle)
+                                            </label>
+                                            <textarea class="form-control" id="description" name="description" rows="3" 
+                                                      placeholder="Chapitre, consignes particulières..."></textarea>
+                                        </div>
+
+                                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                                            <button type="reset" class="btn btn-outline-secondary me-md-2">
+                                                <i class="fas fa-undo me-1"></i>Annuler
+                                            </button>
+                                            <button type="submit" class="btn btn-success">
+                                                <i class="fas fa-bullhorn me-1"></i>Annoncer l'Évaluation
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-4">
+                            <div class="card bg-light">
+                                <div class="card-header">
+                                    <h6 class="card-title mb-0">
+                                        <i class="fas fa-lightbulb text-warning me-2"></i>
+                                        Flux Optimisé
+                                    </h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="d-flex align-items-start mb-3">
+                                        <div class="badge bg-primary rounded-pill me-2">1</div>
+                                        <small>Vous annoncez l'évaluation avec les détails</small>
+                                    </div>
+                                    <div class="d-flex align-items-start mb-3">
+                                        <div class="badge bg-success rounded-pill me-2">2</div>
+                                        <small>Les élèves la voient automatiquement dans leur emploi du temps</small>
+                                    </div>
+                                    <div class="d-flex align-items-start mb-3">
+                                        <div class="badge bg-warning rounded-pill me-2">3</div>
+                                        <small>Après la date, elle disparaît de leur vue et vous pouvez saisir les notes</small>
+                                    </div>
+                                    <div class="d-flex align-items-start">
+                                        <div class="badge bg-info rounded-pill me-2">4</div>
+                                        <small>Une fois validée, les notes sont consultables par les élèves</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ONGLET 2: SAISIR LES NOTES -->
+                <div class="tab-pane fade" id="saisir" role="tabpanel">
+                    <div class="card border-primary">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="card-title mb-0">
+                                <i class="fas fa-search me-2"></i>
+                                Sélectionner une Évaluation à Noter
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <!-- Filtres -->
+                            <div class="row mb-4 g-3">
+                                <div class="col-md-4">
+                                    <label for="filtreClasse" class="form-label fw-bold">
+                                        <i class="fas fa-users text-primary me-1"></i>Classe
+                                    </label>
+                                    <select class="form-select" id="filtreClasse">
+                                        <option value="">Toutes mes classes</option>
+                                        <option th:each="classe : ${classes}" 
+                                                th:value="${classe.id}" 
+                                                th:text="${classe.nom}"
+                                                th:selected="${classeSelectionne != null and classeSelectionne == classe.id}">6ème A</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label for="filtreType" class="form-label fw-bold">
+                                        <i class="fas fa-tag text-warning me-1"></i>Type de Note
+                                    </label>
+                                    <input type="text" class="form-control" id="filtreType" 
+                                           placeholder="Ex: Note 1, DS, DM...">
+                                </div>
+                                <div class="col-md-4 d-flex align-items-end">
+                                    <button type="button" class="btn btn-primary w-100" id="btnFiltrer">
+                                        <i class="fas fa-search me-2"></i>Rechercher
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Zone de résultats - Évaluations à saisir -->
+                            <div id="evaluationsASaisir" style="display: none;">
+                                <h6 class="mb-3">
+                                    <i class="fas fa-clipboard-check text-success me-2"></i>
+                                    Évaluations à saisir
+                                </h6>
+                                <div class="row" id="evaluationsASaisirList">
+                                    <!-- Les évaluations à saisir seront chargées ici -->
+                                </div>
+                            </div>
+
+                            <!-- Zone de saisie des notes -->
+                            <div id="saisieNotes" style="display: none;">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <h6 class="mb-0">
+                                        <i class="fas fa-edit text-primary me-2"></i>
+                                        Saisie des notes - <span id="evaluationTitre"></span>
+                                    </h6>
+                                    <button class="btn btn-sm btn-outline-secondary" onclick="retourListeEvaluations()">
+                                        <i class="fas fa-arrow-left me-1"></i>Retour
+                                    </button>
+                                </div>
+                                
+                                <div class="table-responsive">
+                                    <table class="table table-striped table-hover">
+                                        <thead class="table-primary">
+                                            <tr>
+                                                <th>Nom</th>
+                                                <th>Prénom</th>
+                                                <th>Note (/20)</th>
+                                                <th>Appréciation</th>
+                                                <th>Statut</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="notesTableBody">
+                                            <!-- Les notes seront chargées ici -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                                
+                                <div class="d-flex justify-content-end gap-2 mt-3">
+                                    <button class="btn btn-outline-primary" onclick="sauvegarderNotes()" id="btnSauvegarder">
+                                        <i class="fas fa-save me-1"></i>Sauvegarder
+                                    </button>
+                                    <button class="btn btn-success" onclick="validerEvaluation()" id="btnValider">
+                                        <i class="fas fa-check me-1"></i>Valider et terminer
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- État initial -->
+                            <div id="etatInitial" class="text-center py-5">
+                                <div class="mb-4">
+                                    <i class="fas fa-clipboard-list fa-4x text-muted"></i>
+                                </div>
+                                <h4 class="text-muted">Prêt pour la saisie !</h4>
+                                <p class="text-muted mb-4">
+                                    Les évaluations passées apparaîtront ici pour que vous puissiez saisir les notes.
+                                </p>
+                                <div class="row justify-content-center mt-4">
+                                    <div class="col-auto">
+                                        <div class="card bg-light">
+                                            <div class="card-body text-center">
+                                                <i class="fas fa-lightbulb text-warning fa-2x mb-2"></i>
+                                                <h6>Rappel du flux</h6>
+                                                <small class="text-muted">
+                                                    1. Annoncez une évaluation dans l'onglet "Annoncer"<br>
+                                                    2. Attendez que la date soit passée<br>
+                                                    3. Elle apparaîtra ici pour la saisie des notes
+                                                </small>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ONGLET 3: MES ÉVALUATIONS -->
+                <div class="tab-pane fade" id="mes-evaluations" role="tabpanel">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h5 class="card-title mb-0">
+                                <i class="fas fa-list text-info me-2"></i>
+                                Historique de mes Évaluations
+                            </h5>
+                            <div class="btn-group" role="group">
+                                <button type="button" class="btn btn-outline-secondary btn-sm active">
+                                    Toutes
+                                </button>
+                                <button type="button" class="btn btn-outline-primary btn-sm">
+                                    Annoncées
+                                </button>
+                                <button type="button" class="btn btn-outline-warning btn-sm">
+                                    En cours
+                                </button>
+                                <button type="button" class="btn btn-outline-success btn-sm">
+                                    Terminées
+                                </button>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <!-- Zone de chargement/résultats -->
+                            <div id="mesEvaluationsContent">
+                                <div class="text-center py-4" id="loadingEvaluations">
+                                    <div class="spinner-border text-primary" role="status">
+                                        <span class="visually-hidden">Chargement...</span>
+                                    </div>
+                                    <p class="mt-2 text-muted">Chargement de vos évaluations...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Gérer la classe pré-sélectionnée depuis la page classes
+        document.addEventListener('DOMContentLoaded', function() {
+            // Si une classe est pré-sélectionnée, basculer vers l'onglet saisie et faire la recherche
+            const classePreselectionee = document.getElementById('filtreClasse').value;
+            if (classePreselectionee) {
+                // Activer l'onglet saisie
+                const saisirTab = new bootstrap.Tab(document.getElementById('saisir-tab'));
+                saisirTab.show();
+                
+                // Déclencher automatiquement la recherche après un petit délai
+                setTimeout(() => {
+                    rechercherEvaluations(classePreselectionee, '');
+                }, 500);
+            }
+
+            // Charger les évaluations quand l'onglet "Mes évaluations" est activé
+            document.getElementById('mes-evaluations-tab').addEventListener('shown.bs.tab', function() {
+                chargerMesEvaluations();
+            });
+
+            // Gérer les filtres de statut dans "Mes évaluations"
+            document.querySelectorAll('.btn-group button').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    // Mettre à jour les boutons actifs
+                    document.querySelectorAll('.btn-group button').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    // Recharger avec le filtre
+                    const statut = this.textContent.trim();
+                    chargerMesEvaluations(statut);
+                });
+            });
+        });
+
+        // Charger les évaluations de l'enseignant
+        function chargerMesEvaluations(statutFiltre = 'Toutes') {
+            const container = document.getElementById('mesEvaluationsContent');
+            container.innerHTML = `
+                <div class="text-center py-4">
+                    <div class="spinner-border text-primary" role="status">
+                        <span class="visually-hidden">Chargement...</span>
+                    </div>
+                    <p class="mt-2 text-muted">Chargement de vos évaluations...</p>
+                </div>
+            `;
+
+            const params = new URLSearchParams();
+            if (statutFiltre !== 'Toutes') {
+                params.append('statut', statutFiltre);
+            }
+
+            const url = `/enseignant/evaluations/mes-evaluations${params.toString() ? '?' + params.toString() : ''}`;
+
+            fetch(url)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Erreur lors de la récupération des évaluations');
+                    }
+                    return response.json();
+                })
+                .then(evaluations => {
+                    afficherMesEvaluations(evaluations, statutFiltre);
+                })
+                .catch(error => {
+                    console.error('Erreur:', error);
+                    container.innerHTML = `
+                        <div class="text-center py-4">
+                            <i class="fas fa-exclamation-triangle fa-2x text-danger mb-3"></i>
+                            <h5 class="text-danger">Erreur de chargement</h5>
+                            <p class="text-muted">Impossible de récupérer vos évaluations.</p>
+                            <button class="btn btn-outline-primary" onclick="chargerMesEvaluations('${statutFiltre}')">
+                                <i class="fas fa-redo me-1"></i>Réessayer
+                            </button>
+                        </div>
+                    `;
+                });
+        }
+
+        // Afficher les évaluations de l'enseignant
+        function afficherMesEvaluations(evaluations, statutFiltre) {
+            const container = document.getElementById('mesEvaluationsContent');
+            
+            if (evaluations.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-5">
+                        <div class="mb-4">
+                            <i class="fas fa-clipboard-list fa-4x text-muted"></i>
+                        </div>
+                        <h5 class="text-muted">Aucune évaluation ${statutFiltre !== 'Toutes' ? statutFiltre.toLowerCase() : ''}</h5>
+                        <p class="text-muted mb-4">
+                            ${statutFiltre === 'Toutes' ? 'Commencez par annoncer votre première évaluation !' : `Aucune évaluation avec le statut "${statutFiltre}"`}
+                        </p>
+                        ${statutFiltre === 'Toutes' ? `
+                            <button class="btn btn-primary" onclick="document.getElementById('annoncer-tab').click()">
+                                <i class="fas fa-plus me-1"></i>Annoncer une évaluation
+                            </button>
+                        ` : ''}
+                    </div>
+                `;
+                return;
+            }
+
+            let html = '<div class="table-responsive"><table class="table table-hover"><thead class="table-dark"><tr><th>Type</th><th>Classe</th><th>Matière</th><th>Date</th><th>Statut</th><th>Actions</th></tr></thead><tbody>';
+            
+            evaluations.forEach(evaluation => {
+                const dateFormatee = new Date(evaluation.dateEvaluation).toLocaleDateString('fr-FR');
+                const statutBadge = {
+                    'ANNONCEE': 'bg-primary',
+                    'EN_COURS_SAISIE': 'bg-warning',
+                    'TERMINEE': 'bg-success'
+                };
+
+                html += `
+                    <tr>
+                        <td><strong>${evaluation.typeNote}</strong></td>
+                        <td>${evaluation.classe?.nom || 'N/A'}</td>
+                        <td>${evaluation.matiere?.nom || 'N/A'}</td>
+                        <td>${dateFormatee}</td>
+                        <td><span class="badge ${statutBadge[evaluation.statut] || 'bg-secondary'}">${evaluation.statutAffichage}</span></td>
+                        <td>
+                            ${evaluation.statut === 'ANNONCEE' && evaluation.passee ? `
+                                <button class="btn btn-sm btn-primary" onclick="ouvrirSaisieNotes(${evaluation.id}, '${evaluation.typeNote} - ${evaluation.classe?.nom}')">
+                                    <i class="fas fa-edit"></i> Saisir
+                                </button>
+                            ` : ''}
+                            ${evaluation.statut === 'EN_COURS_SAISIE' ? `
+                                <button class="btn btn-sm btn-warning" onclick="ouvrirSaisieNotes(${evaluation.id}, '${evaluation.typeNote} - ${evaluation.classe?.nom}')">
+                                    <i class="fas fa-edit"></i> Continuer
+                                </button>
+                            ` : ''}
+                            ${evaluation.statut === 'TERMINEE' ? `
+                                <button class="btn btn-sm btn-success" onclick="voirResultats(${evaluation.id})">
+                                    <i class="fas fa-eye"></i> Voir
+                                </button>
+                            ` : ''}
+                        </td>
+                    </tr>
+                `;
+            });
+
+            html += '</tbody></table></div>';
+            container.innerHTML = html;
+        }
+
+        // Fonction pour voir les résultats d'une évaluation terminée
+        function voirResultats(evaluationId) {
+            alert(`Fonctionnalité en développement - Voir les résultats de l'évaluation ${evaluationId}`);
+        }
+    </script>
+    <script>
+        // Variables globales
+        let evaluationEnCours = null;
+        
+        // Définir la date minimale pour l'évaluation (aujourd'hui)
+        document.getElementById('dateEvaluation').min = new Date().toISOString().split('T')[0];
+        
+        // Gestion des filtres d'évaluations
+        document.getElementById('btnFiltrer').addEventListener('click', function() {
+            const classe = document.getElementById('filtreClasse').value;
+            const type = document.getElementById('filtreType').value;
+            
+            rechercherEvaluations(classe, type);
+        });
+        
+        // Fonction pour rechercher les évaluations à saisir
+        function rechercherEvaluations(classeId = '', typeNote = '') {
+            // Masquer l'état initial et afficher le loader
+            document.getElementById('etatInitial').style.display = 'none';
+            document.getElementById('saisieNotes').style.display = 'none';
+            
+            const container = document.getElementById('evaluationsASaisirList');
+            container.innerHTML = '<div class="col-12 text-center"><i class="fas fa-spinner fa-spin me-2"></i>Recherche en cours...</div>';
+            document.getElementById('evaluationsASaisir').style.display = 'block';
+            
+            // Appel AJAX réel pour récupérer les évaluations
+            const params = new URLSearchParams();
+            if (classeId) params.append('classe', classeId);
+            if (typeNote) params.append('type', typeNote);
+            
+            const url = `/enseignant/evaluations/a-saisir${params.toString() ? '?' + params.toString() : ''}`;
+
+            fetch(url)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Erreur lors de la récupération des évaluations');
+                    }
+                    return response.json();
+                })
+                .then(evaluations => {
+                    afficherEvaluations(evaluations);
+                })
+                .catch(error => {
+                    console.error('Erreur:', error);
+                    container.innerHTML = `
+                        <div class="col-12 text-center py-4">
+                            <i class="fas fa-exclamation-triangle fa-2x text-danger mb-3"></i>
+                            <h5 class="text-danger">Erreur de chargement</h5>
+                            <p class="text-muted">Impossible de récupérer les évaluations.</p>
+                            <button class="btn btn-outline-primary" onclick="rechercherEvaluations('${classeId}', '${typeNote}')">
+                                <i class="fas fa-redo me-1"></i>Réessayer
+                            </button>
+                        </div>
+                    `;
+                });
+        }
+        
+        // Afficher la liste des évaluations
+        function afficherEvaluations(evaluations) {
+            const container = document.getElementById('evaluationsASaisirList');
+            
+            if (evaluations.length === 0) {
+                container.innerHTML = `
+                    <div class="col-12 text-center py-5">
+                        <div class="mb-4">
+                            <i class="fas fa-clipboard-list fa-4x text-muted"></i>
+                        </div>
+                        <h5 class="text-muted">Aucune évaluation à saisir</h5>
+                        <p class="text-muted mb-4">
+                            Les évaluations passées apparaîtront ici pour que vous puissiez saisir les notes.
+                        </p>
+                        <div class="card bg-light d-inline-block">
+                            <div class="card-body text-center">
+                                <h6 class="card-title">
+                                    <i class="fas fa-lightbulb text-warning me-1"></i>
+                                    Comment ça marche ?
+                                </h6>
+                                <small class="text-muted">
+                                    1. Annoncez une évaluation dans l'onglet "Annoncer"<br>
+                                    2. Attendez que la date soit passée<br>
+                                    3. Elle apparaîtra ici pour la saisie des notes
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+            
+            let html = '';
+            evaluations.forEach(evaluation => {
+                // Utiliser les propriétés réelles du DTO EvaluationDTO
+                const nbNotesTotal = evaluation.nbNotesASaisir || 0;
+                const nbNotesSaisies = evaluation.nbNotesSaisies || 0;
+                const progression = nbNotesTotal > 0 ? Math.round((nbNotesSaisies / nbNotesTotal) * 100) : 0;
+                const progressColor = progression === 0 ? 'bg-danger' : progression === 100 ? 'bg-success' : 'bg-warning';
+                
+                // Formatage de la date
+                const dateFormatee = new Date(evaluation.dateEvaluation).toLocaleDateString('fr-FR');
+                
+                // Noms sécurisés pour onclick
+                const classeNom = evaluation.classe?.nom || 'Classe';
+                const matiereNom = evaluation.matiere?.nom || 'Matière';
+                const titre = `${evaluation.typeNote} - ${classeNom}`;
+                
+                html += `
+                    <div class="col-md-6 mb-3">
+                        <div class="card border-primary h-100">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <h6 class="card-title mb-0 fw-bold">${evaluation.typeNote}</h6>
+                                    <span class="badge bg-light text-dark">${dateFormatee}</span>
+                                </div>
+                                <p class="text-muted mb-2">
+                                    <i class="fas fa-users me-1"></i>${classeNom}<br>
+                                    <i class="fas fa-book me-1"></i>${matiereNom}
+                                </p>
+                                <div class="mb-3">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <small>Progression:</small>
+                                        <small><strong>${nbNotesSaisies}/${nbNotesTotal}</strong> (${progression}%)</small>
+                                    </div>
+                                    <div class="progress" style="height: 8px;">
+                                        <div class="progress-bar ${progressColor}" style="width: ${progression}%"></div>
+                                    </div>
+                                </div>
+                                <div class="d-grid">
+                                    <button class="btn btn-primary btn-sm" onclick="ouvrirSaisieNotes(${evaluation.id}, '${titre}')">
+                                        <i class="fas fa-edit me-1"></i>
+                                        ${progression === 100 ? 'Modifier les notes' : 'Saisir les notes'}
+                                    </button>
+                                </div>
+                                ${evaluation.statut === 'TERMINEE' ? '<div class="mt-2"><span class="badge bg-success w-100">✓ Évaluation terminée</span></div>' : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+        
+        // Ouvrir l'interface de saisie des notes
+        function ouvrirSaisieNotes(evaluationId, titre) {
+            evaluationEnCours = evaluationId;
+            document.getElementById('evaluationTitre').textContent = titre;
+            document.getElementById('evaluationsASaisir').style.display = 'none';
+            document.getElementById('saisieNotes').style.display = 'block';
+            
+            chargerNotes(evaluationId);
+        }
+        
+        // Charger les notes d'une évaluation pour saisie
+        function chargerNotes(evaluationId) {
+            const tableBody = document.getElementById('notesTableBody');
+            tableBody.innerHTML = '<tr><td colspan="5" class="text-center"><i class="fas fa-spinner fa-spin me-2"></i>Chargement des élèves...</td></tr>';
+            
+            fetch(`/enseignant/evaluations/${evaluationId}/notes`)
+                .then(response => response.json())
+                .then(notes => {
+                    if (notes.length === 0) {
+                        tableBody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">Aucun élève dans cette classe</td></tr>';
+                        return;
+                    }
+                    
+                    let html = '';
+                    notes.forEach(note => {
+                        const statut = note.statut;
+                        const badge = statut === 'ABSENT' ? 'bg-danger' : 
+                                     statut === 'SAISIE' ? 'bg-success' : 'bg-warning';
+                        const statutText = statut === 'ABSENT' ? 'Absent' :
+                                          statut === 'SAISIE' ? 'Noté' : 'En cours';
+                        
+                        html += `
+                            <tr data-note-id="${note.id}">
+                                <td>${note.eleveNom}</td>
+                                <td>${note.elevePrenom}</td>
+                                <td>
+                                    <input type="number" class="form-control form-control-sm note-input" 
+                                           min="0" max="20" step="0.1" 
+                                           value="${note.note || ''}" 
+                                           placeholder="Note ou vide si absent"
+                                           data-note-id="${note.id}">
+                                </td>
+                                <td>
+                                    <input type="text" class="form-control form-control-sm appreciation-input" 
+                                           value="${note.appreciation || ''}" 
+                                           placeholder="Appréciation automatique" 
+                                           readonly>
+                                </td>
+                                <td><span class="badge ${badge}">${statutText}</span></td>
+                            </tr>
+                        `;
+                    });
+                    tableBody.innerHTML = html;
+                    
+                    // Ajouter les event listeners pour la saisie automatique
+                    document.querySelectorAll('.note-input').forEach(input => {
+                        input.addEventListener('input', function() {
+                            const row = this.closest('tr');
+                            const appreciationInput = row.querySelector('.appreciation-input');
+                            const badge = row.querySelector('.badge');
+                            
+                            if (this.value) {
+                                // Génération automatique de l'appréciation
+                                const note = parseFloat(this.value);
+                                let appreciation = '';
+                                if (note >= 16) appreciation = 'Excellent travail';
+                                else if (note >= 14) appreciation = 'Très bon travail';
+                                else if (note >= 12) appreciation = 'Bon travail';
+                                else if (note >= 10) appreciation = 'Travail satisfaisant';
+                                else if (note >= 8) appreciation = 'Travail moyen';
+                                else appreciation = 'Travail insuffisant';
+                                
+                                appreciationInput.value = appreciation;
+                                badge.className = 'badge bg-success';
+                                badge.textContent = 'Noté';
+                            } else {
+                                appreciationInput.value = 'Absent';
+                                badge.className = 'badge bg-danger';
+                                badge.textContent = 'Absent';
+                            }
+                        });
+                    });
+                })
+                .catch(error => {
+                    console.error('Erreur lors du chargement des notes:', error);
+                    tableBody.innerHTML = '<tr><td colspan="5" class="text-center text-danger">Erreur lors du chargement des notes</td></tr>';
+                });
+        }
+        
+        // Sauvegarder les notes
+        function sauvegarderNotes() {
+            if (!evaluationEnCours) return;
+            
+            const notes = [];
+            document.querySelectorAll('tr[data-note-id]').forEach(row => {
+                const noteId = row.dataset.noteId;
+                const noteInput = row.querySelector('.note-input');
+                const appreciationInput = row.querySelector('.appreciation-input');
+                
+                notes.push({
+                    id: noteId,
+                    note: noteInput.value,
+                    appreciation: appreciationInput.value
+                });
+            });
+            
+            const btn = document.getElementById('btnSauvegarder');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Sauvegarde...';
+            btn.disabled = true;
+            
+            fetch(`/enseignant/evaluations/${evaluationEnCours}/notes/sauvegarder`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(notes)
+            })
+            .then(response => response.text())
+            .then(message => {
+                // Afficher un message de succès
+                alert('Notes sauvegardées avec succès !');
+                // Recharger les notes pour mettre à jour les statuts
+                chargerNotes(evaluationEnCours);
+            })
+            .catch(error => {
+                console.error('Erreur lors de la sauvegarde:', error);
+                alert('Erreur lors de la sauvegarde des notes');
+            })
+            .finally(() => {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            });
+        }
+        
+        // Valider l'évaluation
+        function validerEvaluation() {
+            if (!evaluationEnCours) return;
+            
+            if (!confirm('Êtes-vous sûr de vouloir valider cette évaluation ? Une fois validée, elle ne pourra plus être modifiée.')) {
+                return;
+            }
+            
+            const btn = document.getElementById('btnValider');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin me-1"></i>Validation...';
+            btn.disabled = true;
+            
+            fetch(`/enseignant/evaluations/${evaluationEnCours}/valider`, {
+                method: 'POST'
+            })
+            .then(response => response.text())
+            .then(message => {
+                alert('Évaluation validée avec succès ! Les notes sont maintenant consultables par les élèves.');
+                retourListeEvaluations();
+            })
+            .catch(error => {
+                console.error('Erreur lors de la validation:', error);
+                alert('Erreur lors de la validation de l\'évaluation');
+            })
+            .finally(() => {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            });
+        }
+        
+        // Retour à la liste des évaluations
+        function retourListeEvaluations() {
+            document.getElementById('saisieNotes').style.display = 'none';
+            document.getElementById('evaluationsASaisir').style.display = 'block';
+            evaluationEnCours = null;
+        }
+    </script>
+
+    <style>
+        .main-wrapper {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 280px;
+            background: linear-gradient(180deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-brand {
+            padding: 1rem;
+            text-align: center;
+        }
+
+        .sidebar-brand .brand-content {
+            display: flex;
+            align-items: center;
+        }
+
+        .sidebar-brand .brand-icon {
+            font-size: 2rem;
+            margin-right: 0.5rem;
+        }
+
+        .user-info {
+            padding: 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .user-info .user-content {
+            display: flex;
+            align-items: center;
+        }
+
+        .user-info .avatar {
+            font-size: 2rem;
+            margin-right: 0.5rem;
+        }
+
+        .sidebar-menu {
+            list-style: none;
+            padding: 0;
+            margin: 2rem 0;
+        }
+
+        .sidebar-item {
+            margin-bottom: 0.5rem;
+        }
+
+        .sidebar-link {
+            display: block;
+            color: rgba(255,255,255,0.8);
+            text-decoration: none;
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .sidebar-link:hover,
+        .sidebar-link.active {
+            background: rgba(255,255,255,0.1);
+            color: white;
+            text-decoration: none;
+        }
+
+        .content-area {
+            flex: 1;
+            padding: 2rem;
+            background-color: #f8f9fa;
+        }
+
+        .content-header {
+            border-bottom: 1px solid #dee2e6;
+            padding-bottom: 1rem;
+        }
+
+        /* Styles pour les onglets */
+        .nav-tabs .nav-link {
+            color: #6c757d;
+            border: 1px solid transparent;
+            border-top-left-radius: 0.375rem;
+            border-top-right-radius: 0.375rem;
+        }
+
+        .nav-tabs .nav-link.active {
+            color: #007bff;
+            background-color: #fff;
+            border-color: #dee2e6 #dee2e6 #fff;
+            font-weight: 600;
+        }
+
+        /* Styles pour les cards d'évaluation */
+        .card {
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+        }
+
+        .card-header {
+            border-radius: 10px 10px 0 0 !important;
+        }
+
+        /* Styles pour les formulaires */
+        .form-control:focus,
+        .form-select:focus {
+            border-color: #80bdff;
+            box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+        }
+
+        /* Styles pour les badges de progression */
+        .progress {
+            height: 8px;
+            border-radius: 4px;
+        }
+
+        .progress-bar {
+            border-radius: 4px;
+        }
+
+        /* Animation pour les alertes */
+        .alert {
+            animation: slideInDown 0.5s ease-out;
+        }
+
+        @keyframes slideInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Styles pour les boutons */
+        .btn {
+            border-radius: 6px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .main-wrapper {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+                min-height: auto;
+            }
+            
+            .content-area {
+                padding: 1rem;
+            }
+
+            .nav-tabs .nav-link {
+                font-size: 0.9rem;
+                padding: 0.5rem 0.75rem;
+            }
+        }
+
+        /* Styles pour les tableaux */
+        .table-responsive {
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .table th {
+            border-top: none;
+            font-weight: 600;
+            background-color: #343a40;
+            color: white;
+        }
+
+        .table-hover tbody tr:hover {
+            background-color: rgba(0, 123, 255, 0.05);
+        }
+
+        /* Styles pour les inputs dans le tableau */
+        .note-input {
+            max-width: 80px;
+        }
+    </style>
+</body>
+</html>

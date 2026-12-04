@@ -1,0 +1,89 @@
+image: maven:3.8.6-eclipse-temurin-17-alpine
+stages:
+  - build-uat-image
+  - deploy-uat-image
+  - build-prod-image
+  - deploy-prod-image
+
+variables:
+  Docker_image: $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA-$CI_COMMIT_REF_NAME
+  DOCKER_TAG: $CI_COMMIT_SHORT_SHA-$CI_COMMIT_REF_NAME
+
+build-uat-image:
+  stage: build-uat-image
+  only:
+    refs:
+      - dev
+  script:
+    - mvn compile com.google.cloud.tools:jib-maven-plugin:3.4.6:build -Dimage=$Docker_image -Djib.to.auth.username=$CI_REGISTRY_USER -Djib.to.auth.password=$CI_REGISTRY_PASSWORD
+
+
+deploy-uat-image:
+  stage: deploy-uat-image
+  dependencies:
+    - build-uat-image
+  before_script:
+    - apk update
+    - apk add git
+  only:
+    refs:
+      - dev
+  script:
+    - |
+      echo "Configuration de Git pour GitOps"
+      git config --global user.email "gitops@gitops.com"
+      git config --global user.name "gitops"
+      echo "Récupération et mise à jour de la branche Helm"
+      git fetch || (echo "Failed to fetch" && exit 1)
+      git checkout -f helm-dev || (echo "Failed to checkout helm-dev" && exit 1)
+      echo "Mise à jour de l'image Docker dans le fichier Helm"
+      sed -i "/image\.tag/{n;s/.*/                  value: $DOCKER_TAG/}" helm/monetab/templates/backend.yaml
+      git add helm/monetab/templates/backend.yaml
+      git commit -m "Mise à jour de l'image Docker pour :
+      Branche  : $CI_COMMIT_BRANCH
+      Auteur   : $CI_COMMIT_AUTHOR
+      Temps    : $CI_COMMIT_TIMESTAMP
+      Message  : $CI_COMMIT_MESSAGE
+      Changement : https://gitlab.com/ada-connect-group/monetabvsersion1/-/commit/$CI_COMMIT_SHA" || echo "No changes to commit"
+      echo "Poussée des modifications vers la branche GitOps"
+      git push https://$GITOPS_USERNAME:$GITOPS_PASSWORD@gitlab.com/ada-connect-group/monetabvsersion1.git HEAD:helm-dev || (echo "Failed to push changes" && exit 1)
+
+
+build-prod-image:
+  stage: build-prod-image
+  only:
+    refs:
+      - main
+  script:
+    - mvn compile com.google.cloud.tools:jib-maven-plugin:3.4.6:build -Dimage=$Docker_image -Djib.to.auth.username=$CI_REGISTRY_USER -Djib.to.auth.password=$CI_REGISTRY_PASSWORD
+
+
+deploy-prod-image:
+  stage: deploy-prod-image
+  dependencies:
+    - build-prod-image
+  before_script:
+    - apk update
+    - apk add git
+  only:
+    refs:
+      - main
+  script:
+    - |
+      echo "Configuration de Git pour GitOps"
+      git config --global user.email "gitops@gitops.com"
+      git config --global user.name "gitops"
+      echo "Récupération et mise à jour de la branche Helm"
+      git fetch || (echo "Failed to fetch" && exit 1)
+      git checkout -f helm-prod || (echo "Failed to checkout helm-dev" && exit 1)
+      echo "Mise à jour de l'image Docker dans le fichier Helm"
+      sed -i "/image\.tag/{n;s/.*/                  value: $DOCKER_TAG/}" helm/monetab/templates/backend.yaml
+      git add helm/monetab/templates/backend.yaml
+      git commit -m "Mise à jour de l'image Docker pour :
+      Branche  : $CI_COMMIT_BRANCH
+      Auteur   : $CI_COMMIT_AUTHOR
+      Temps    : $CI_COMMIT_TIMESTAMP
+      Message  : $CI_COMMIT_MESSAGE
+      Changement : https://gitlab.com/ada-connect-group/monetabvsersion1/-/commit/$CI_COMMIT_SHA" || echo "No changes to commit"
+      echo "Poussée des modifications vers la branche GitOps"
+      git push https://$GITOPS_USERNAME:$GITOPS_PASSWORD@gitlab.com/ada-connect-group/monetabvsersion1.git HEAD:helm-prod || (echo "Failed to push changes" && exit 1)

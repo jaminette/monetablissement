@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Faire l'appel - Enseignant</title>
+    <link th:href="@{/css/style.css}" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+<div class="main-wrapper">
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="sidebar-brand">
+            <div class="brand-content">
+                <div class="brand-icon">
+                    <i class="fas fa-graduation-cap"></i>
+                </div>
+                <div>
+                    <h2>SmartAcademy</h2>
+                    <p class="text-muted">Gestion Scolaire</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Info utilisateur -->
+        <div class="user-info">
+            <div class="user-content">
+                <div class="avatar">
+                    <i class="fas fa-chalkboard-teacher"></i>
+                </div>
+                <div class="user-details">
+                    <h6 class="mb-0" th:text="${enseignant != null ? enseignant.prenom + ' ' + enseignant.nom : 'Enseignant'}">Prof. Martin</h6>
+                    <small class="text-muted">Enseignant</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Menu Enseignant -->
+        <ul class="sidebar-menu">
+            <li class="sidebar-item">
+                <a th:href="@{/enseignant/dashboard}" class="sidebar-link">
+                    <i class="fas fa-tachometer-alt"></i>
+                    <span>Tableau de bord</span>
+                </a>
+            </li>
+            <li class="sidebar-item">
+                <a th:href="@{/enseignant/classes}" class="sidebar-link">
+                    <i class="fas fa-users"></i>
+                    <span>Mes Classes</span>
+                </a>
+            </li>
+            <li class="sidebar-item">
+                <a th:href="@{/enseignant/notes}" class="sidebar-link">
+                    <i class="fas fa-clipboard-list"></i>
+                    <span>Notes</span>
+                </a>
+            </li>
+            <li class="sidebar-item">
+                <a th:href="@{/enseignant/absences}" class="sidebar-link">
+                    <i class="fas fa-calendar-times"></i>
+                    <span>Absences</span>
+                </a>
+            </li>
+            <li class="sidebar-item">
+                <a th:href="@{/enseignant/appel}" class="sidebar-link active">
+                    <i class="fas fa-user-check"></i>
+                    <span>Faire l'appel</span>
+                    <div class="active-indicator"></div>
+                </a>
+            </li>
+            <li class="sidebar-item">
+                <a th:href="@{/enseignant/emploi-du-temps}" class="sidebar-link">
+                    <i class="fas fa-calendar-alt"></i>
+                    <span>Emploi du temps</span>
+                </a>
+            </li>
+
+            <li class="sidebar-item">
+                <a th:href="@{/enseignant/profil}" class="sidebar-link">
+                    <i class="fas fa-user"></i>
+                    <span>Mon profil</span>
+                </a>
+            </li>
+        </ul>
+
+        <!-- Déconnexion -->
+        <div class="logout-section">
+            <form th:action="@{/logout}" method="post">
+                <button type="submit" class="btn-logout">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Déconnexion</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Contenu principal -->
+    <div class="content-area">
+        <!-- Header -->
+        <div class="content-header mb-4">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h3 mb-1">Faire l'appel</h1>
+                    <p class="text-muted">Gérez les présences de vos élèves</p>
+                </div>
+                <div class="d-none d-md-block">
+                    <button class="btn btn-success" onclick="sauvegarderAppel()">
+                        <i class="fas fa-save"></i> Sauvegarder l'appel
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alertes -->
+        <div th:if="${error}" class="alert alert-danger">
+            <i class="fas fa-exclamation-circle"></i> <span th:text="${error}"></span>
+        </div>
+        <div th:if="${success}" class="alert alert-success">
+            <i class="fas fa-check-circle"></i> <span th:text="${success}"></span>
+        </div>
+
+        <!-- Sélection de classe et cours -->
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            <i class="fas fa-users text-danger"></i>
+                            Sélectionner une classe
+                        </h5>
+                        <select class="form-select" id="classeSelect" onchange="chargerEleves()">
+                            <option value="">Choisir une classe...</option>
+                            <option th:each="classe : ${classes}" th:value="${classe.id}" th:text="${classe.nom}">6ème A</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">
+                            <i class="fas fa-book text-danger"></i>
+                            Cours actuel
+                        </h5>
+                        <select class="form-select" id="coursSelect" onchange="chargerElevesParCours()">
+                            <option value="">Sélectionner un cours...</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Liste des élèves pour l'appel -->
+        <div class="card" id="appelCard" style="display: none;">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-user-check text-danger"></i>
+                    Liste d'appel - <span id="classeNom"></span>
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Photo</th>
+                                <th>Nom</th>
+                                <th>Prénom</th>
+                                <th class="text-center">Présent</th>
+                                <th class="text-center">Absent</th>
+                                <th class="text-center">Retard</th>
+                                <th>Remarques</th>
+                            </tr>
+                        </thead>
+                        <tbody id="elevesTableBody">
+                            <!-- Les élèves seront chargés dynamiquement -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Résumé de l'appel -->
+        <div class="row mt-4" id="resumeAppel" style="display: none;">
+            <div class="col-md-4">
+                <div class="card text-center border-success">
+                    <div class="card-body">
+                        <div class="stat-icon text-success mb-2">
+                            <i class="fas fa-user-check fa-2x"></i>
+                        </div>
+                        <h3 class="text-success mb-1" id="nbPresents">0</h3>
+                        <p class="text-muted mb-0">Présents</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card text-center border-danger">
+                    <div class="card-body">
+                        <div class="stat-icon text-danger mb-2">
+                            <i class="fas fa-user-times fa-2x"></i>
+                        </div>
+                        <h3 class="text-danger mb-1" id="nbAbsents">0</h3>
+                        <p class="text-muted mb-0">Absents</p>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card text-center border-warning">
+                    <div class="card-body">
+                        <div class="stat-icon text-warning mb-2">
+                            <i class="fas fa-user-clock fa-2x"></i>
+                        </div>
+                        <h3 class="text-warning mb-1" id="nbRetards">0</h3>
+                        <p class="text-muted mb-0">Retards</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+// Chargement des cours de l'enseignant depuis le backend
+async function chargerCours() {
+    const select = document.getElementById('coursSelect');
+    select.innerHTML = '<option value="">Chargement des cours...</option>';
+    try {
+        const resp = await fetch('/enseignant/appel/mes-cours');
+        if (!resp.ok) throw new Error('Erreur chargement cours');
+        const cours = await resp.json();
+        select.innerHTML = '<option value="">Sélectionner un cours...</option>';
+        cours.forEach(c => {
+            const opt = document.createElement('option');
+            opt.value = c.id;
+            opt.textContent = c.displayText || `${c.matiere} - ${c.classe}`;
+            opt.dataset.classe = c.classe || '';
+            select.appendChild(opt);
+        });
+    } catch (e) {
+        select.innerHTML = '<option value="">Aucun cours</option>';
+        console.error(e);
+    }
+}
+
+// Ancien: chargerEleves() par classe; on garde pour compat mais on privilégie par cours
+async function chargerEleves() {
+    const classeSelect = document.getElementById('classeSelect');
+    const classeId = classeSelect.value;
+    const classeNom = classeSelect.options[classeSelect.selectedIndex]?.text || '';
+    if (!classeId) {
+        document.getElementById('appelCard').style.display = 'none';
+        document.getElementById('resumeAppel').style.display = 'none';
+        return;
+    }
+    document.getElementById('classeNom').textContent = classeNom;
+    document.getElementById('appelCard').style.display = 'block';
+    document.getElementById('resumeAppel').style.display = 'block';
+    try {
+        const resp = await fetch(`/enseignant/classe/${classeId}/eleves`);
+        const eleves = await resp.json();
+        remplirTableEleves(eleves);
+    } catch (e) {
+        console.error(e);
+        remplirTableEleves([]);
+    }
+}
+
+async function chargerElevesParCours() {
+    const coursSelect = document.getElementById('coursSelect');
+    const coursId = coursSelect.value;
+    const display = coursSelect.options[coursSelect.selectedIndex]?.text || '';
+    if (!coursId) {
+        document.getElementById('appelCard').style.display = 'none';
+        document.getElementById('resumeAppel').style.display = 'none';
+        return;
+    }
+    document.getElementById('classeNom').textContent = display;
+    document.getElementById('appelCard').style.display = 'block';
+    document.getElementById('resumeAppel').style.display = 'block';
+    try {
+        const resp = await fetch(`/enseignant/appel/cours/${coursId}/eleves`);
+        if (!resp.ok) throw new Error('Erreur chargement élèves');
+        const eleves = await resp.json();
+        remplirTableEleves(eleves);
+    } catch (e) {
+        console.error(e);
+        remplirTableEleves([]);
+    }
+}
+
+function remplirTableEleves(eleves) {
+    const tbody = document.getElementById('elevesTableBody');
+    tbody.innerHTML = '';
+    eleves.forEach(eleve => {
+        const row = `
+            <tr>
+                <td>
+                    <div class="avatar-sm">
+                        <i class="fas fa-user-circle fa-2x text-muted"></i>
+                    </div>
+                </td>
+                <td><strong>${eleve.nom || ''}</strong></td>
+                <td>${eleve.prenom || ''}</td>
+                <td class="text-center">
+                    <input type="radio" name="presence_${eleve.id}" value="PRESENT"
+                           onchange="updateStatut(${eleve.id}, 'PRESENT')" class="form-check-input">
+                </td>
+                <td class="text-center">
+                    <input type="radio" name="presence_${eleve.id}" value="ABSENT"
+                           onchange="updateStatut(${eleve.id}, 'ABSENT')" class="form-check-input">
+                </td>
+                <td class="text-center">
+                    <input type="radio" name="presence_${eleve.id}" value="RETARD"
+                           onchange="updateStatut(${eleve.id}, 'RETARD')" class="form-check-input">
+                </td>
+                <td>
+                    <input type="text" class="form-control form-control-sm"
+                           placeholder="Remarques..." id="remarque_${eleve.id}">
+                </td>
+            </tr>
+        `;
+        tbody.insertAdjacentHTML('beforeend', row);
+    });
+    updateResume();
+}
+
+function updateStatut(eleveId, statut) {
+    updateResume();
+}
+
+function updateResume() {
+    const presents = document.querySelectorAll('input[value="PRESENT"]:checked').length;
+    const absents = document.querySelectorAll('input[value="ABSENT"]:checked').length;
+    const retards = document.querySelectorAll('input[value="RETARD"]:checked').length;
+    document.getElementById('nbPresents').textContent = presents;
+    document.getElementById('nbAbsents').textContent = absents;
+    document.getElementById('nbRetards').textContent = retards;
+}
+
+async function sauvegarderAppel() {
+    const coursSelect = document.getElementById('coursSelect');
+    const coursId = coursSelect.value;
+    if (!coursId) {
+        alert("Veuillez sélectionner un cours avant d'enregistrer l'appel");
+        return;
+    }
+    const radios = document.querySelectorAll('input[type="radio"]:checked');
+    const presences = [];
+    radios.forEach(radio => {
+        const eleveId = radio.name.split('_')[1];
+        const remarque = document.getElementById(`remarque_${eleveId}`)?.value || '';
+        presences.push({ eleveId: Number(eleveId), statut: radio.value, remarque });
+    });
+    const payload = {
+        coursId: Number(coursId),
+        date: new Date().toISOString().split('T')[0],
+        eleves: presences
+    };
+    try {
+        const resp = await fetch('/enseignant/appel/faire', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const text = await resp.text();
+        if (!resp.ok) throw new Error(text || 'Erreur lors de la sauvegarde de l\'appel');
+        afficherAlerte('success', "L'appel a été sauvegardé avec succès !");
+    } catch (e) {
+        console.error(e);
+        afficherAlerte('danger', e.message || "Erreur lors de l'enregistrement de l'appel");
+    }
+}
+
+function afficherAlerte(type, message) {
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
+    alertDiv.innerHTML = `
+        <i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'}"></i>
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    const contentHeader = document.querySelector('.content-header');
+    contentHeader.parentNode.insertBefore(alertDiv, contentHeader.nextSibling);
+    setTimeout(() => alertDiv.remove(), 3000);
+}
+
+// Initialisation
+document.addEventListener('DOMContentLoaded', () => {
+    chargerCours();
+});
+</script>
+
+<style>
+:root {
+    --primary-color: #dc3545;
+    --primary-dark: #c82333;
+    --secondary-color: #6c757d;
+    --success-color: #28a745;
+    --info-color: #17a2b8;
+    --warning-color: #ffc107;
+    --danger-color: #dc3545;
+    --light-color: #f8f9fa;
+    --dark-color: #343a40;
+    --sidebar-bg: #2c3e50;
+    --sidebar-hover: #34495e;
+    --content-bg: #f8f9fa;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Inter', sans-serif;
+    background-color: var(--content-bg);
+    color: var(--dark-color);
+    line-height: 1.6;
+}
+
+.main-wrapper {
+    display: flex;
+    min-height: 100vh;
+}
+
+.sidebar {
+    width: 280px;
+    background: var(--sidebar-bg);
+    color: white;
+    position: fixed;
+    height: 100vh;
+    overflow-y: auto;
+    z-index: 1000;
+    transition: all 0.3s ease;
+}
+
+.sidebar-brand {
+    padding: 1.5rem;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+
+.brand-content {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.brand-icon {
+    width: 50px;
+    height: 50px;
+    background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    color: white;
+}
+
+.brand-content h2 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin: 0;
+}
+
+.brand-content p {
+    margin: 0;
+    font-size: 0.85rem;
+    opacity: 0.8;
+}
+
+.user-info {
+    padding: 1.5rem;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+
+.user-content {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.avatar {
+    width: 45px;
+    height: 45px;
+    background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+}
+
+.user-details h6 {
+    font-weight: 600;
+    margin: 0;
+}
+
+.user-details small {
+    opacity: 0.8;
+}
+
+.sidebar-menu {
+    list-style: none;
+    padding: 1rem 0;
+}
+
+.sidebar-item {
+    margin: 0.25rem 0;
+}
+
+.sidebar-link {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.75rem 1.5rem;
+    color: rgba(255,255,255,0.8);
+    text-decoration: none;
+    transition: all 0.3s ease;
+    position: relative;
+}
+
+.sidebar-link:hover {
+    background: var(--sidebar-hover);
+    color: white;
+}
+
+.sidebar-link.active {
+    background: var(--sidebar-hover);
+    color: white;
+}
+
+.sidebar-link i {
+    width: 20px;
+    text-align: center;
+}
+
+.active-indicator {
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background: var(--primary-color);
+    border-radius: 2px 0 0 2px;
+}
+
+.logout-section {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: 1.5rem;
+    border-top: 1px solid rgba(255,255,255,0.1);
+}
+
+.btn-logout {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.75rem;
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.2);
+    color: rgba(255,255,255,0.8);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.btn-logout:hover {
+    background: rgba(220,53,69,0.1);
+    border-color: var(--primary-color);
+    color: var(--primary-color);
+}
+
+.content-area {
+    margin-left: 280px;
+    padding: 2rem;
+    width: calc(100% - 280px);
+    min-height: 100vh;
+    animation: fadeInUp 0.6s ease;
+}
+
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.content-header h1 {
+    font-weight: 700;
+    color: var(--dark-color);
+}
+
+.card {
+    border: none;
+    border-radius: 12px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+    transition: all 0.3s ease;
+}
+
+.card:hover {
+    box-shadow: 0 5px 20px rgba(0,0,0,0.12);
+}
+
+.card-title {
+    font-weight: 600;
+    color: var(--dark-color);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.btn {
+    border-radius: 8px;
+    font-weight: 500;
+    padding: 0.5rem 1rem;
+    transition: all 0.3s ease;
+}
+
+.btn-success {
+    background: linear-gradient(135deg, var(--success-color), #1e7e34);
+    border: none;
+}
+
+.btn-success:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(40,167,69,0.3);
+}
+
+.table {
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.table th {
+    background: var(--light-color);
+    border: none;
+    font-weight: 600;
+    color: var(--dark-color);
+}
+
+.table td {
+    border-color: #e9ecef;
+    vertical-align: middle;
+}
+
+.avatar-sm {
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.form-check-input:checked {
+    background-color: var(--primary-color);
+    border-color: var(--primary-color);
+}
+
+.alert {
+    border: none;
+    border-radius: 8px;
+    padding: 1rem 1.5rem;
+}
+
+.stat-icon {
+    margin-bottom: 1rem;
+}
+
+@media (max-width: 768px) {
+    .sidebar {
+        width: 70px;
+    }
+    
+    .sidebar .brand-content div:last-child,
+    .sidebar .user-details,
+    .sidebar-link span {
+        display: none;
+    }
+    
+    .content-area {
+        margin-left: 70px;
+        width: calc(100% - 70px);
+    }
+}
+</style>
+
+</body>
+</html>

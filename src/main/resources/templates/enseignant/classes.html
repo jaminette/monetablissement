@@ -1,0 +1,1260 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mes Classes - Enseignant</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link th:href="@{/css/style.css}" rel="stylesheet">
+</head>
+<body>
+<div class="main-wrapper">
+    <!-- Sidebar -->
+    <div class="sidebar">
+        <div class="sidebar-brand">
+            <div class="brand-content">
+                <div class="brand-icon">
+                    <i class="fas fa-graduation-cap"></i>
+                </div>
+                <div>
+                    <h2>SmartAcademy</h2>
+                    <p class="text-muted">Gestion Scolaire</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Informations utilisateur -->
+        <div class="user-info">
+            <div class="user-content">
+                <div class="avatar">
+                    <i class="fas fa-chalkboard-teacher"></i>
+                </div>
+                <div class="user-details">
+                    <h6 class="mb-0" th:text="${enseignant != null ? enseignant.prenom + ' ' + enseignant.nom : 'Enseignant'}">Enseignant</h6>
+                    <small class="text-muted">Professeur</small>
+                </div>
+            </div>
+        </div>
+
+        <!-- Menu Enseignant -->
+        <ul class="sidebar-menu">
+            <li class="sidebar-item">
+                <a th:href="@{/enseignant/dashboard}" class="sidebar-link">
+                    <i class="fas fa-tachometer-alt"></i>
+                    <span>Tableau de bord</span>
+                </a>
+            </li>
+            <li class="sidebar-item">
+                <a th:href="@{/enseignant/classes}" class="sidebar-link active">
+                    <i class="fas fa-users"></i>
+                    <span>Mes classes</span>
+                    <div class="active-indicator"></div>
+                </a>
+            </li>
+            <li class="sidebar-item">
+                <a th:href="@{/enseignant/notes}" class="sidebar-link">
+                    <i class="fas fa-edit"></i>
+                    <span>Saisir notes</span>
+                </a>
+            </li>
+            <li class="sidebar-item">
+                <a th:href="@{/enseignant/absences}" class="sidebar-link">
+                    <i class="fas fa-user-check"></i>
+                    <span>Gérer absences</span>
+                </a>
+            </li>
+            <li class="sidebar-item">
+                <a th:href="@{/enseignant/appel}" class="sidebar-link">
+                    <i class="fas fa-clipboard-list"></i>
+                    <span>Faire l'appel</span>
+                </a>
+            </li>
+            <li class="sidebar-item">
+                <a th:href="@{/enseignant/emploi-du-temps}" class="sidebar-link">
+                    <i class="fas fa-calendar-week"></i>
+                    <span>Emploi du temps</span>
+                </a>
+            </li>
+
+            <li class="sidebar-item">
+                <a th:href="@{/enseignant/profil}" class="sidebar-link">
+                    <i class="fas fa-user"></i>
+                    <span>Mon profil</span>
+                </a>
+            </li>
+        </ul>
+
+        <!-- Déconnexion -->
+        <div class="logout-section">
+            <form th:action="@{/logout}" method="post">
+                <button type="submit" class="btn-logout">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>Déconnexion</span>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Contenu principal -->
+    <div class="content-area">
+        <!-- Header -->
+        <div class="content-header">
+            <div class="header-content">
+                <div class="header-text">
+                    <h1>
+                        <i class="fas fa-users text-primary me-2"></i>
+                        Mes Classes
+                    </h1>
+                    <p>Gérez vos classes et consultez la liste de vos élèves</p>
+                </div>
+                <div class="header-date">
+                    <div class="date-badge">
+                        <i class="fas fa-calendar-day"></i>
+                        <span th:text="${#temporals.format(#temporals.createNow(), 'dd MMMM yyyy')}">Date du jour</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Messages d'alerte -->
+        <div th:if="${success}" class="alert alert-success alert-dismissible fade show">
+            <i class="fas fa-check-circle me-2"></i>
+            <span th:text="${success}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <div th:if="${error}" class="alert alert-danger alert-dismissible fade show">
+            <i class="fas fa-exclamation-triangle me-2"></i>
+            <span th:text="${error}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <!-- Barre de recherche -->
+        <div class="search-section">
+            <div class="search-container">
+                <div class="search-input-wrapper">
+                    <i class="fas fa-search"></i>
+                    <input type="text" class="search-input" id="searchClasses" placeholder="Rechercher une classe...">
+                </div>
+            </div>
+            <div class="stats-summary">
+                <div class="summary-item">
+                    <span class="summary-number" th:text="${classes != null ? #lists.size(classes) : 0}">0</span>
+                    <span class="summary-label">classe(s) assignée(s)</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Liste des classes -->
+        <div class="row g-4" id="classesList">
+            <!-- Card pour chaque classe -->
+            <div class="col-lg-4 col-md-6" th:each="classe : ${classes}" th:if="${classes != null and !classes.empty}">
+                <div class="card classe-card h-100">
+                    <div class="card-header">
+                        <div class="class-info">
+                            <h5 class="card-title mb-0 fw-bold" th:text="${classe.nom}">Classe</h5>
+                            <span class="class-status">
+                                    <i class="fas fa-graduation-cap me-1"></i>Active
+                                </span>
+                        </div>
+                    </div>
+
+                    <div class="card-body">
+                        <!-- Statistiques de la classe -->
+                        <div class="row text-center mb-3">
+                            <div class="col-12">
+                                <div class="stat-box">
+                                    <div class="stat-number" th:text="${classe.eleves != null ? #lists.size(classe.eleves) : '0'}">0</div>
+                                    <div class="stat-label">Élèves inscrits</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Description de la classe -->
+                        <div class="mb-3">
+                            <small class="text-muted">
+                                <i class="fas fa-info-circle me-1"></i>
+                                Classe : <span th:text="${classe.nom}">Nom de la classe</span>
+                            </small>
+                        </div>
+
+                        <!-- Actions -->
+                        <div class="d-grid gap-2">
+                            <button class="btn btn-primary"
+                                    th:data-classe-id="${classe.id}"
+                                    th:data-classe-nom="${classe.nom}"
+                                    onclick="voirEleves(this.getAttribute('data-classe-id'), this.getAttribute('data-classe-nom'))">
+                                <i class="fas fa-users me-2"></i>Voir les élèves
+                            </button>
+                            <button class="btn btn-outline-success"
+                                    th:data-classe-id="${classe.id}"
+                                    onclick="gererNotes(this.getAttribute('data-classe-id'))">
+                                <i class="fas fa-clipboard-list me-2"></i>Gestion des notes
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Footer de la card -->
+                    <div class="card-footer">
+                        <small>
+                            <i class="fas fa-clock me-1"></i>
+                            Dernière activité : Aujourd'hui
+                        </small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Message si aucune classe -->
+            <div class="col-12" th:if="${classes == null or classes.empty}">
+                <div class="empty-state">
+                    <div class="empty-icon">
+                        <i class="fas fa-users fa-4x"></i>
+                    </div>
+                    <h4>Aucune classe assignée</h4>
+                    <p>Contactez l'administration pour vous assigner des classes.</p>
+                    <a href="#" class="btn btn-primary">
+                        <i class="fas fa-envelope me-2"></i>Contacter l'administration
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section Liste des élèves (masquée par défaut) -->
+        <div id="sectionEleves" class="mt-5" style="display: none;">
+            <div class="card">
+                <div class="card-header">
+                    <div class="header-content">
+                        <div class="header-title">
+                            <i class="fas fa-users me-2"></i>
+                            <h5 class="mb-0">Liste des élèves - <span id="classeNomSection"></span></h5>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-light" onclick="masquerEleves()">
+                            <i class="fas fa-times"></i> Masquer
+                        </button>
+                    </div>
+                </div>
+
+                <div class="card-body">
+                    <!-- Statistiques rapides -->
+                    <div class="row mb-4">
+                        <div class="col-md-3">
+                            <div class="card bg-primary text-white">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-users fa-2x mb-2"></i>
+                                    <h4 class="mb-0" id="totalEleves">-</h4>
+                                    <small>Total élèves</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card bg-success text-white">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-user-graduate fa-2x mb-2"></i>
+                                    <h4 class="mb-0" id="elevesActifs">-</h4>
+                                    <small>Élèves actifs</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="card bg-info text-white">
+                                <div class="card-body text-center">
+                                    <i class="fas fa-calendar-check fa-2x mb-2"></i>
+                                    <h4 class="mb-0" id="presenceAujourdhui">-</h4>
+                                    <small>Présents aujourd'hui</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Barre de recherche et actions -->
+                    <div class="row mb-3">
+                        <div class="col-md-8">
+                            <div class="input-group">
+                                    <span class="input-group-text">
+                                        <i class="fas fa-search"></i>
+                                    </span>
+                                <input type="text" class="form-control" id="searchEleves" placeholder="Rechercher un élève..." onkeyup="filtrerEleves()">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <button class="btn btn-outline-primary me-2" onclick="exporterEleves()">
+                                <i class="fas fa-download me-1"></i>Exporter
+                            </button>
+                            <button class="btn btn-outline-secondary" onclick="imprimerListe()">
+                                <i class="fas fa-print me-1"></i>Imprimer
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Tableau des élèves -->
+                    <div class="table-responsive">
+                        <table class="table table-hover table-striped">
+                            <thead class="table-dark">
+                            <tr>
+                                <th>#</th>
+                                <th><i class="fas fa-user me-1"></i>Nom</th>
+                                <th><i class="fas fa-user me-1"></i>Prénom</th>
+                                <th><i class="fas fa-envelope me-1"></i>Email</th>
+                                <th class="text-center"><i class="fas fa-info-circle me-1"></i>Statut</th>
+                                <th class="text-center"><i class="fas fa-cogs me-1"></i>Actions</th>
+                            </tr>
+                            </thead>
+                            <tbody id="elevesTableBody">
+                            <tr>
+                                <td colspan="6" class="text-center">
+                                    <div class="spinner-border text-primary" role="status">
+                                        <span class="visually-hidden">Chargement...</span>
+                                    </div>
+                                    <p class="mt-2">Chargement des élèves...</p>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    // Fonction pour voir les élèves d'une classe
+    function voirEleves(classeId, classeNom) {
+        // Mettre à jour le nom de la classe
+        document.getElementById('classeNomSection').textContent = classeNom;
+
+        // Afficher la section
+        document.getElementById('sectionEleves').style.display = 'block';
+
+        // Réinitialiser le tableau
+        document.getElementById('elevesTableBody').innerHTML = `
+                <tr>
+                    <td colspan="6" class="text-center">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Chargement...</span>
+                        </div>
+                        <p class="mt-2">Chargement des élèves...</p>
+                    </td>
+                </tr>
+            `;
+
+        // Scroller vers la section
+        document.getElementById('sectionEleves').scrollIntoView({
+            behavior: 'smooth',
+            block: 'start'
+        });
+
+        // Appel AJAX pour récupérer les élèves
+        fetch(`/enseignant/classe/${classeId}/eleves`)
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Erreur lors de la récupération des élèves');
+                }
+                return response.json();
+            })
+            .then(eleves => {
+                afficherEleves(eleves);
+            })
+            .catch(error => {
+                console.error('Erreur:', error);
+                document.getElementById('elevesTableBody').innerHTML = `
+                        <tr>
+                            <td colspan="6" class="text-center text-danger">
+                                <i class="fas fa-exclamation-triangle me-2"></i>
+                                Erreur lors du chargement des élèves
+                            </td>
+                        </tr>
+                    `;
+            });
+    }
+
+    // Fonction pour masquer la liste des élèves
+    function masquerEleves() {
+        document.getElementById('sectionEleves').style.display = 'none';
+        document.getElementById('searchEleves').value = '';
+    }
+
+    // Fonction pour afficher les élèves dans le tableau
+    function afficherEleves(eleves) {
+        const tableBody = document.getElementById('elevesTableBody');
+
+        if (eleves.length === 0) {
+            tableBody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="text-center text-muted">
+                            <i class="fas fa-user-slash me-2"></i>
+                            Aucun élève dans cette classe
+                        </td>
+                    </tr>
+                `;
+            return;
+        }
+
+        let elevesActifs = 0;
+        let presentsAujourdhui = 0;
+
+        let html = '';
+        eleves.forEach((eleve, index) => {
+            // Compter les élèves actifs (qui ont un email)
+            if (eleve.email && eleve.email.trim() !== '') {
+                elevesActifs++;
+            }
+
+            // Simuler la présence (pour l'exemple)
+            const estPresent = Math.random() > 0.2; // 80% de présence
+            if (estPresent) {
+                presentsAujourdhui++;
+            }
+
+            html += `
+                    <tr class="eleve-row" data-nom="${(eleve.nom || '').toLowerCase()}" data-prenom="${(eleve.prenom || '').toLowerCase()}">
+                        <td class="fw-bold">${index + 1}</td>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="avatar bg-primary text-white rounded-circle me-2 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; font-size: 0.8rem;">
+                                    ${(eleve.nom || 'N').charAt(0)}${(eleve.prenom || 'A').charAt(0)}
+                                </div>
+                                <strong>${eleve.nom || 'N/A'}</strong>
+                            </div>
+                        </td>
+                        <td>${eleve.prenom || 'N/A'}</td>
+                        <td>
+                            ${eleve.email ? '<a href="mailto:' + eleve.email + '" class="text-decoration-none">' + eleve.email + '</a>' : '<span class="text-muted">Non renseigné</span>'}
+                        </td>
+                        <td class="text-center">
+                            <span class="badge ${estPresent ? 'bg-success' : 'bg-warning'}">${estPresent ? 'Actif' : 'Inactif'}</span>
+                        </td>
+                        <td class="text-center">
+                            <div class="btn-group btn-group-sm" role="group">
+                                <button class="btn btn-outline-primary" onclick="voirDetailsEleve(${eleve.id})" title="Voir détails">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                <button class="btn btn-outline-success" onclick="voirNotesEleve(${eleve.id})" title="Voir notes">
+                                    <i class="fas fa-chart-line"></i>
+                                </button>
+                                <button class="btn btn-outline-info" onclick="contacterEleve('${eleve.email || ''}')" title="Contacter">
+                                    <i class="fas fa-envelope"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+        });
+
+        tableBody.innerHTML = html;
+
+        // Mettre à jour les statistiques réelles
+        document.getElementById('totalEleves').textContent = eleves.length;
+        document.getElementById('elevesActifs').textContent = elevesActifs;
+        document.getElementById('presenceAujourdhui').textContent = presentsAujourdhui;
+    }
+
+    // Fonction pour gérer les notes d'une classe
+    function gererNotes(classeId) {
+        window.location.href = '/enseignant/notes?classe=' + classeId;
+    }
+
+    // Fonction pour filtrer les élèves
+    function filtrerEleves() {
+        const searchTerm = document.getElementById('searchEleves').value.toLowerCase();
+        const rows = document.querySelectorAll('.eleve-row');
+
+        rows.forEach(row => {
+            const nom = row.dataset.nom || '';
+            const prenom = row.dataset.prenom || '';
+
+            if (nom.includes(searchTerm) || prenom.includes(searchTerm)) {
+                row.style.display = '';
+            } else {
+                row.style.display = 'none';
+            }
+        });
+    }
+
+    // Fonction pour rechercher les classes
+    document.getElementById('searchClasses').addEventListener('input', function() {
+        const searchTerm = this.value.toLowerCase();
+        const classeCards = document.querySelectorAll('.classe-card');
+
+        classeCards.forEach(card => {
+            const className = card.querySelector('.card-title').textContent.toLowerCase();
+            const parent = card.closest('.col-lg-4, .col-md-6');
+
+            if (className.includes(searchTerm)) {
+                parent.style.display = 'block';
+            } else {
+                parent.style.display = 'none';
+            }
+        });
+    });
+
+    // Fonctions pour les actions sur les élèves
+    function voirDetailsEleve(eleveId) {
+        alert('Fonctionnalité en développement - Voir les détails de l\'élève ID: ' + eleveId);
+    }
+
+    function voirNotesEleve(eleveId) {
+        alert('Fonctionnalité en développement - Voir les notes de l\'élève ID: ' + eleveId);
+    }
+
+    function contacterEleve(email) {
+        if (email && email !== '') {
+            window.location.href = 'mailto:' + email;
+        } else {
+            alert('Aucun email renseigné pour cet élève');
+        }
+    }
+
+    function exporterEleves() {
+        alert('Fonctionnalité d\'export en développement');
+    }
+
+    function imprimerListe() {
+        // Imprimer seulement la section des élèves si elle est visible
+        const sectionEleves = document.getElementById('sectionEleves');
+        if (sectionEleves.style.display !== 'none') {
+            window.print();
+        } else {
+            alert('Aucune liste d\'élèves à imprimer');
+        }
+    }
+</script>
+
+<style>
+    /* Variables CSS cohérentes avec le dashboard */
+    :root {
+        --primary: #dc3545;
+        --secondary: #6c757d;
+        --success: #28a745;
+        --info: #17a2b8;
+        --warning: #ffc107;
+        --danger: #dc3545;
+        --light: #f8f9fa;
+        --dark: #343a40;
+        --sidebar-bg: #2c3e50;
+        --sidebar-text: #ffffff;
+        --sidebar-hover: #34495e;
+        --card-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        --transition: all 0.3s ease;
+        --gradient-primary: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+        --gradient-success: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+        --gradient-info: linear-gradient(135deg, #17a2b8 0%, #20c997 100%);
+        --gradient-warning: linear-gradient(135deg, #ffc107 0%, #fd7e14 100%);
+    }
+
+    /* Styles généraux */
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    body {
+        font-family: 'Poppins', sans-serif;
+        background-color: #f5f7fb;
+        color: #333;
+        line-height: 1.6;
+    }
+
+    .main-wrapper {
+        display: flex;
+        min-height: 100vh;
+    }
+
+    /* === Sidebar cohérent avec le dashboard === */
+    .sidebar {
+        width: 280px;
+        background: var(--sidebar-bg);
+        color: var(--sidebar-text);
+        display: flex;
+        flex-direction: column;
+        transition: var(--transition);
+        box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .sidebar-brand {
+        padding: 24px 20px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .brand-content {
+        display: flex;
+        align-items: center;
+    }
+
+    .brand-icon {
+        margin-right: 12px;
+        font-size: 24px;
+        color: var(--primary);
+    }
+
+    .sidebar-brand h2 {
+        font-size: 20px;
+        font-weight: 600;
+        margin-bottom: 4px;
+    }
+
+    .sidebar-brand .text-muted {
+        color: rgba(255, 255, 255, 0.7) !important;
+        font-size: 12px;
+    }
+
+    .user-info {
+        padding: 20px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .user-content {
+        display: flex;
+        align-items: center;
+    }
+
+    .avatar {
+        width: 45px;
+        height: 45px;
+        background: var(--primary);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-right: 12px;
+        font-size: 18px;
+    }
+
+    .user-details h6 {
+        font-weight: 500;
+    }
+
+    .user-details small {
+        color: rgba(255, 255, 255, 0.7);
+    }
+
+    .sidebar-menu {
+        list-style: none;
+        padding: 10px 0;
+        flex-grow: 1;
+    }
+
+    .sidebar-item {
+        margin: 5px 15px;
+    }
+
+    .sidebar-link {
+        display: flex;
+        align-items: center;
+        padding: 12px 15px;
+        color: rgba(255, 255, 255, 0.8);
+        text-decoration: none;
+        border-radius: 8px;
+        transition: var(--transition);
+        position: relative;
+    }
+
+    .sidebar-link:hover {
+        background: var(--sidebar-hover);
+        color: white;
+    }
+
+    .sidebar-link.active {
+        background: var(--primary);
+        color: white;
+    }
+
+    .sidebar-link i {
+        margin-right: 12px;
+        font-size: 18px;
+        width: 24px;
+        text-align: center;
+    }
+
+    .active-indicator {
+        position: absolute;
+        right: 15px;
+        width: 8px;
+        height: 8px;
+        background: white;
+        border-radius: 50%;
+    }
+
+    .logout-section {
+        padding: 20px;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .btn-logout {
+        display: flex;
+        align-items: center;
+        width: 100%;
+        padding: 12px 15px;
+        background: transparent;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 8px;
+        color: rgba(255, 255, 255, 0.8);
+        cursor: pointer;
+        transition: var(--transition);
+    }
+
+    .btn-logout:hover {
+        background: rgba(255, 255, 255, 0.1);
+        color: white;
+    }
+
+    .btn-logout i {
+        margin-right: 12px;
+    }
+
+    /* Contenu principal */
+    .content-area {
+        flex: 1;
+        padding: 20px 30px;
+        overflow-y: auto;
+    }
+
+    .content-header {
+        margin-bottom: 30px;
+    }
+
+    .header-content {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .header-text h1 {
+        font-size: 28px;
+        font-weight: 600;
+        margin-bottom: 5px;
+        color: var(--dark);
+    }
+
+    .header-text p {
+        color: var(--secondary);
+    }
+
+    .date-badge {
+        display: flex;
+        align-items: center;
+        background: white;
+        padding: 10px 15px;
+        border-radius: 10px;
+        box-shadow: var(--card-shadow);
+    }
+
+    .date-badge i {
+        margin-right: 8px;
+        color: var(--primary);
+    }
+
+    /* Section recherche */
+    .search-input:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.1);
+    }
+
+    .stats-summary {
+        display: flex;
+        align-items: center;
+        background: white;
+        padding: 15px 20px;
+        border-radius: 10px;
+        box-shadow: var(--card-shadow);
+    }
+
+    .summary-number {
+        font-size: 24px;
+        font-weight: 600;
+        color: var(--primary);
+        margin-right: 8px;
+    }
+
+    .summary-label {
+        font-size: 14px;
+        color: var(--secondary);
+    }
+
+    /* === Cartes de classes === */
+    .classe-card {
+        transition: var(--transition);
+        border: none !important;
+        box-shadow: var(--card-shadow) !important;
+        border-radius: 12px !important;
+    }
+
+    .classe-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15) !important;
+    }
+
+    .classe-card .card-header {
+        background: var(--primary) !important;
+        border-bottom: none !important;
+        border-radius: 12px 12px 0 0 !important;
+        padding: 20px !important;
+    }
+
+    .class-info {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        width: 100%;
+    }
+
+    .classe-card .card-title {
+        color: white !important;
+        font-size: 18px !important;
+        font-weight: 600 !important;
+    }
+
+    .class-status {
+        background: rgba(255, 255, 255, 0.2) !important;
+        color: white !important;
+        padding: 5px 12px !important;
+        border-radius: 20px !important;
+        font-size: 12px !important;
+        border: 1px solid rgba(255, 255, 255, 0.3) !important;
+    }
+
+    .stat-box {
+        padding: 15px;
+        background: #f8f9fa;
+        border-radius: 8px;
+        margin-bottom: 15px;
+    }
+
+    .stat-number {
+        font-size: 32px;
+        font-weight: 600;
+        color: var(--primary);
+        margin-bottom: 5px;
+    }
+
+    .stat-label {
+        font-size: 12px;
+        color: var(--secondary);
+        text-transform: uppercase;
+        font-weight: 500;
+    }
+
+    .classe-card .btn-primary {
+        background: var(--primary) !important;
+        border-color: var(--primary) !important;
+        font-weight: 500 !important;
+        padding: 10px 20px !important;
+    }
+
+    .classe-card .btn-primary:hover {
+        background: #3651d4 !important;
+        border-color: #3651d4 !important;
+        transform: translateY(-2px);
+    }
+
+    .classe-card .btn-outline-success {
+        color: var(--success) !important;
+        border-color: var(--success) !important;
+        font-weight: 500 !important;
+        padding: 10px 20px !important;
+    }
+
+    .classe-card .btn-outline-success:hover {
+        background: var(--success) !important;
+        border-color: var(--success) !important;
+        transform: translateY(-2px);
+    }
+
+    .classe-card .card-footer {
+        background: #f8f9fa !important;
+        border-top: 1px solid #eee !important;
+        padding: 15px 20px !important;
+        color: var(--secondary) !important;
+    }
+
+    /* === État vide === */
+    .empty-state {
+        text-align: center;
+        padding: 60px 40px;
+        background: white;
+        border-radius: 12px;
+        box-shadow: var(--card-shadow);
+    }
+
+    .empty-icon {
+        color: var(--primary);
+        opacity: 0.6;
+        margin-bottom: 20px;
+    }
+
+    .empty-state h4 {
+        color: var(--dark);
+        font-weight: 600;
+        margin-bottom: 15px;
+    }
+
+    .empty-state p {
+        color: var(--secondary);
+        margin-bottom: 25px;
+    }
+
+    .empty-state .btn {
+        background: var(--primary) !important;
+        border-color: var(--primary) !important;
+        font-weight: 500 !important;
+    }
+
+    .empty-state .btn:hover {
+        background: #3651d4 !important;
+        border-color: #3651d4 !important;
+        transform: translateY(-2px);
+    }
+
+    /* === Section élèves === */
+    #sectionEleves .card {
+        border: none !important;
+        box-shadow: var(--card-shadow) !important;
+        border-radius: 12px !important;
+    }
+
+    #sectionEleves .card-header {
+        background: var(--primary) !important;
+        color: white !important;
+        border-bottom: none !important;
+        border-radius: 12px 12px 0 0 !important;
+        padding: 20px !important;
+    }
+
+    .header-content {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        width: 100%;
+    }
+
+    .header-title {
+        display: flex;
+        align-items: center;
+    }
+
+    .header-title h5 {
+        color: white !important;
+        font-weight: 600 !important;
+        margin: 0 !important;
+    }
+
+    #sectionEleves .btn-light {
+        background: rgba(255, 255, 255, 0.2) !important;
+        border-color: rgba(255, 255, 255, 0.3) !important;
+        color: white !important;
+    }
+
+    #sectionEleves .btn-light:hover {
+        background: rgba(255, 255, 255, 0.3) !important;
+        border-color: rgba(255, 255, 255, 0.4) !important;
+        color: white !important;
+    }
+
+    /* Statistiques des élèves */
+    #sectionEleves .card.bg-primary {
+        background: var(--primary) !important;
+        border: none !important;
+        border-radius: 10px !important;
+        box-shadow: 0 4px 15px rgba(67, 97, 238, 0.3) !important;
+    }
+
+    #sectionEleves .card.bg-success {
+        background: var(--success) !important;
+        border: none !important;
+        border-radius: 10px !important;
+        box-shadow: 0 4px 15px rgba(46, 204, 113, 0.3) !important;
+    }
+
+    #sectionEleves .card.bg-info {
+        background: var(--info) !important;
+        border: none !important;
+        border-radius: 10px !important;
+        box-shadow: 0 4px 15px rgba(23, 162, 184, 0.3) !important;
+    }
+
+    /* Tableau des élèves */
+    .table-responsive {
+        border-radius: 8px;
+        overflow: hidden;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    }
+
+    .table-hover tbody tr:hover {
+        background-color: rgba(67, 97, 238, 0.05) !important;
+    }
+
+    .table-dark {
+        background: var(--dark) !important;
+    }
+
+    .table-dark th {
+        border-color: rgba(255, 255, 255, 0.1) !important;
+        font-weight: 600 !important;
+        font-size: 14px !important;
+    }
+
+    .table td {
+        vertical-align: middle !important;
+        border-color: #f0f0f0 !important;
+    }
+
+    .badge.bg-success {
+        background: var(--success) !important;
+    }
+
+    .badge.bg-warning {
+        background: var(--warning) !important;
+    }
+
+    .btn-group-sm .btn {
+        font-size: 12px !important;
+        padding: 5px 10px !important;
+    }
+
+    .btn-outline-primary {
+        color: var(--primary) !important;
+        border-color: var(--primary) !important;
+    }
+
+    .btn-outline-primary:hover {
+        background: var(--primary) !important;
+        border-color: var(--primary) !important;
+    }
+
+    .btn-outline-success {
+        color: var(--success) !important;
+        border-color: var(--success) !important;
+    }
+
+    .btn-outline-success:hover {
+        background: var(--success) !important;
+        border-color: var(--success) !important;
+    }
+
+    .btn-outline-info {
+        color: var(--info) !important;
+        border-color: var(--info) !important;
+    }
+
+    .btn-outline-info:hover {
+        background: var(--info) !important;
+        border-color: var(--info) !important;
+    }
+
+    /* Alertes */
+    .alert {
+        border: none !important;
+        border-radius: 10px !important;
+        box-shadow: var(--card-shadow) !important;
+        border-left: 4px solid !important;
+    }
+
+    .alert-success {
+        background: #eaffea !important;
+        color: var(--success) !important;
+        border-left-color: var(--success) !important;
+    }
+
+    .alert-danger {
+        background: #ffeaea !important;
+        color: var(--danger) !important;
+        border-left-color: var(--danger) !important;
+    }
+
+    /* Responsive */
+    @media (max-width: 992px) {
+        .sidebar {
+            width: 80px;
+        }
+
+        .sidebar-brand .brand-content > div,
+        .user-details,
+        .sidebar-link span,
+        .btn-logout span {
+            display: none;
+        }
+
+        .sidebar-brand {
+            padding: 20px 15px;
+        }
+
+        .brand-icon {
+            margin-right: 0;
+            font-size: 28px;
+        }
+
+        .sidebar-link {
+            justify-content: center;
+            padding: 15px;
+        }
+
+        .sidebar-link i {
+            margin-right: 0;
+            font-size: 20px;
+        }
+
+        .content-area {
+            padding: 15px;
+        }
+
+        .search-section {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 15px;
+        }
+
+        .search-container {
+            max-width: none;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .header-content {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .header-date {
+            margin-top: 15px;
+        }
+
+        .col-lg-4.col-md-6 {
+            margin-bottom: 20px;
+        }
+
+        #sectionEleves .row.mb-4 {
+            margin-bottom: 20px !important;
+        }
+
+        #sectionEleves .col-md-3,
+        #sectionEleves .col-md-4 {
+            margin-bottom: 15px;
+        }
+
+        .table-responsive {
+            font-size: 14px;
+        }
+    }
+
+    @media (max-width: 576px) {
+        .content-area {
+            padding: 10px;
+        }
+
+        .classe-card .card-header,
+        .classe-card .card-body,
+        .classe-card .card-footer {
+            padding: 15px !important;
+        }
+
+        .stat-number {
+            font-size: 24px;
+        }
+
+        .header-text h1 {
+            font-size: 24px;
+        }
+
+        .search-input {
+            font-size: 16px; /* Évite le zoom sur iOS */
+        }
+
+        .table-responsive {
+            font-size: 12px;
+        }
+
+        .btn-group-sm .btn {
+            padding: 3px 6px !important;
+            font-size: 10px !important;
+        }
+    }
+
+    /* Animations */
+    .classe-card {
+        animation: fadeInUp 0.6s ease forwards;
+    }
+
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    #sectionEleves {
+        animation: slideIn 0.5s ease forwards;
+    }
+
+    @keyframes slideIn {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    /* Améliorations visuelles supplémentaires */
+    .form-control:focus {
+        border-color: var(--primary) !important;
+        box-shadow: 0 0 0 0.2rem rgba(67, 97, 238, 0.25) !important;
+    }
+
+    .input-group-text {
+        background: #f8f9fa !important;
+        border-color: #ddd !important;
+        color: var(--secondary) !important;
+    }
+
+    /* Amélioration des boutons */
+    .btn {
+        font-weight: 500 !important;
+        transition: var(--transition) !important;
+    }
+
+    .btn:hover {
+        transform: translateY(-1px);
+    }
+
+    /* Scrollbar personnalisée */
+    ::-webkit-scrollbar {
+        width: 8px;
+    }
+
+    ::-webkit-scrollbar-track {
+        background: #f1f1f1;
+    }
+
+    ::-webkit-scrollbar-thumb {
+        background: #c1c1c1;
+        border-radius: 4px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+        background: #a8a8a8;
+    }
+
+    /* Focus states pour l'accessibilité */
+    .btn:focus,
+    .form-control:focus,
+    .sidebar-link:focus {
+        outline: 2px solid var(--primary);
+        outline-offset: 2px;
+    }
+</style>
+
+</body>
+</html>

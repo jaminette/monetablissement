@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion des Absences - Enseignant</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link th:href="@{/css/style.css}" rel="stylesheet">
+</head>
+<body>
+    <div class="main-wrapper">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-content">
+                    <div class="brand-icon">
+                        <i class="fas fa-graduation-cap"></i>
+                    </div>
+                    <div>
+                        <h2>SmartAcademy</h2>
+                        <p class="text-muted">Espace Enseignant</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Informations utilisateur -->
+            <div class="user-info">
+                <div class="user-content">
+                    <div class="avatar">
+                        <i class="fas fa-chalkboard-teacher"></i>
+                    </div>
+                    <div class="user-details">
+                        <h6 class="mb-0" th:text="${enseignant != null ? enseignant.prenom + ' ' + enseignant.nom : 'Enseignant'}">M. Martin</h6>
+                        <small class="text-muted">Enseignant</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Menu Enseignant -->
+            <ul class="sidebar-menu">
+                <li class="sidebar-item">
+                    <a th:href="@{/enseignant/dashboard}" class="sidebar-link">
+                        <i class="fas fa-tachometer-alt"></i>
+                        <span>Tableau de bord</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a th:href="@{/enseignant/classes}" class="sidebar-link">
+                        <i class="fas fa-users"></i>
+                        <span>Mes classes</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a th:href="@{/enseignant/notes}" class="sidebar-link">
+                        <i class="fas fa-clipboard-list"></i>
+                        <span>Saisie des notes</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a th:href="@{/enseignant/absences}" class="sidebar-link active">
+                        <i class="fas fa-user-times"></i>
+                        <span>Gestion absences</span>
+                        <div class="active-indicator"></div>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a th:href="@{/enseignant/appel}" class="sidebar-link">
+                        <i class="fas fa-clipboard-check"></i>
+                        <span>Faire l'appel</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a th:href="@{/enseignant/emploi-du-temps}" class="sidebar-link">
+                        <i class="fas fa-calendar-week"></i>
+                        <span>Emploi du temps</span>
+                    </a>
+                </li>
+
+                <li class="sidebar-item">
+                    <a th:href="@{/enseignant/profil}" class="sidebar-link">
+                        <i class="fas fa-user"></i>
+                        <span>Mon profil</span>
+                    </a>
+                </li>
+            </ul>
+
+            <!-- Déconnexion -->
+            <div class="logout-section">
+                <form th:action="@{/logout}" method="post">
+                    <button type="submit" class="btn-logout">
+                        <i class="fas fa-sign-out-alt"></i>
+                        <span>Déconnexion</span>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Contenu principal -->
+        <div class="content-area">
+            <!-- Header -->
+            <div class="content-header mb-4">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h1 class="h3 mb-1">Gestion des Absences</h1>
+                        <p class="text-muted">Consultez et gérez les absences de vos élèves</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Alertes -->
+            <div th:if="${error}" class="alert alert-danger">
+                <i class="fas fa-exclamation-circle"></i> <span th:text="${error}"></span>
+            </div>
+            <div th:if="${success}" class="alert alert-success">
+                <i class="fas fa-check-circle"></i> <span th:text="${success}"></span>
+            </div>
+
+            <!-- Filtres -->
+            <div class="row mb-4">
+                <div class="col-12">
+                    <div class="card filter-card">
+                        <div class="card-body">
+                            <form id="filterForm" class="row g-3">
+                                <div class="col-md-3">
+                                    <label class="form-label">Classe</label>
+                                    <select class="form-select" id="classeFilter">
+                                        <option value="">Toutes les classes</option>
+                                        <option th:each="classe : ${classes}" th:value="${classe.id}" th:text="${classe.nom}">6ème A</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">Type</label>
+                                    <select class="form-select" id="typeFilter">
+                                        <option value="">Tous les types</option>
+                                        <option value="ABSENCE">Absences</option>
+                                        <option value="LATE">Retards</option>
+                                        <option value="PRESENT">Présents</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">Statut</label>
+                                    <select class="form-select" id="statutFilter">
+                                        <option value="">Tous les statuts</option>
+                                        <option value="JUSTIFIED">Justifiées</option>
+                                        <option value="UNJUSTIFIED">Non justifiées</option>
+                                        <option value="PENDING">En attente</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label">Date</label>
+                                    <input type="date" class="form-control" id="dateFilter">
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Statistiques rapides -->
+            <div class="row mb-4">
+                <div class="col-md-3 mb-3">
+                    <div class="card stat-card stat-absences">
+                        <div class="card-body text-center">
+                            <div class="stat-icon">
+                                <i class="fas fa-user-times"></i>
+                            </div>
+                            <h3 class="stat-number" th:text="${absencesAujourdhui != null ? absencesAujourdhui : 0}">24</h3>
+                            <p class="stat-label">Absences aujourd'hui</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="card stat-card stat-retards">
+                        <div class="card-body text-center">
+                            <div class="stat-icon">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                            <h3 class="stat-number" th:text="${retardsAujourdhui != null ? retardsAujourdhui : 0}">8</h3>
+                            <p class="stat-label">Retards aujourd'hui</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="card stat-card stat-injustifiees">
+                        <div class="card-body text-center">
+                            <div class="stat-icon">
+                                <i class="fas fa-exclamation-triangle"></i>
+                            </div>
+                            <h3 class="stat-number" th:text="${nonJustifiees != null ? nonJustifiees : 0}">12</h3>
+                            <p class="stat-label">Non justifiées</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3 mb-3">
+                    <div class="card stat-card stat-presents">
+                        <div class="card-body text-center">
+                            <div class="stat-icon">
+                                <i class="fas fa-user-check"></i>
+                            </div>
+                            <h3 class="stat-number" th:text="${presentsAujourdhui != null ? presentsAujourdhui : 0}">0</h3>
+                            <p class="stat-label">Présents aujourd'hui</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Liste des absences -->
+            <div class="row">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">
+                                <i class="fas fa-list text-primary"></i> Liste des absences récentes
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-hover" id="absencesTable">
+                                    <thead>
+                                        <tr>
+                                            <th><i class="fas fa-user"></i> Élève</th>
+                                            <th><i class="fas fa-users"></i> Classe</th>
+                                            <th><i class="fas fa-calendar"></i> Date</th>
+                                            <th><i class="fas fa-clock"></i> Heure</th>
+                                            <th><i class="fas fa-book"></i> Matière</th>
+                                            <th><i class="fas fa-tag"></i> Type</th>
+                                            <th><i class="fas fa-info-circle"></i> Statut</th>
+                                            <th><i class="fas fa-comment"></i> Motif</th>
+                                            <th><i class="fas fa-cogs"></i> Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="absence : ${absencesRecentes}" class="absence-row">
+                                            <td>
+                                                <div class="d-flex align-items-center">
+                                                    <div class="student-avatar me-2">
+                                                        <i class="fas fa-user"></i>
+                                                    </div>
+                                                    <div>
+                                                        <strong th:text="${absence.eleve.prenom + ' ' + absence.eleve.nom}">Jean Dupont</strong>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <span th:if="${absence.eleve != null and absence.eleve.classe != null}" th:text="${absence.eleve.classe.nom}">6ème A</span>
+                                                <span th:if="${absence.eleve == null or absence.eleve.classe == null}" class="text-muted">-</span>
+                                            </td>
+                                            <td>
+                                                <strong th:text="${#temporals.format(absence.date, 'dd/MM/yyyy')}">15/01/2024</strong>
+                                                <br>
+                                                <small class="text-muted" th:text="${#temporals.format(absence.date, 'EEEE', #locale)}">Lundi</small>
+                                            </td>
+                                            <td>
+                                                <span th:if="${absence.cours != null}" th:text="${absence.cours.heureDebut}">08:00</span>
+                                                <span th:if="${absence.cours == null}" class="text-muted">-</span>
+                                            </td>
+                                            <td>
+                                                <span th:if="${absence.cours != null and absence.cours.matiere != null}" th:text="${absence.cours.matiere.nom}">Mathématiques</span>
+                                                <span th:if="${absence.cours == null or absence.cours.matiere == null}" class="text-muted">Non spécifiée</span>
+                                            </td>
+                                            <td>
+                                                <span th:if="${absence.type.toString() == 'ABSENCE'}" class="badge badge-absence">
+                                                    <i class="fas fa-user-times"></i> Absence
+                                                </span>
+                                                <span th:if="${absence.type.toString() == 'LATE'}" class="badge badge-retard">
+                                                    <i class="fas fa-clock"></i> Retard
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <span th:if="${absence.statut.toString() == 'JUSTIFIED'}" class="badge badge-justifiee">
+                                                    <i class="fas fa-check-circle"></i> Justifiée
+                                                </span>
+                                                <span th:if="${absence.statut.toString() == 'UNJUSTIFIED'}" class="badge badge-injustifiee">
+                                                    <i class="fas fa-exclamation-triangle"></i> Non justifiée
+                                                </span>
+                                                <span th:if="${absence.statut.toString() == 'PENDING'}" class="badge badge-en-attente">
+                                                    <i class="fas fa-hourglass-half"></i> En attente
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <span th:if="${absence.motif != null and !absence.motif.isEmpty()}" th:text="${absence.motif}">Maladie</span>
+                                                <span th:if="${absence.motif == null or absence.motif.isEmpty()}" class="text-muted">Aucun motif</span>
+                                            </td>
+                                            <td>
+                                                <div class="btn-group btn-group-sm">
+                                                    <button class="btn btn-outline-primary" th:onclick="'modifierAbsence(' + ${absence.id} + ')'">
+                                                        <i class="fas fa-edit"></i>
+                                                    </button>
+                                                    <button class="btn btn-outline-danger" th:onclick="'supprimerAbsence(' + ${absence.id} + ')'">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            
+                            <div th:if="${absencesRecentes == null or absencesRecentes.empty}" class="empty-state text-center py-5">
+                                <div class="empty-icon mb-3">
+                                    <i class="fas fa-calendar-check"></i>
+                                </div>
+                                <h4 class="text-muted">Aucune absence récente</h4>
+                                <p class="text-muted">Les absences apparaîtront ici une fois saisies via l'appel.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <style>
+        :root {
+            --primary: #dc3545;
+            --secondary: #6c757d;
+            --success: #28a745;
+            --info: #17a2b8;
+            --warning: #ffc107;
+            --danger: #dc3545;
+            --light: #f8f9fa;
+            --dark: #343a40;
+            --sidebar-bg: #2c3e50;
+            --sidebar-text: #ffffff;
+            --sidebar-hover: #34495e;
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f8f9fa;
+            color: #343a40;
+            line-height: 1.6;
+        }
+
+        .main-wrapper {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 280px;
+            background: var(--sidebar-bg);
+            color: var(--sidebar-text);
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 1000;
+            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .sidebar-brand {
+            padding: 25px 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .brand-content {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .brand-icon {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, var(--primary) 0%, #c82333 100%);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            color: white;
+        }
+
+        .brand-content h2 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 700;
+            color: white;
+        }
+
+        .brand-content p {
+            margin: 0;
+            font-size: 14px;
+            opacity: 0.8;
+        }
+
+        /* User Info */
+        .user-info {
+            padding: 20px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .user-content {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .avatar {
+            width: 45px;
+            height: 45px;
+            background: linear-gradient(135deg, var(--primary) 0%, #c82333 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            color: white;
+        }
+
+        .user-details h6 {
+            color: white;
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+
+        .user-details small {
+            opacity: 0.8;
+        }
+
+        /* Sidebar Menu */
+        .sidebar-menu {
+            flex: 1;
+            padding: 20px 0;
+            list-style: none;
+        }
+
+        .sidebar-item {
+            margin-bottom: 5px;
+        }
+
+        .sidebar-link {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 12px 20px;
+            color: var(--sidebar-text);
+            text-decoration: none;
+            transition: var(--transition);
+            position: relative;
+        }
+
+        .sidebar-link:hover {
+            background: var(--sidebar-hover);
+            color: white;
+            transform: translateX(5px);
+        }
+
+        .sidebar-link.active {
+            background: var(--sidebar-hover);
+            color: white;
+        }
+
+        .sidebar-link i {
+            width: 20px;
+            text-align: center;
+            font-size: 16px;
+        }
+
+        .sidebar-link span {
+            font-weight: 500;
+        }
+
+        .active-indicator {
+            position: absolute;
+            right: 0;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: linear-gradient(135deg, var(--primary) 0%, #c82333 100%);
+        }
+
+        /* Logout Section */
+        .logout-section {
+            padding: 20px;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-logout {
+            width: 100%;
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: var(--sidebar-text);
+            padding: 12px 20px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            justify-content: center;
+            transition: var(--transition);
+            font-weight: 500;
+        }
+
+        .btn-logout:hover {
+            background: rgba(231, 76, 60, 0.2);
+            border-color: var(--danger);
+            color: white;
+        }
+
+        /* Content Area */
+        .content-area {
+            flex: 1;
+            margin-left: 280px;
+            padding: 30px 40px;
+            overflow-y: auto;
+            height: 100vh;
+        }
+
+        .content-header h1 {
+            color: var(--dark);
+            font-weight: 700;
+        }
+
+        .content-header p {
+            color: var(--secondary);
+            font-size: 16px;
+        }
+
+        /* Cards */
+        .card {
+            border: none;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            transition: var(--transition);
+            overflow: hidden;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+        }
+
+        .card-header {
+            background: linear-gradient(135deg, rgba(220, 53, 69, 0.1) 0%, rgba(200, 35, 51, 0.1) 100%);
+            border-bottom: 1px solid rgba(220, 53, 69, 0.2);
+            padding: 20px;
+        }
+
+        .card-header h5 {
+            color: var(--primary);
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .card-body {
+            padding: 25px;
+        }
+
+        /* Filter Card */
+        .filter-card {
+            background: linear-gradient(135deg, rgba(220, 53, 69, 0.05) 0%, rgba(200, 35, 51, 0.05) 100%);
+            border-left: 4px solid var(--primary);
+        }
+
+        /* Stat Cards */
+        .stat-card {
+            animation: fadeInUp 0.6s ease-out;
+            border-left: 4px solid;
+        }
+
+        .stat-card:nth-child(1) { animation-delay: 0.1s; }
+        .stat-card:nth-child(2) { animation-delay: 0.2s; }
+        .stat-card:nth-child(3) { animation-delay: 0.3s; }
+        .stat-card:nth-child(4) { animation-delay: 0.4s; }
+
+        .stat-absences { border-left-color: var(--danger); }
+        .stat-retards { border-left-color: var(--warning); }
+        .stat-injustifiees { border-left-color: var(--danger); }
+        .stat-presents { border-left-color: var(--success); }
+
+        .stat-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            margin: 0 auto 15px;
+            color: white;
+        }
+
+        .stat-absences .stat-icon { background: linear-gradient(135deg, var(--danger) 0%, #c0392b 100%); }
+        .stat-retards .stat-icon { background: linear-gradient(135deg, var(--warning) 0%, #f39c12 100%); }
+        .stat-injustifiees .stat-icon { background: linear-gradient(135deg, var(--danger) 0%, #c0392b 100%); }
+        .stat-presents .stat-icon { background: linear-gradient(135deg, var(--success) 0%, #1e7e34 100%); }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--dark);
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: var(--secondary);
+            font-weight: 500;
+            margin: 0;
+        }
+
+        /* Table */
+        .table th {
+            background: rgba(220, 53, 69, 0.1);
+            color: var(--primary);
+            font-weight: 600;
+            border: none;
+            padding: 15px;
+        }
+
+        .table td {
+            padding: 15px;
+            vertical-align: middle;
+            border-color: rgba(0, 0, 0, 0.1);
+        }
+
+        .absence-row:hover {
+            background: rgba(220, 53, 69, 0.05);
+        }
+
+        .student-avatar {
+            width: 35px;
+            height: 35px;
+            background: linear-gradient(135deg, var(--primary) 0%, #c82333 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            color: white;
+        }
+
+        /* Badges */
+        .badge {
+            padding: 8px 12px;
+            border-radius: 20px;
+            font-weight: 500;
+            font-size: 12px;
+        }
+
+        .badge-absence { background: linear-gradient(135deg, var(--danger) 0%, #c0392b 100%); color: white; }
+        .badge-retard { background: linear-gradient(135deg, var(--warning) 0%, #f39c12 100%); color: white; }
+        .badge-justifiee { background: linear-gradient(135deg, var(--success) 0%, #1e7e34 100%); color: white; }
+        .badge-injustifiee { background: linear-gradient(135deg, var(--danger) 0%, #c0392b 100%); color: white; }
+        .badge-en-attente { background: linear-gradient(135deg, var(--info) 0%, #138496 100%); color: white; }
+        .badge-present { background: linear-gradient(135deg, var(--success) 0%, #1e7e34 100%); color: white; }
+
+        /* Empty State */
+        .empty-state {
+            padding: 60px 20px;
+        }
+
+        .empty-icon {
+            font-size: 64px;
+            color: var(--secondary);
+            opacity: 0.5;
+        }
+
+        .empty-state h4 {
+            color: var(--secondary);
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .empty-state p {
+            color: var(--secondary);
+            font-size: 16px;
+        }
+
+        /* Alerts */
+        .alert {
+            border: none;
+            border-radius: 10px;
+            padding: 15px 20px;
+            margin-bottom: 20px;
+            border-left: 4px solid;
+        }
+
+        .alert-success {
+            background: linear-gradient(135deg, rgba(40, 167, 69, 0.1) 0%, rgba(30, 126, 52, 0.1) 100%);
+            color: var(--success);
+            border-left-color: var(--success);
+        }
+
+        .alert-danger {
+            background: linear-gradient(135deg, rgba(220, 53, 69, 0.1) 0%, rgba(200, 35, 51, 0.1) 100%);
+            color: var(--danger);
+            border-left-color: var(--danger);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar { width: 260px; }
+            .content-area { margin-left: 260px; padding: 20px 25px; }
+            .table-responsive { font-size: 14px; }
+        }
+
+        /* Animations */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+
+    <script>
+        // Ecouteurs pour les filtres (implémentation minimale pour Présents)
+        document.addEventListener('DOMContentLoaded', () => {
+            const typeFilter = document.getElementById('typeFilter');
+            const classeFilter = document.getElementById('classeFilter');
+            const dateFilter = document.getElementById('dateFilter');
+
+            const applyFilter = async () => {
+                const type = typeFilter.value;
+                const classeId = classeFilter.value;
+                const date = dateFilter.value;
+
+                if (type === 'PRESENT') {
+                    if (!classeId) {
+                        alert('Veuillez choisir une classe pour lister les présents.');
+                        return;
+                    }
+                    const params = new URLSearchParams({ classeId });
+                    if (date) params.append('date', date);
+                    try {
+                        const resp = await fetch(`/enseignant/absences/presents?${params.toString()}`);
+                        if (!resp.ok) throw new Error('Erreur lors du chargement des présents');
+                        const data = await resp.json();
+                        renderPresents(data);
+                    } catch (e) {
+                        console.error(e);
+                        renderPresents([]);
+                    }
+                } else {
+                    // Pour l’instant, on revient à l’affichage serveur des absences/retards
+                    window.location.reload();
+                }
+            };
+
+            typeFilter.addEventListener('change', applyFilter);
+        });
+
+        function renderPresents(presents) {
+            const tbody = document.querySelector('#absencesTable tbody');
+            tbody.innerHTML = '';
+            if (!presents || presents.length === 0) {
+                const tr = document.createElement('tr');
+                tr.innerHTML = '<td colspan="9" class="text-center text-muted py-4">Aucun présent trouvé pour ce filtre</td>';
+                tbody.appendChild(tr);
+                return;
+            }
+            presents.forEach(p => {
+                const tr = document.createElement('tr');
+                tr.className = 'absence-row';
+                tr.innerHTML = `
+                    <td>
+                        <div class="d-flex align-items-center">
+                            <div class="student-avatar me-2"><i class="fas fa-user"></i></div>
+                            <div><strong>${p.prenom || ''} ${p.nom || ''}</strong></div>
+                        </div>
+                    </td>
+                    <td>${p.classe || '-'}</td>
+                    <td>
+                        <strong>${p.date || ''}</strong><br>
+                        <small class="text-muted">${p.jour || ''}</small>
+                    </td>
+                    <td>-</td>
+                    <td>-</td>
+                    <td>
+                        <span class="badge badge-present">
+                            <i class="fas fa-user-check"></i> Présent
+                        </span>
+                    </td>
+                    <td><span class="text-muted">-</span></td>
+                    <td><span class="text-muted">-</span></td>
+                    <td>
+                        <div class="btn-group btn-group-sm">
+                            <button class="btn btn-outline-primary" disabled title="Aucune action pour Présent"><i class="fas fa-edit"></i></button>
+                            <button class="btn btn-outline-danger" disabled title="Aucune action pour Présent"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </td>`;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function modifierAbsence(id) {
+            // Fonction pour modifier une absence
+            console.log('Modifier absence:', id);
+        }
+
+        function supprimerAbsence(id) {
+            if (confirm('Êtes-vous sûr de vouloir supprimer cette absence ?')) {
+                console.log('Supprimer absence:', id);
+            }
+        }
+    </script>
+</body>
+</html>

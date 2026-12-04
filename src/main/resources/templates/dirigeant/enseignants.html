@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion des Enseignants - Dirigeant</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+<div class="main-wrapper d-flex">
+    <!-- Sidebar -->
+    <div class="sidebar d-flex flex-column p-3">
+        <div class="sidebar-brand text-center mb-4">
+            <h2 class="fw-bold text-white"><i class="fas fa-graduation-cap"></i>Smart <br>Academy</h2>
+            <p class="text-light opacity-75 mb-0">Gestion Scolaire</p>
+        </div>
+        <ul class="sidebar-menu nav flex-column gap-1">
+            <li><a th:href="@{/dirigeant/dashboard}" class="nav-link"><i class="fas fa-tachometer-alt me-2"></i> Tableau de bord</a></li>
+            <li><a th:href="@{/dirigeant/eleves}" class="nav-link "><i class="fas fa-user-graduate me-2"></i> Élèves</a></li>
+            <li><a th:href="@{/dirigeant/enseignants}" class="nav-link active"><i class="fas fa-chalkboard-teacher me-2"></i> Enseignants</a></li>
+            <li><a th:href="@{/dirigeant/parents}" class="nav-link  bg-primary text-white rounded"><i class="fas fa-users me-2"></i> Parents</a></li>
+            <li><a th:href="@{/dirigeant/classes}" class="nav-link"><i class="fas fa-door-open me-2"></i> Classes</a></li>
+            <li><a th:href="@{/dirigeant/matieres}" class="nav-link"><i class="fas fa-layer-group"></i> Matières</a></li>
+
+            <li><a th:href="@{/dirigeant/cours}" class="nav-link"><i class="fas fa-book me-2"></i> Cours</a></li>
+            <li><a th:href="@{/dirigeant/statistiques}" class="nav-link"><i class="fas fa-chart-bar me-2"></i> Statistiques</a></li>
+            <li><a th:href="@{/dirigeant/banque}" class="nav-link"><i class="fas fa-bank"></i> Comptes bancaires</a></li>
+
+        </ul>
+    </div>
+
+    <!-- Contenu -->
+    <div class="content-area flex-grow-1 p-4">
+        <!-- Header -->
+        <div class="d-flex justify-content-between align-items-center mb-4 bg-white p-3 rounded shadow-sm">
+            <h1 class="h4 fw-bold text-primary mb-0"><i class="fas fa-chalkboard-teacher"></i> Gestion des Enseignants</h1>
+            <a th:href="@{/dirigeant/enseignants/nouveau}" class="btn btn-primary"><i class="fas fa-plus"></i> Nouvel enseignant</a>
+        </div>
+
+        <!-- Filtres -->
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <div class="input-group">
+                            <span class="input-group-text bg-light"><i class="fas fa-search"></i></span>
+                            <input type="text" class="form-control" placeholder="Rechercher enseignant...">
+                        </div>
+                    </div>
+                    <div class="col-md-3"><select class="form-select"><option>Toutes matières</option></select></div>
+                    <div class="col-md-3"><select class="form-select"><option>Tous statuts</option><option>Actif</option><option>Inactif</option></select></div>
+                    <div class="col-md-2"><button class="btn btn-outline-primary w-100"><i class="fas fa-filter"></i> Filtrer</button></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tableau -->
+        <div class="card shadow-sm border-0">
+            <div class="card-body">
+                <div th:if="${enseignants != null and !enseignants.empty}">
+                    <div class="table-responsive">
+                        <table class="table align-middle table-hover">
+                            <thead class="table-primary">
+                            <tr>
+                                <th>Enseignant</th>
+                                <th>Email</th>
+                                <th>Téléphone</th>
+                                <th>Sexe</th>
+                                <th>Ville/Pays</th>
+                                <th>Spécialité</th>
+                                <th>Classes</th>
+                                <th>Matières</th>
+                                <th>ID Compte</th>
+                                <th>Compte actif</th>
+                                <th>Statut</th>
+                                <th class="text-center">Actions</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="ens : ${enseignants}">
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="avatar bg-success text-white rounded-circle d-flex align-items-center justify-content-center me-2" style="width:35px;height:35px;">
+                                            <i class="fas fa-chalkboard-teacher"></i>
+                                        </div>
+                                        <span th:text="${ens.prenom+' '+ens.nom}">Nom Prénom</span>
+                                    </div>
+                                </td>
+                                <td th:text="${ens.email}">email@example.com</td>
+                                <td th:text="${ens.telephone != null ? ens.telephone : '-'}">-</td>
+                                <td><span class="badge bg-light text-dark" th:text="${ens.sexe != null ? ens.sexe : 'N/A'}">N/A</span></td>
+                                <td><span th:text="${(ens.ville != null ? ens.ville : '-') + ' / ' + (ens.pays != null ? ens.pays : '-')}">Ville / Pays</span></td>
+                                <td><span class="badge bg-info" th:text="${ens.specialite!=null?ens.specialite:'Non renseigné'}"></span></td>
+                                <td>
+                                    <span th:each="c:${ens.classes}" class="badge bg-warning me-1" th:text="${c.nom}">Classe</span>
+                                    <span th:if="${ens.classes==null or ens.classes.empty}" class="badge bg-secondary">Aucune</span>
+                                </td>
+                                <td>
+                                    <span th:each="m:${ens.matieres}" class="badge bg-primary me-1" th:text="${m.nom}">Matière</span>
+                                    <span th:if="${ens.matieres==null or ens.matieres.empty}" class="badge bg-secondary">Aucune</span>
+                                </td>
+                                <td th:text="${ens.compteBancaireId != null ? ens.compteBancaireId : '-'}">-</td>
+                                <td>
+                                    <span class="badge" th:classappend="${ens.compteBancaireActif} ? 'bg-success' : 'bg-secondary'" th:text="${ens.compteBancaireActif} ? 'Oui' : 'Non'">Oui</span>
+                                </td>
+                                <td><span class="badge bg-success">Actif</span></td>
+                                <td class="text-center">
+                                    <a th:href="@{'/dirigeant/enseignants/'+${ens.id}+'/details'}" class="btn btn-sm btn-light rounded-circle" title="Détails"><i class="fas fa-eye text-info"></i></a>
+                                    <a th:href="@{'/dirigeant/enseignants/'+${ens.id}+'/modifier'}" class="btn btn-sm btn-light rounded-circle"><i class="fas fa-edit text-warning"></i></a>
+                                    <button class="btn btn-sm btn-light rounded-circle" data-bs-toggle="modal" data-bs-target="#modalSuppression" th:onclick="'confirmerSuppression(' + ${ens.id} + ', \\'' + ${ens.nom} + '\\')'"><i class="fas fa-trash text-danger"></i></button>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div th:if="${enseignants==null or enseignants.empty}" class="text-center text-muted py-5">
+                    <i class="fas fa-chalkboard-teacher fa-4x mb-3 opacity-50"></i>
+                    <h5>Aucun enseignant enregistré</h5>
+                    <a th:href="@{/dirigeant/enseignants/nouveau}" class="btn btn-primary"><i class="fas fa-plus"></i> Ajouter</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal -->
+<div class="modal fade" id="modalSuppression" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title text-danger"><i class="fas fa-exclamation-triangle"></i> Suppression</h5></div>
+        <div class="modal-body"><p>Supprimer <strong id="nomEnsASupprimer"></strong> ?</p></div>
+        <div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+            <form id="formSuppression" method="post"><button type="submit" class="btn btn-danger"><i class="fas fa-trash"></i> Supprimer</button></form>
+        </div>
+    </div></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    function confirmerSuppression(id,nom){
+        document.getElementById('nomEnsASupprimer').textContent=nom;
+        document.getElementById('formSuppression').action='/dirigeant/enseignants/'+id+'/supprimer';
+    }
+</script>
+<style>
+    body{font-family:'Segoe UI',sans-serif;background-color:#f8f9fc;}
+    .sidebar{width:250px;min-height:100vh;background:linear-gradient(180deg,#6f42c1 0%,#4e2a9e 100%);color:#fff;position:fixed;top:0;left:0;overflow-y:auto;z-index:1000;}
+    .content-area{margin-left:250px;}
+    .sidebar .nav-link{color:#d1d3e2;padding:10px;border-radius:6px;margin:4px 0;transition:.3s;}
+    .sidebar .nav-link:hover,.sidebar .nav-link.active{background:rgba(255,255,255,0.2);color:#fff;}
+    .icon-circle{width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;}
+    .small-icon{width:35px;height:35px;font-size:16px;}
+    .card{border-radius:12px;}
+    .avatar{width:40px;height:40px;}
+    .emploi-du-temps-table th,.emploi-du-temps-table td{text-align:center;vertical-align:middle;font-size:.9rem;}
+    .emploi-du-temps-table .time-column{width:80px;background-color:#f1f3f9;}
+    .cours-cell{padding:5px;border-radius:6px;color:#fff;font-size:.75rem;margin:2px;box-shadow:0 2px 4px rgba(0,0,0,0.1);}
+    .cours-matiere{font-weight:600;}
+    .cours-mathematiques{background-color:#6f42c1;}
+    .cours-francais{background-color:#e83e8c;}
+    .cours-sciences{background-color:#20c997;}
+    .cours-histoire{background-color:#fd7e14;}
+    .cours-autres{background-color:#6c757d;}
+    .sample{width:20px;height:20px;}
+</style>
+</body>
+</html>

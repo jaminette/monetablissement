@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Connexion - SmartAcademy</title>
+
+    <link th:href="@{/css/style.css}" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary-color: #4361ee;
+            --secondary-color: #3498db;
+            --success-color: #2ecc71;
+            --danger-color: #e74c3c;
+            --warning-color: #f39c12;
+            --info-color: #17a2b8;
+            --white: #ffffff;
+            --gray-100: #f8f9fa;
+            --gray-200: #e9ecef;
+            --gray-300: #dee2e6;
+            --gray-600: #6c757d;
+            --radius: 10px;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .login-wrapper {
+            width: 100%;
+            max-width: 1000px;
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 2rem;
+            align-items: start;
+        }
+
+        .demo-accounts-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .demo-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 15px;
+            padding: 1.5rem;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .demo-card:hover {
+            transform: translateY(-5px);
+            background: rgba(255, 255, 255, 0.15);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+        }
+
+        .demo-card-icon {
+            width: 50px;
+            height: 50px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 1rem;
+            font-size: 1.5rem;
+        }
+
+        .demo-card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .demo-card-email {
+            font-size: 0.9rem;
+            opacity: 0.8;
+            margin-bottom: 0.5rem;
+        }
+
+        .demo-card-password {
+            font-size: 0.8rem;
+            opacity: 0.7;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 0.3rem 0.6rem;
+            border-radius: 15px;
+            display: inline-block;
+        }
+
+        .demo-section-title {
+            grid-column: 1 / -1;
+            text-align: center;
+            color: white;
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 15px;
+            padding: 1rem;
+        }
+
+        .login-container {
+            background: var(--white);
+            padding: 3rem;
+            border-radius: 20px;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.15);
+            text-align: center;
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .login-logo {
+            margin-bottom: 2rem;
+        }
+
+        .login-logo i {
+            font-size: 4rem;
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 1rem;
+            display: block;
+        }
+
+        .login-title {
+            font-size: 2.5rem;
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+            font-weight: 700;
+        }
+
+        .login-subtitle {
+            color: var(--gray-600);
+            margin-bottom: 2rem;
+            font-size: 1.1rem;
+        }
+
+        .form-group {
+            text-align: left;
+            position: relative;
+            margin-bottom: 1.5rem;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: var(--gray-600);
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 1rem 1rem 1rem 3rem;
+            height: auto;
+            border: 2px solid var(--gray-300);
+            border-radius: var(--radius);
+            transition: all 0.3s ease;
+            font-size: 1rem;
+            background: var(--white);
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 4px rgba(67, 97, 238, 0.1);
+        }
+
+        .form-icon {
+            position: absolute;
+            left: 1rem;
+            top: 3.2rem;
+            color: var(--gray-600);
+            font-size: 1.1rem;
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 1.2rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-top: 1.5rem;
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+            color: white;
+            border: none;
+            border-radius: var(--radius);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 8px 25px rgba(67, 97, 238, 0.3);
+        }
+
+        .login-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 35px rgba(67, 97, 238, 0.4);
+        }
+
+        .login-footer {
+            margin-top: 2rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--gray-200);
+            color: var(--gray-600);
+            font-size: 0.9rem;
+        }
+
+        .alert {
+            padding: 1rem 1.2rem;
+            margin-bottom: 1.5rem;
+            border-radius: var(--radius);
+            text-align: left;
+            border: none;
+            display: flex;
+            align-items: center;
+        }
+
+        .alert i {
+            margin-right: 0.75rem;
+            font-size: 1.1rem;
+        }
+
+        .alert-danger {
+            background: linear-gradient(135deg, #ffe6e6 0%, #ffebee 100%);
+            color: var(--danger-color);
+            border-left: 4px solid var(--danger-color);
+        }
+
+        .alert-success {
+            background: linear-gradient(135deg, #e8f5e8 0%, #f1f8e9 100%);
+            color: var(--success-color);
+            border-left: 4px solid var(--success-color);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .login-wrapper {
+                grid-template-columns: 1fr;
+                max-width: 400px;
+            }
+
+            .demo-accounts-section {
+                grid-template-columns: 1fr;
+                order: -1;
+            }
+
+            .demo-section-title {
+                font-size: 1.1rem;
+                padding: 0.8rem;
+            }
+
+            .demo-card {
+                padding: 1.2rem;
+            }
+
+            .demo-card-icon {
+                width: 40px;
+                height: 40px;
+                font-size: 1.2rem;
+            }
+
+            .login-container {
+                padding: 2rem;
+            }
+
+            .login-title {
+                font-size: 2rem;
+            }
+
+            .login-logo i {
+                font-size: 3rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 10px;
+            }
+
+            .login-container {
+                padding: 1.5rem;
+            }
+
+            .demo-card {
+                padding: 1rem;
+            }
+
+            .demo-card-title {
+                font-size: 1rem;
+            }
+
+            .demo-card-email {
+                font-size: 0.8rem;
+            }
+        }
+
+        /* Animation d'entrée */
+        .login-wrapper {
+            animation: fadeInUp 0.8s ease;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .demo-card {
+            animation: fadeInScale 0.6s ease forwards;
+            opacity: 0;
+        }
+
+        .demo-card:nth-child(2) { animation-delay: 0.1s; }
+        .demo-card:nth-child(3) { animation-delay: 0.2s; }
+        .demo-card:nth-child(4) { animation-delay: 0.3s; }
+        .demo-card:nth-child(5) { animation-delay: 0.4s; }
+
+        @keyframes fadeInScale {
+            from {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="login-wrapper">
+    <!-- Section des comptes de démonstration -->
+    <div class="demo-accounts-section">
+        <div class="demo-section-title">
+            <i class="fas fa-users"></i> Comptes de démonstration
+        </div>
+
+        <div class="demo-card" onclick="fillLogin('eleve@etab.ci', '123456')">
+            <div class="demo-card-icon">
+                <i class="fas fa-user-graduate"></i>
+            </div>
+            <div class="demo-card-title">Élève</div>
+            <div class="demo-card-email">eleve@etab.ci</div>
+            <div class="demo-card-password">123456</div>
+        </div>
+
+        <div class="demo-card" onclick="fillLogin('prof@etab.ci', '123456')">
+            <div class="demo-card-icon">
+                <i class="fas fa-chalkboard-teacher"></i>
+            </div>
+            <div class="demo-card-title">Enseignant</div>
+            <div class="demo-card-email">prof@etab.ci</div>
+            <div class="demo-card-password">123456</div>
+        </div>
+
+        <div class="demo-card" onclick="fillLogin('parent@etab.ci', '123456')">
+            <div class="demo-card-icon">
+                <i class="fas fa-users"></i>
+            </div>
+            <div class="demo-card-title">Parent</div>
+            <div class="demo-card-email">parent@etab.ci</div>
+            <div class="demo-card-password">123456</div>
+        </div>
+
+        <div class="demo-card" onclick="fillLogin('admin@gmail.com', '123456')">
+            <div class="demo-card-icon">
+                <i class="fas fa-user-tie"></i>
+            </div>
+            <div class="demo-card-title">Dirigeant</div>
+            <div class="demo-card-email">admin@gmail.com</div>
+            <div class="demo-card-password">123456</div>
+        </div>
+    </div>
+
+    <!-- Formulaire de connexion -->
+    <div class="login-container">
+        <div class="login-logo">
+            <i class="fas fa-graduation-cap"></i>
+            <h1 class="login-title">SmartAcademy</h1>
+            <p class="login-subtitle">Système de Gestion Scolaire</p>
+        </div>
+
+        <!-- Messages d'erreur ou de succès -->
+        <div th:if="${param.error}" class="alert alert-danger">
+            <i class="fas fa-exclamation-circle"></i>
+            Email ou mot de passe incorrect
+        </div>
+
+        <div th:if="${param.logout}" class="alert alert-success">
+            <i class="fas fa-check-circle"></i>
+            Vous avez été déconnecté avec succès
+        </div>
+
+        <form th:action="@{/login}" method="post">
+            <div class="form-group">
+                <label for="username" class="form-label">Adresse email</label>
+                <input type="email" id="username" name="username" class="form-control" required autocomplete="username">
+                <i class="fas fa-envelope form-icon"></i>
+            </div>
+
+            <div class="form-group">
+                <label for="password" class="form-label">Mot de passe</label>
+                <input type="password" id="password" name="password" class="form-control" required autocomplete="current-password">
+                <i class="fas fa-lock form-icon"></i>
+            </div>
+
+            <button type="submit" class="login-btn">
+                <i class="fas fa-sign-in-alt"></i> Se connecter
+            </button>
+        </form>
+
+        <div class="login-footer">
+            <p>&copy; 2024 SmartAcademy - Système de Gestion Scolaire</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    function fillLogin(email, password) {
+        document.getElementById('username').value = email;
+        document.getElementById('password').value = password;
+
+        // Animation de remplissage
+        const usernameField = document.getElementById('username');
+        const passwordField = document.getElementById('password');
+
+        usernameField.style.borderColor = 'var(--success-color)';
+        passwordField.style.borderColor = 'var(--success-color)';
+
+        setTimeout(() => {
+            usernameField.style.borderColor = 'var(--gray-300)';
+            passwordField.style.borderColor = 'var(--gray-300)';
+        }, 2000);
+    }
+
+    // Auto-focus sur le champ email
+    document.addEventListener('DOMContentLoaded', function() {
+        document.getElementById('username').focus();
+    });
+
+    // Animation au clic sur les cartes demo
+    document.querySelectorAll('.demo-card').forEach(card => {
+        card.addEventListener('click', function() {
+            this.style.transform = 'scale(0.95)';
+            setTimeout(() => {
+                this.style.transform = 'scale(1)';
+            }, 150);
+        });
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nouvel Élève - Dirigeant</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="theme-dirigeant">
+<div class="main-wrapper d-flex">
+    <!-- Sidebar -->
+    <div class="sidebar d-flex flex-column p-3">
+        <div class="sidebar-brand text-center mb-4">
+            <h2 class="fw-bold text-white"><i class="fas fa-graduation-cap"></i>Smart <br>Academy</h2>
+            <p class="text-light opacity-75 mb-0">Gestion Scolaire</p>
+        </div>
+
+        <!-- Info utilisateur -->
+        <div class="user-info d-flex align-items-center mb-4 px-2">
+            <div class="avatar bg-light text-dark rounded-circle d-flex align-items-center justify-content-center me-3">
+                <i class="fas fa-user-tie"></i>
+            </div>
+            <div>
+                <h6 class="mb-0 text-white" th:text="${dirigeant != null ? dirigeant.prenom + ' ' + dirigeant.nom : 'Dirigeant'}">M. Admin</h6>
+                <small class="text-light opacity-75">Dirigeant</small>
+            </div>
+        </div>
+
+        <!-- Menu Dirigeant -->
+        <ul class="nav flex-column sidebar-menu">
+            <li><a th:href="@{/dirigeant/dashboard}" class="nav-link"><i class="fas fa-tachometer-alt"></i> Tableau de bord</a></li>
+            <li><a th:href="@{/dirigeant/eleves}" class="nav-link active"><i class="fas fa-user-graduate"></i> Élèves</a></li>
+            <li><a th:href="@{/dirigeant/enseignants}" class="nav-link"><i class="fas fa-chalkboard-teacher"></i> Enseignants</a></li>
+            <li><a th:href="@{/dirigeant/parents}" class="nav-link"><i class="fas fa-users"></i> Parents</a></li>
+            <li><a th:href="@{/dirigeant/classes}" class="nav-link"><i class="fas fa-door-open"></i> Classes</a></li>
+            <li><a th:href="@{/dirigeant/matieres}" class="nav-link"><i class="fas fa-layer-group"></i> Matières</a></li>
+
+            <li><a th:href="@{/dirigeant/cours}" class="nav-link"><i class="fas fa-book"></i> Cours</a></li>
+            <li><a th:href="@{/dirigeant/statistiques}" class="nav-link"><i class="fas fa-chart-bar"></i> Statistiques</a></li>
+            <li><a th:href="@{/dirigeant/banque}" class="nav-link"><i class="fas fa-bank"></i> Comptes bancaires</a></li>
+
+        </ul>
+        <div class="mt-auto">
+            <form th:action="@{/logout}" method="post">
+                <button type="submit" class="btn btn-outline-light w-100"><i class="fas fa-sign-out-alt"></i> Déconnexion</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Contenu -->
+    <div class="content-area flex-grow-1 p-4">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-gradient-header d-flex justify-content-between">
+                <h4 class="mb-0 text-white"><i class="fas fa-user-plus"></i> Nouvel Élève</h4>
+                <a th:href="@{/dirigeant/eleves}" class="btn btn-light btn-sm"><i class="fas fa-arrow-left"></i> Retour</a>
+            </div>
+            <div class="card-body">
+                <form th:action="${eleve != null} ? @{/dirigeant/eleves/{id}/modifier(id=${eleve.id})} : @{/dirigeant/eleves/sauvegarder}" method="post" enctype="multipart/form-data">
+                    <div class="row g-4">
+                        <!-- Infos personnelles -->
+                        <div class="col-md-6">
+                            <div class="section-wrapper">
+                                <h6 class="section-title"><i class="fas fa-user text-primary"></i> Informations personnelles</h6>
+                                <input type="hidden" name="id" th:if="${eleve != null}" th:value="${eleve.id}">
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Prénom *</label>
+                                    <input type="text" class="form-control form-control-custom" name="prenom" placeholder="Prénom de l'élève" th:value="${eleve != null ? eleve.prenom : ''}" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Nom *</label>
+                                    <input type="text" class="form-control form-control-custom" name="nom" placeholder="Nom de l'élève" th:value="${eleve != null ? eleve.nom : ''}" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Email *</label>
+                                    <input type="email" class="form-control form-control-custom" name="email" placeholder="adresse@example.com" th:value="${eleve != null ? eleve.email : ''}" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Mot de passe *</label>
+                                    <input type="password" class="form-control form-control-custom" name="motDePasse" placeholder="Mot de passe sécurisé" th:attr="disabled=${eleve != null ? 'disabled' : null}" th:required="${eleve == null}">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Sexe</label>
+                                    <select class="form-control form-control-custom" name="sexe">
+                                        <option value="" th:selected="${eleve == null || eleve.sexe == null}">-- Sélectionner --</option>
+                                        <option value="HOMME" th:selected="${eleve != null && eleve.sexe == 'HOMME'}">Homme</option>
+                                        <option value="FEMME" th:selected="${eleve != null && eleve.sexe == 'FEMME'}">Femme</option>
+                                    </select>
+                                </div>
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold">Téléphone</label>
+                                        <input type="tel" class="form-control form-control-custom" name="telephone" placeholder="Ex: +225 07 00 00 00 00" th:value="${eleve != null ? eleve.telephone : ''}">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold">Date de naissance</label>
+                                        <input type="date" class="form-control form-control-custom" name="dateNaissance" th:value="${eleve != null && eleve.dateNaissance != null ? eleve.dateNaissance : ''}">
+                                    </div>
+                                </div>
+                                <div class="row g-3 mt-1">
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold">Lieu de naissance</label>
+                                        <input type="text" class="form-control form-control-custom" name="lieuNaissance" placeholder="Ville de naissance" th:value="${eleve != null ? eleve.lieuNaissance : ''}">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold">Profession</label>
+                                        <input type="text" class="form-control form-control-custom" name="profession" placeholder="Profession du responsable légal si différent" th:value="${eleve != null ? eleve.profession : ''}">
+                                    </div>
+                                </div>
+                                <div class="row g-3 mt-1">
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold">Adresse</label>
+                                        <input type="text" class="form-control form-control-custom" name="adresse" placeholder="Adresse complète" th:value="${eleve != null ? eleve.adresse : ''}">
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label fw-semibold">Ville</label>
+                                        <input type="text" class="form-control form-control-custom" name="ville" placeholder="Ville" th:value="${eleve != null ? eleve.ville : ''}">
+                                    </div>
+                                    <div class="col-md-3">
+                                        <label class="form-label fw-semibold">Pays</label>
+                                        <input type="text" class="form-control form-control-custom" name="pays" placeholder="Pays" th:value="${eleve != null ? eleve.pays : ''}">
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Photo <small class="text-muted">(optionnel)</small></label>
+                                    <input type="file" class="form-control form-control-custom" name="photo" accept="image/*">
+                                    <div class="form-text"><i class="fas fa-info-circle text-info"></i> Formats acceptés: JPG, PNG, GIF</div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Assignations -->
+                        <div class="col-md-6">
+                            <div class="section-wrapper">
+                                <h6 class="section-title"><i class="fas fa-link text-success"></i> Assignations</h6>
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Classe <small class="text-muted">(optionnel)</small></label>
+                                    <select class="form-control form-control-custom" name="classeId">
+                                        <option value="">-- Sélectionner une classe --</option>
+                                        <option th:each="classe : ${classes}" th:value="${classe.id}" th:text="${classe.nom}"
+                                                th:selected="${eleve != null && eleve.classe != null && eleve.classe.id == classe.id}"></option>
+                                    </select>
+                                    <div class="form-text"><i class="fas fa-info-circle text-info"></i> Vous pourrez modifier la classe plus tard</div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label fw-semibold">Matricule</label>
+                                    <input type="text" class="form-control form-control-custom" name="matricule" placeholder="Matricule de l'élève" th:value="${eleve != null ? eleve.matricule : ''}">
+                                </div>
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold">Nationalité</label>
+                                        <input type="text" class="form-control form-control-custom" name="nationalite" placeholder="Nationalité" th:value="${eleve != null ? eleve.nationalite : ''}">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold">Code élève</label>
+                                        <input type="text" class="form-control form-control-custom" name="eleveCode" placeholder="Ex: STU2024001" th:value="${eleve != null ? eleve.eleveCode : ''}">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <!-- Infos Parent -->
+                    <div class="section-wrapper">
+                        <h6 class="section-title"><i class="fas fa-users text-warning"></i> Informations du parent</h6>
+                        <div class="radio-group mb-3">
+                            <div class="form-check form-check-custom">
+                                <input class="form-check-input" type="radio" name="typeParent" id="nouveau" value="nouveau" checked>
+                                <label class="form-check-label" for="nouveau">
+                                    <i class="fas fa-user-plus text-primary"></i> Créer un nouveau parent
+                                </label>
+                            </div>
+                            <div class="form-check form-check-custom">
+                                <input class="form-check-input" type="radio" name="typeParent" id="existant" value="existant">
+                                <label class="form-check-label" for="existant">
+                                    <i class="fas fa-user-check text-success"></i> Assigner un parent existant
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Parent nouveau -->
+                        <div id="sectionNouveauParent" class="parent-section active">
+                            <div class="card mt-3">
+                                <div class="card-header bg-light">
+                                    <strong><i class="fas fa-user-shield"></i> Nouveau parent</strong>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row g-3">
+                                        <div class="col-md-6">
+                                            <label class="form-label fw-semibold">Prénom *</label>
+                                            <input type="text" class="form-control form-control-custom" name="parentPrenom" placeholder="Prénom du parent">
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label fw-semibold">Nom *</label>
+                                            <input type="text" class="form-control form-control-custom" name="parentNom" placeholder="Nom du parent">
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label fw-semibold">Email *</label>
+                                            <input type="email" class="form-control form-control-custom" name="parentEmail" placeholder="email@example.com">
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label fw-semibold">Mot de passe *</label>
+                                            <input type="password" class="form-control form-control-custom" name="parentMotDePasse" placeholder="Mot de passe">
+                                        </div>
+                                    </div>
+                                    <hr>
+                                    <div class="row g-3">
+                                        <div class="col-md-4">
+                                            <label class="form-label fw-semibold">Sexe</label>
+                                            <select class="form-control form-control-custom" name="parentSexe">
+                                                <option value="">-- Sélectionner --</option>
+                                                <option value="HOMME">Homme</option>
+                                                <option value="FEMME">Femme</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label class="form-label fw-semibold">Téléphone</label>
+                                            <input type="tel" class="form-control form-control-custom" name="parentTelephone" placeholder="Ex: +225 07 00 00 00 00">
+                                        </div>
+                                        <div class="col-md-4">
+                                            <label class="form-label fw-semibold">Date de naissance</label>
+                                            <input type="date" class="form-control form-control-custom" name="parentDateNaissance">
+                                        </div>
+                                    </div>
+                                    <div class="row g-3 mt-1">
+                                        <div class="col-md-6">
+                                            <label class="form-label fw-semibold">Lieu de naissance</label>
+                                            <input type="text" class="form-control form-control-custom" name="parentLieuNaissance" placeholder="Ville de naissance">
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label fw-semibold">Profession</label>
+                                            <input type="text" class="form-control form-control-custom" name="parentProfession" placeholder="Profession">
+                                        </div>
+                                    </div>
+                                    <div class="row g-3 mt-1">
+                                        <div class="col-md-6">
+                                            <label class="form-label fw-semibold">Adresse</label>
+                                            <input type="text" class="form-control form-control-custom" name="parentAdresse" placeholder="Adresse complète">
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="form-label fw-semibold">Ville</label>
+                                            <input type="text" class="form-control form-control-custom" name="parentVille" placeholder="Ville">
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="form-label fw-semibold">Pays</label>
+                                            <input type="text" class="form-control form-control-custom" name="parentPays" placeholder="Pays">
+                                        </div>
+                                    </div>
+                                    <div class="border rounded p-3 mt-3">
+                                        <h6 class="text-secondary"><i class="fas fa-id-card"></i> Identité et Banque</h6>
+                                        <div class="row g-2">
+                                            <div class="col-md-6">
+                                                <label class="form-label">Type de pièce</label>
+                                                <input type="text" class="form-control" name="parentTypeDocumentIdentite" placeholder="CNI, Passeport...">
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label">Numéro de pièce</label>
+                                                <input type="text" class="form-control" name="parentNumeroDocumentIdentite">
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label">ID Compte bancaire</label>
+                                                <input type="text" class="form-control" name="parentCompteBancaireId">
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label class="form-label">Compte actif</label>
+                                                <select class="form-control" name="parentCompteBancaireActif">
+                                                    <option value="">-- Indiquer --</option>
+                                                    <option value="true">Oui</option>
+                                                    <option value="false">Non</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-3">
+                                                <label class="form-label">Date création compte</label>
+                                                <input type="date" class="form-control" name="parentDateCreationCompteBancaire">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Parent existant -->
+                        <div id="sectionParentExistant" class="parent-section">
+                            <div class="parent-card">
+                                <h6 class="mb-3"><i class="fas fa-user-check text-success"></i> Parent existant</h6>
+                                <select class="form-control form-control-custom" name="parentId">
+                                    <option value="">-- Sélectionner un parent --</option>
+                                    <option th:each="parent : ${parents}" th:value="${parent.id}" th:text="${parent.prenom + ' ' + parent.nom}"></option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <div class="d-flex justify-content-between">
+                        <a th:href="@{/dirigeant/eleves}" class="btn btn-outline-secondary"><i class="fas fa-times"></i> Annuler</a>
+                        <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Créer l'élève</button>
+                        <button th:if="${eleve != null}" type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Mettre à jour</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    document.querySelectorAll("input[name='typeParent']").forEach(r => {
+        r.addEventListener("change", e => {
+            document.querySelectorAll(".parent-section").forEach(section => {
+                section.classList.remove("active");
+            });
+
+            if (e.target.value === "nouveau") {
+                document.getElementById("sectionNouveauParent").classList.add("active");
+            } else {
+                document.getElementById("sectionParentExistant").classList.add("active");
+            }
+        });
+    });
+</script>
+
+<style>
+    .theme-dirigeant {
+        /* Variables de couleurs */
+        --primary-50: #faf5ff;
+        --primary-100: #f3e8ff;
+        --primary-200: #e9d5ff;
+        --primary-300: #d8b4fe;
+        --primary-400: #c084fc;
+        --primary-500: #a855f7;
+        --primary-600: #9333ea;
+        --primary-700: #7c3aed;
+        --primary-800: #6b21a8;
+        --primary-900: #581c87;
+        --secondary-50: #eef2ff;
+        --secondary-100: #e0e7ff;
+        --secondary-200: #c7d2fe;
+        --secondary-300: #a5b4fc;
+        --secondary-400: #818cf8;
+        --secondary-500: #6366f1;
+        --secondary-600: #4f46e5;
+        --secondary-700: #4338ca;
+        --secondary-800: #3730a3;
+        --secondary-900: #312e81;
+        --accent-50: #f8faff;
+        --accent-100: #f1f5ff;
+        --accent-200: #e2e8ff;
+        --accent-300: #c7d2fe;
+        --accent-400: #a5b4fc;
+        --accent-500: #8b5cf6;
+        --accent-600: #7c3aed;
+        --accent-700: #6d28d9;
+        --accent-800: #5b21b6;
+        --accent-900: #4c1d95;
+        --white: #ffffff;
+
+        /* Gradients spécifiques dirigeant */
+        --gradient-primary: linear-gradient(135deg, var(--primary-500) 0%, var(--secondary-500) 100%);
+        --gradient-secondary: linear-gradient(135deg, var(--accent-400) 0%, var(--primary-600) 100%);
+        --gradient-background: linear-gradient(135deg, var(--primary-50) 0%, var(--secondary-50) 50%, var(--accent-50) 100%);
+        --gradient-sidebar: linear-gradient(180deg, var(--primary-800) 0%, var(--primary-900) 100%);
+        --gradient-card: linear-gradient(135deg, var(--white) 0%, var(--primary-50) 100%);
+    }
+
+    body.theme-dirigeant {
+        font-family: 'Segoe UI', sans-serif;
+        background: var(--gradient-background);
+        min-height: 100vh;
+    }
+
+    .theme-dirigeant .sidebar {
+        width: 250px;
+        height: 100vh;
+        background: var(--gradient-sidebar);
+        color: #fff;
+        box-shadow: 0 10px 30px rgba(107, 33, 168, 0.2);
+        position: fixed;
+        top: 0;
+        left: 0;
+        z-index: 1000;
+        overflow-y: auto;
+    }
+
+    /* Scrollbar personnalisée pour la sidebar */
+    .theme-dirigeant .sidebar::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    .theme-dirigeant .sidebar::-webkit-scrollbar-track {
+        background: rgba(255, 255, 255, 0.1);
+    }
+
+    .theme-dirigeant .sidebar::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.3);
+        border-radius: 3px;
+    }
+
+    .theme-dirigeant .sidebar::-webkit-scrollbar-thumb:hover {
+        background: rgba(255, 255, 255, 0.5);
+    }
+
+    .theme-dirigeant .sidebar .nav-link {
+        color: rgba(255, 255, 255, 0.8);
+        padding: 12px 16px;
+        border-radius: 10px;
+        margin: 4px 0;
+        transition: all 0.3s ease;
+        border: 1px solid transparent;
+    }
+
+    .theme-dirigeant .sidebar .nav-link:hover {
+        background: rgba(255, 255, 255, 0.1);
+        color: #fff;
+        transform: translateX(5px);
+        border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .theme-dirigeant .sidebar .nav-link.active {
+        background: var(--gradient-secondary);
+        color: #fff;
+        box-shadow: 0 4px 15px rgba(124, 58, 237, 0.3);
+        border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    .theme-dirigeant .content-area {
+        background: transparent;
+        margin-left: 250px;
+    }
+
+    .theme-dirigeant .card {
+        border-radius: 16px;
+        border: none;
+        background: var(--gradient-card);
+        backdrop-filter: blur(10px);
+        box-shadow: 0 8px 32px rgba(107, 33, 168, 0.1);
+        transition: all 0.3s ease;
+    }
+
+    .theme-dirigeant .card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 12px 40px rgba(107, 33, 168, 0.15);
+    }
+
+    .theme-dirigeant .card-header.bg-gradient-header {
+        background: var(--gradient-primary) !important;
+        color: white;
+        border-radius: 16px 16px 0 0 !important;
+        border: none;
+    }
+
+    .theme-dirigeant .card-header.bg-gradient-header h4 {
+        color: white;
+    }
+
+    .theme-dirigeant .sidebar-brand h2 {
+        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    }
+
+    .theme-dirigeant .section-wrapper {
+        margin-bottom: 1.5rem;
+    }
+
+    .theme-dirigeant .section-title {
+        color: var(--primary-700);
+        font-weight: 600;
+        border-bottom: 2px solid var(--primary-500);
+        padding-bottom: 8px;
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .theme-dirigeant .form-control-custom {
+        border: 2px solid #e5e7eb;
+        border-radius: 10px;
+        padding: 12px 16px;
+        transition: all 0.3s ease;
+        background: rgba(255, 255, 255, 0.8);
+    }
+
+    .theme-dirigeant .form-control-custom:focus {
+        border-color: var(--primary-500);
+        box-shadow: 0 0 0 0.2rem rgba(168, 85, 247, 0.15);
+        background: white;
+    }
+
+    .theme-dirigeant .form-label.fw-semibold {
+        color: var(--primary-800);
+        margin-bottom: 8px;
+    }
+
+    .theme-dirigeant .radio-group {
+        background: linear-gradient(135deg, var(--primary-50) 0%, var(--accent-50) 100%);
+        border-radius: 12px;
+        padding: 16px;
+        border: 1px solid var(--primary-200);
+    }
+
+    .theme-dirigeant .form-check-custom {
+        margin-bottom: 12px;
+        padding: 12px 16px;
+        border-radius: 8px;
+        transition: all 0.3s ease;
+    }
+
+    .theme-dirigeant .form-check-custom:hover {
+        background: rgba(255, 255, 255, 0.5);
+    }
+
+    .theme-dirigeant .form-check-custom .form-check-input:checked {
+        background-color: var(--primary-500);
+        border-color: var(--primary-500);
+    }
+
+    .theme-dirigeant .form-check-label {
+        color: var(--primary-800);
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+    }
+
+    .theme-dirigeant .parent-section {
+        display: none;
+        animation: fadeIn 0.3s ease;
+    }
+
+    .theme-dirigeant .parent-section.active {
+        display: block;
+    }
+
+    @keyframes fadeIn {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .theme-dirigeant .parent-card {
+        background: linear-gradient(135deg, var(--accent-50) 0%, var(--primary-50) 100%);
+        border: 2px solid var(--primary-200);
+        border-radius: 12px;
+        padding: 20px;
+        box-shadow: 0 4px 15px rgba(107, 33, 168, 0.05);
+    }
+
+    .theme-dirigeant .parent-card h6 {
+        color: var(--primary-700);
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .theme-dirigeant .btn-primary {
+        background: var(--gradient-primary);
+        border: none;
+        transition: all 0.3s ease;
+    }
+
+    .theme-dirigeant .btn-primary:hover {
+        background: var(--gradient-secondary);
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(124, 58, 237, 0.4);
+    }
+
+    .theme-dirigeant .btn-light {
+        background: rgba(255, 255, 255, 0.9);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        color: var(--primary-700);
+        transition: all 0.3s ease;
+    }
+
+    .theme-dirigeant .btn-light:hover {
+        background: white;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    }
+
+    .theme-dirigeant .btn-outline-secondary {
+        border-color: #6b7280;
+        color: #6b7280;
+        transition: all 0.3s ease;
+    }
+
+    .theme-dirigeant .btn-outline-secondary:hover {
+        background-color: #6b7280;
+        border-color: #6b7280;
+        color: white;
+        transform: translateY(-1px);
+    }
+
+    .theme-dirigeant .text-primary {
+        color: var(--primary-600) !important;
+    }
+
+    .theme-dirigeant .text-success {
+        color: #059669 !important;
+    }
+
+    .theme-dirigeant .text-warning {
+        color: #d97706 !important;
+    }
+
+    .theme-dirigeant .text-info {
+        color: var(--accent-600) !important;
+    }
+
+    .theme-dirigeant .form-text {
+        font-size: 0.875rem;
+        margin-top: 4px;
+    }
+
+    .theme-dirigeant hr {
+        border-color: var(--primary-200);
+        opacity: 0.5;
+    }
+</style>
+</body>
+</html>
