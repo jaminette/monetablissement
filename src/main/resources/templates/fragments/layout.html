@@ -35,59 +35,39 @@
 <!-- ── Barre d'application : marque, menu du module, utilisateur ─────────────────────── -->
 <header th:fragment="appbar(espace, actif)" class="mt-appbar" th:classappend="${actif == 'accueil'} ? 'sombre'">
     <div class="in">
-        <a th:href="@{/}" class="mt-launcher" title="Accueil" aria-label="Accueil"><i class="fas fa-grip"></i></a>
-        <a th:href="@{/}" class="mt-brand">
+        <!-- Modèle Softwind : à l'accueil, la marque de l'établissement ; dans une application, le bouton
+             « Applications » (retour à la grille) puis le seul nom de l'application ouverte, sans tous les onglets. -->
+        <a th:if="${actif == 'accueil'}" th:href="@{/}" class="mt-brand">
             <span class="ic"><i class="fas fa-graduation-cap"></i></span>
             <span><th:block th:text="${nomEtablissement != null} ? ${nomEtablissement} : 'Smart Academy'">Smart Academy</th:block><small th:text="${espace == 'dirigeant'} ? 'Direction' : (${espace == 'enseignant'} ? 'Espace enseignant' : (${espace == 'parent'} ? 'Espace parent' : 'Espace élève'))">Direction</small></span>
         </a>
-
-        <nav class="mt-menu" aria-label="Menu principal" th:switch="${espace}" th:unless="${actif == 'accueil'}">
-            <th:block th:case="'dirigeant'">
-                <a th:href="@{/dirigeant/dashboard}" th:classappend="${actif == 'dashboard'} ? 'on'"><i class="fas fa-chart-pie"></i>Tableau de bord</a>
-                <a th:href="@{/dirigeant/eleves}" th:classappend="${actif == 'eleves'} ? 'on'"><i class="fas fa-user-graduate"></i><th:block th:text="${libEleves != null} ? ${libEleves} : 'Élèves'">Élèves</th:block></a>
-                <a th:href="@{/dirigeant/enseignants}" th:classappend="${actif == 'enseignants'} ? 'on'"><i class="fas fa-chalkboard-user"></i>Enseignants</a>
-                <a th:href="@{/dirigeant/parents}" th:classappend="${actif == 'parents'} ? 'on'"><i class="fas fa-people-roof"></i>Parents</a>
-                <div class="dropdown mt-menu-dd" th:classappend="${actif == 'classes' or actif == 'filieres' or actif == 'matieres' or actif == 'cours' or actif == 'inscriptions'} ? 'on'">
-                    <a href="#" data-bs-toggle="dropdown" aria-expanded="false" role="button"
-                       th:classappend="${actif == 'classes' or actif == 'filieres' or actif == 'matieres' or actif == 'cours' or actif == 'inscriptions'} ? 'on'"><i class="fas fa-school"></i>Scolarité<i class="fas fa-chevron-down dd"></i></a>
-                    <ul class="dropdown-menu">
-                        <li><a class="dropdown-item" th:href="@{/dirigeant/filieres}"><i class="fas fa-sitemap"></i>Filières</a></li>
-                        <li><a class="dropdown-item" th:href="@{/dirigeant/classes}"><i class="fas fa-door-open"></i>Classes</a></li>
-                        <li><a class="dropdown-item" th:href="@{/dirigeant/matieres}"><i class="fas fa-layer-group"></i>Matières et coefficients</a></li>
-                        <li><a class="dropdown-item" th:href="@{/dirigeant/cours}"><i class="fas fa-book-open"></i>Cours</a></li>
-                        <li><a class="dropdown-item" th:href="@{/dirigeant/cours/emploi-du-temps}"><i class="fas fa-calendar-week"></i>Emplois du temps</a></li>
-                        <li><hr class="dropdown-divider"></li>
-                        <li><a class="dropdown-item" th:href="@{/dirigeant/inscriptions}"><i class="fas fa-file-signature"></i>Inscriptions à valider</a></li>
-                    </ul>
-                </div>
-                <a th:href="@{/dirigeant/statistiques}" th:classappend="${actif == 'statistiques'} ? 'on'"><i class="fas fa-chart-column"></i>Statistiques</a>
-                <a th:href="@{/dirigeant/banque}" th:classappend="${actif == 'banque'} ? 'on'"><i class="fas fa-building-columns"></i>Banque</a>
+        <th:block th:unless="${actif == 'accueil'}">
+            <a th:href="@{/}" class="mt-apps" title="Toutes les applications"><i class="fas fa-grip"></i><span>Applications</span></a>
+            <th:block th:switch="${actif}">
+                <th:block th:case="'dashboard'"><div th:replace="~{fragments/layout :: module('Tableau de bord', 'fa-chart-pie', '#0B1F5C')}"></div></th:block>
+                <th:block th:case="'statistiques'"><div th:replace="~{fragments/layout :: module('Statistiques', 'fa-chart-column', '#0E7490')}"></div></th:block>
+                <th:block th:case="'eleves'"><div th:replace="~{fragments/layout :: module(${libEleves != null} ? ${libEleves} : 'Élèves', 'fa-user-graduate', '#0A6FC2')}"></div></th:block>
+                <th:block th:case="'filieres'"><div th:replace="~{fragments/layout :: module('Filières', 'fa-sitemap', '#7C5CD6')}"></div></th:block>
+                <th:block th:case="'classes'"><div th:replace="~{fragments/layout :: module(${espace == 'enseignant'} ? 'Mes classes' : 'Classes', 'fa-door-open', '#D9822B')}"></div></th:block>
+                <th:block th:case="'matieres'"><div th:replace="~{fragments/layout :: module('Matières et coefficients', 'fa-layer-group', '#9333EA')}"></div></th:block>
+                <th:block th:case="'cours'"><div th:replace="~{fragments/layout :: module('Cours et emplois du temps', 'fa-book-open', '#1F8F5A')}"></div></th:block>
+                <th:block th:case="'enseignants'"><div th:replace="~{fragments/layout :: module('Enseignants', 'fa-chalkboard-user', '#1F8F5A')}"></div></th:block>
+                <th:block th:case="'parents'"><div th:replace="~{fragments/layout :: module('Parents', 'fa-people-roof', '#7C5CD6')}"></div></th:block>
+                <th:block th:case="'inscriptions'"><div th:replace="~{fragments/layout :: module('Inscriptions', 'fa-file-signature', '#B42318')}"></div></th:block>
+                <th:block th:case="'banque'"><div th:replace="~{fragments/layout :: module('Banque', 'fa-building-columns', '#0B1F5C')}"></div></th:block>
+                <th:block th:case="'parametres'"><div th:replace="~{fragments/layout :: module('Paramètres', 'fa-gear', '#5B6478')}"></div></th:block>
+                <th:block th:case="'profil'"><div th:replace="~{fragments/layout :: module('Mon profil', 'fa-id-badge', '#5B6478')}"></div></th:block>
+                <th:block th:case="'appel'"><div th:replace="~{fragments/layout :: module('Appel', 'fa-clipboard-check', '#0A6FC2')}"></div></th:block>
+                <th:block th:case="'notes'"><div th:replace="~{fragments/layout :: module('Notes', ${espace == 'eleve'} ? 'fa-star-half-stroke' : 'fa-pen-to-square', '#9333EA')}"></div></th:block>
+                <th:block th:case="'absences'"><div th:replace="~{fragments/layout :: module('Absences', 'fa-user-clock', '#B42318')}"></div></th:block>
+                <th:block th:case="'edt'"><div th:replace="~{fragments/layout :: module('Emploi du temps', 'fa-calendar-week', '#0E7490')}"></div></th:block>
+                <th:block th:case="'enfants'"><div th:replace="~{fragments/layout :: module('Mes enfants', 'fa-children', '#0A6FC2')}"></div></th:block>
+                <th:block th:case="'messages'"><div th:replace="~{fragments/layout :: module('Contacter', 'fa-envelope', '#7C5CD6')}"></div></th:block>
+                <th:block th:case="'rendez-vous'"><div th:replace="~{fragments/layout :: module('Rendez-vous', 'fa-calendar-check', '#1F8F5A')}"></div></th:block>
+                <th:block th:case="'carte'"><div th:replace="~{fragments/layout :: module('Ma carte', 'fa-id-card', '#C2410C')}"></div></th:block>
+                <th:block th:case="*"><div th:replace="~{fragments/layout :: module('Smart Academy', 'fa-graduation-cap', '#0B1F5C')}"></div></th:block>
             </th:block>
-            <th:block th:case="'enseignant'">
-                <a th:href="@{/enseignant/dashboard}" th:classappend="${actif == 'dashboard'} ? 'on'"><i class="fas fa-chart-pie"></i>Tableau de bord</a>
-                <a th:href="@{/enseignant/classes}" th:classappend="${actif == 'classes'} ? 'on'"><i class="fas fa-door-open"></i>Mes classes</a>
-                <a th:href="@{/enseignant/appel}" th:classappend="${actif == 'appel'} ? 'on'"><i class="fas fa-clipboard-check"></i>Appel</a>
-                <a th:href="@{/enseignant/notes}" th:classappend="${actif == 'notes'} ? 'on'"><i class="fas fa-pen-to-square"></i>Notes</a>
-                <a th:href="@{/enseignant/absences}" th:classappend="${actif == 'absences'} ? 'on'"><i class="fas fa-user-clock"></i>Absences</a>
-                <a th:href="@{/enseignant/emploi-du-temps}" th:classappend="${actif == 'edt'} ? 'on'"><i class="fas fa-calendar-week"></i>Emploi du temps</a>
-                <a th:href="@{/enseignant/banque}" th:classappend="${actif == 'banque'} ? 'on'"><i class="fas fa-building-columns"></i>Banque</a>
-            </th:block>
-            <th:block th:case="'parent'">
-                <a th:href="@{/parent/dashboard}" th:classappend="${actif == 'dashboard'} ? 'on'"><i class="fas fa-chart-pie"></i>Tableau de bord</a>
-                <a th:href="@{/parent/enfants}" th:classappend="${actif == 'enfants'} ? 'on'"><i class="fas fa-children"></i>Mes enfants</a>
-                <a th:href="@{/parent/messages}" th:classappend="${actif == 'messages'} ? 'on'"><i class="fas fa-envelope"></i>Contacter</a>
-                <a th:href="@{/parent/rendez-vous}" th:classappend="${actif == 'rendez-vous'} ? 'on'"><i class="fas fa-calendar-check"></i>Rendez-vous</a>
-                <a th:href="@{/parent/banque}" th:classappend="${actif == 'banque'} ? 'on'"><i class="fas fa-building-columns"></i>Banque</a>
-            </th:block>
-            <th:block th:case="*">
-                <a th:href="@{/eleve/dashboard}" th:classappend="${actif == 'dashboard'} ? 'on'"><i class="fas fa-chart-pie"></i>Tableau de bord</a>
-                <a th:href="@{/eleve/notes}" th:classappend="${actif == 'notes'} ? 'on'"><i class="fas fa-star-half-stroke"></i>Notes</a>
-                <a th:href="@{/eleve/absences}" th:classappend="${actif == 'absences'} ? 'on'"><i class="fas fa-user-clock"></i>Absences</a>
-                <a th:href="@{/eleve/emploi-du-temps}" th:classappend="${actif == 'edt'} ? 'on'"><i class="fas fa-calendar-week"></i>Emploi du temps</a>
-                <a th:href="@{/eleve/carte}" th:classappend="${actif == 'carte'} ? 'on'"><i class="fas fa-id-card"></i>Ma carte</a>
-                <a th:href="@{/eleve/banque}" th:classappend="${actif == 'banque'} ? 'on'"><i class="fas fa-building-columns"></i>Banque</a>
-            </th:block>
-        </nav>
+        </th:block>
 
         <span class="mt-sp"></span>
         <a th:if="${espace == 'dirigeant'}" th:href="@{/dirigeant/parametres}" class="mt-launcher" title="Paramètres" aria-label="Paramètres"
@@ -116,6 +96,12 @@
         </div>
     </div>
 </header>
+
+<!-- Nom de l'application ouverte (barre du haut, modèle Softwind) -->
+<span th:fragment="module(titre, icone, couleur)" class="mt-module">
+    <span class="ic" th:style="'background:' + ${couleur}"><i class="fas" th:classappend="${icone}"></i></span>
+    <span class="t" th:text="${titre}">Application</span>
+</span>
 
 <!-- ── Messages flash (succès / erreur) ─────────────────────────────────────────── -->
 <th:block th:fragment="flash">

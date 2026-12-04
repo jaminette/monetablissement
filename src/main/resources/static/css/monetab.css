@@ -65,6 +65,15 @@ body.mt { margin: 0; min-height: 100vh; background: var(--mt-page); color: var(-
 @media (min-width: 761px) { .mt-menu { overflow: visible; } }
 @media (max-width: 1400px) { .mt-user .n { display: none; } .mt-menu a { padding: 0 10px; } }
 .mt-sp { flex: 1; }
+/* Modèle Softwind : bouton « Applications » + nom de l'application ouverte */
+.mt-apps { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border: 1px solid var(--mt-line); border-radius: 10px;
+  background: var(--mt-card); color: var(--mt-ink) !important; font-weight: 700; font-size: 13.5px; white-space: nowrap; text-decoration: none; }
+.mt-apps i { color: var(--mt-pri); }
+.mt-apps:hover { background: var(--mt-hover); }
+.mt-module { display: inline-flex; align-items: center; gap: 10px; margin-left: 10px; min-width: 0; }
+.mt-module .ic { width: 32px; height: 32px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 14px; flex: none; }
+.mt-module .t { font-family: 'Montserrat', var(--mt-font); font-weight: 800; font-size: 16px; color: #0B1F5C; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 760px) { .mt-apps span { display: none; } .mt-apps { padding: 0 11px; } .mt-module .t { font-size: 14.5px; } }
 .mt-role { padding: 3px 10px; border-radius: 10px; background: var(--mt-chip); color: var(--mt-text2); font-size: 12px; font-weight: 700; white-space: nowrap; }
 .mt-user { display: flex; align-items: center; gap: 10px; padding: 4px 6px 4px 4px; border: 0; border-radius: 22px; background: transparent; color: var(--mt-ink); }
 .mt-user:hover { background: var(--mt-hover); }
