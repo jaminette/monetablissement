@@ -1,0 +1,42 @@
+package mon_etab.ci.projet_mon_etab_v11.config;
+
+import lombok.RequiredArgsConstructor;
+import mon_etab.ci.projet_mon_etab_v11.repository.UtilisateurRepository;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.ControllerAdvice;
+import org.springframework.web.bind.annotation.ModelAttribute;
+
+/**
+ * Met l'utilisateur connecté à disposition de toutes les pages ({@code ${moi}}),
+ * pour la barre d'application commune (nom, initiales, rôle).
+ */
+@ControllerAdvice(annotations = Controller.class)
+@RequiredArgsConstructor
+public class CurrentUserAdvice {
+
+    private final UtilisateurRepository utilisateurRepository;
+
+    public record UtilisateurConnecte(String nomComplet, String prenom, String email, String initiales, String role) {}
+
+    @ModelAttribute("moi")
+    public UtilisateurConnecte moi() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || auth instanceof AnonymousAuthenticationToken) {
+            return null;
+        }
+        return utilisateurRepository.findByEmail(auth.getName())
+                .map(u -> {
+                    String prenom = u.getPrenom() == null ? "" : u.getPrenom().trim();
+                    String nom = u.getNom() == null ? "" : u.getNom().trim();
+                    String initiales = (prenom.isEmpty() ? "" : prenom.substring(0, 1))
+                            + (nom.isEmpty() ? "" : nom.substring(0, 1));
+                    String role = u.getRole() == null ? "" : u.getRole().getDisplayName();
+                    return new UtilisateurConnecte((prenom + " " + nom).trim(), prenom, u.getEmail(),
+                            initiales.isEmpty() ? "?" : initiales.toUpperCase(), role);
+                })
+                .orElse(new UtilisateurConnecte(auth.getName(), auth.getName(), auth.getName(), "?", ""));
+    }
+}

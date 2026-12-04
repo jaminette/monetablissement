@@ -1,15 +1,22 @@
 package mon_etab.ci.projet_mon_etab_v11.controller;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
 @Controller
 public class AuthMvcController {
 
+    /** Affiche les comptes de démonstration sur la page de connexion (jamais en production). */
+    @Value("${app.demo-data.enabled:false}")
+    private boolean demoActif;
+
     @GetMapping("/login")
-    public String login() {
+    public String login(Model model) {
+        model.addAttribute("demoActif", demoActif);
         return "auth/login";
     }
 

@@ -1,395 +1,147 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard - Dirigeant</title>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
-<body class="theme-dirigeant">
-<div class="main-wrapper d-flex">
-    <!-- Sidebar -->
-    <div class="sidebar d-flex flex-column p-3">
-        <div class="sidebar-brand text-center mb-4">
-            <h2 class="fw-bold text-white"><i class="fas fa-graduation-cap"></i>Smart <br>Academy</h2>
-            <p class="text-light opacity-75 mb-0">Gestion Scolaire</p>
-        </div>
+<head th:replace="~{fragments/layout :: head('Tableau de bord')}"></head>
+<body class="mt">
+<header th:replace="~{fragments/layout :: appbar('dirigeant', 'dashboard')}"></header>
 
-        <!-- Info utilisateur -->
-        <div class="user-info d-flex align-items-center mb-4 px-2">
-            <div class="avatar bg-light text-dark rounded-circle d-flex align-items-center justify-content-center me-3">
-                <i class="fas fa-user-tie"></i>
-            </div>
-            <div>
-                <h6 class="mb-0 text-white" th:text="${dirigeant != null ? dirigeant.prenom + ' ' + dirigeant.nom : 'Dirigeant'}">M. Admin</h6>
-                <small class="text-light opacity-75">Dirigeant</small>
-            </div>
-        </div>
-
-        <!-- Menu Dirigeant -->
-        <ul class="nav flex-column sidebar-menu">
-            <li><a th:href="@{/dirigeant/dashboard}" class="nav-link active"><i class="fas fa-tachometer-alt"></i> Tableau de bord</a></li>
-            <li><a th:href="@{/dirigeant/eleves}" class="nav-link"><i class="fas fa-user-graduate"></i> Élèves</a></li>
-            <li><a th:href="@{/dirigeant/enseignants}" class="nav-link"><i class="fas fa-chalkboard-teacher"></i> Enseignants</a></li>
-            <li><a th:href="@{/dirigeant/parents}" class="nav-link"><i class="fas fa-users"></i> Parents</a></li>
-            <li><a th:href="@{/dirigeant/classes}" class="nav-link"><i class="fas fa-door-open"></i> Classes</a></li>
-            <li><a th:href="@{/dirigeant/matieres}" class="nav-link"><i class="fas fa-layer-group"></i> Matières</a></li>
-
-            <li><a th:href="@{/dirigeant/cours}" class="nav-link"><i class="fas fa-book"></i> Cours</a></li>
-            <li><a th:href="@{/dirigeant/statistiques}" class="nav-link"><i class="fas fa-chart-bar"></i> Statistiques</a></li>
-            <li><a th:href="@{/dirigeant/banque}" class="nav-link"><i class="fas fa-bank"></i> Comptes bancaires</a></li>
-            <li><a th:href="@{/dirigeant/inscriptions}" class="nav-link"><i class="fas fa-receipt"></i> Inscriptions (Banque)</a></li>
-        </ul>
-
-        <!-- Déconnexion -->
-        <div class="mt-auto">
-            <form th:action="@{/logout}" method="post">
-                <button type="submit" class="btn btn-outline-light w-100">
-                    <i class="fas fa-sign-out-alt"></i> Déconnexion
-                </button>
-            </form>
-        </div>
-    </div>
-
-    <!-- Contenu principal -->
-    <div class="content-area flex-grow-1 p-4">
-        <!-- Header -->
-        <div class="content-header d-flex justify-content-between align-items-center mb-4">
-            <div>
-                <h1 class="h3 fw-bold">Dashboard Administration</h1>
-                <p class="text-muted mb-0">Vue d'ensemble de l'établissement scolaire</p>
-            </div>
-            <div class="text-muted" th:text="${#temporals.format(#temporals.createNow(), 'dd MMMM yyyy')}">Date du jour</div>
-        </div>
-
-        <!-- Alertes -->
-        <div th:if="${error}" class="alert alert-danger"><i class="fas fa-exclamation-circle"></i> <span th:text="${error}"></span></div>
-        <div th:if="${success}" class="alert alert-success"><i class="fas fa-check-circle"></i> <span th:text="${success}"></span></div>
-
-        <!-- Cartes de résumé -->
-        <div class="row g-3 mb-4">
-            <div class="col-md-3" th:each="card : ${ { 'Élèves': totalEleves, 'Enseignants': totalEnseignants, 'Parents': totalParents, 'Classes': totalClasses } }">
-                <div class="card shadow-sm border-0 stats-card">
-                    <div class="card-body d-flex align-items-center">
-                        <div class="icon-circle bg-primary text-white me-3"><i class="fas fa-user-graduate"></i></div>
-                        <div>
-                            <h6 class="text-muted mb-1" th:text="${card.key}">Élèves</h6>
-                            <h3 class="mb-0 fw-bold text-primary" th:text="${card.value}">0</h3>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Élèves récents + Classes -->
-        <div class="row g-3">
-            <div class="col-md-6">
-                <div class="card shadow-sm border-0">
-                    <div class="card-header bg-gradient-header d-flex justify-content-between">
-                        <h5 class="mb-0"><i class="fas fa-user-graduate text-primary"></i> Élèves récents</h5>
-                        <a th:href="@{/dirigeant/eleves}" class="btn btn-sm btn-outline-primary">Voir tout</a>
-                    </div>
-                    <div class="card-body">
-                        <div th:if="${elevesRecents != null and !elevesRecents.empty}">
-                            <ul class="list-group list-group-flush">
-                                <li class="list-group-item d-flex justify-content-between align-items-center border-0 px-0"
-                                    th:each="eleve, iterStat : ${elevesRecents}" th:if="${iterStat.index < 5}">
-                                    <span>
-                                        <strong th:text="${eleve.prenom + ' ' + eleve.nom}">Prénom Nom</strong><br>
-                                        <small class="text-muted" th:text="${eleve.classe != null ? eleve.classe.nom : 'Aucune classe'}">Classe</small>
-                                    </span>
-                                    <span class="badge bg-success rounded-pill">Actif</span>
-                                </li>
-                            </ul>
-                        </div>
-                        <div th:if="${elevesRecents == null or elevesRecents.empty}" class="text-center text-muted py-4">
-                            <i class="fas fa-user-graduate fa-3x mb-2 opacity-50"></i>
-                            <p>Aucun élève enregistré</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Classes -->
-            <div class="col-md-6">
-                <div class="card shadow-sm border-0">
-                    <div class="card-header bg-gradient-header d-flex justify-content-between">
-                        <h5 class="mb-0"><i class="fas fa-door-open text-success"></i> Classes</h5>
-                        <a th:href="@{/dirigeant/classes}" class="btn btn-sm btn-outline-success">Gérer</a>
-                    </div>
-                    <div class="card-body">
-                        <div th:if="${classes != null and !classes.empty}">
-                            <ul class="list-group list-group-flush">
-                                <li class="list-group-item d-flex justify-content-between align-items-center border-0 px-0"
-                                    th:each="classe, iterStat : ${classes}" th:if="${iterStat.index < 5}">
-                                    <span>
-                                        <strong th:text="${classe.nom}">6ème A</strong><br>
-                                        <small class="text-muted" th:text="${classe.eleves != null ? classe.eleves.size() + ' élèves' : '0 élève'}">Effectif</small>
-                                    </span>
-                                    <i class="fas fa-chevron-right text-muted"></i>
-                                </li>
-                            </ul>
-                        </div>
-                        <div th:if="${classes == null or classes.empty}" class="text-center text-muted py-4">
-                            <i class="fas fa-door-open fa-3x mb-2 opacity-50"></i>
-                            <p>Aucune classe créée</p>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Actions rapides -->
-        <div class="card shadow-sm border-0 mt-4">
-            <div class="card-header bg-gradient-header">
-                <h5 class="mb-0"><i class="fas fa-rocket text-info"></i> Actions rapides</h5>
-            </div>
-            <div class="card-body">
-                <div class="row text-center">
-                    <div class="col-md-2" th:each="action : ${ { 'Gérer élèves':'/dirigeant/eleves','Gérer enseignants':'/dirigeant/enseignants','Gérer parents':'/dirigeant/parents','Gérer classes':'/dirigeant/classes','Gérer cours':'/dirigeant/cours','Statistiques':'/dirigeant/statistiques'} }">
-                        <a th:href="@{${action.value}}" class="quick-btn d-block text-decoration-none">
-                            <div class="icon-circle bg-gradient-primary text-white mb-2"><i class="fas fa-user-graduate"></i></div>
-                            <small class="text-dark" th:text="${action.key}">Action</small>
-                        </a>
-                    </div>
-                    <div class="col-md-2">
-                        <a th:href="@{/dirigeant/inscriptions(tab='PENDING')}" class="quick-btn d-block text-decoration-none">
-                            <div class="icon-circle bg-gradient-primary text-white mb-2"><i class="fas fa-receipt"></i></div>
-                            <small class="text-dark">Inscriptions (Banque)</small>
-                        </a>
-                    </div>
-                </div>
-            </div>
+<div class="mt-control">
+    <div class="in">
+        <div class="mt-crumbs"><span class="cur">Tableau de bord</span></div>
+        <span class="mt-pill" th:text="${#temporals.format(#temporals.createNow(), 'EEEE d MMMM yyyy', #locale)}">jeudi 4 décembre 2026</span>
+        <div class="mt-actions" style="margin-left:auto">
+            <a th:href="@{/dirigeant/cours/nouveau}" class="mt-btn2"><i class="fas fa-calendar-plus"></i>Planifier un cours</a>
+            <a th:href="@{/dirigeant/eleves/nouveau}" class="mt-btn"><i class="fas fa-plus"></i>Nouvel élève</a>
         </div>
     </div>
 </div>
 
-<!-- Scripts -->
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+<main class="mt-page">
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
 
-<!-- Styles intégrés -->
-<style>
-    .theme-dirigeant {
-        /* Variables de couleurs */
-        --primary-50: #faf5ff;
-        --primary-100: #f3e8ff;
-        --primary-200: #e9d5ff;
-        --primary-300: #d8b4fe;
-        --primary-400: #c084fc;
-        --primary-500: #a855f7;
-        --primary-600: #9333ea;
-        --primary-700: #7c3aed;
-        --primary-800: #6b21a8;
-        --primary-900: #581c87;
-        --secondary-50: #eef2ff;
-        --secondary-100: #e0e7ff;
-        --secondary-200: #c7d2fe;
-        --secondary-300: #a5b4fc;
-        --secondary-400: #818cf8;
-        --secondary-500: #6366f1;
-        --secondary-600: #4f46e5;
-        --secondary-700: #4338ca;
-        --secondary-800: #3730a3;
-        --secondary-900: #312e81;
-        --accent-50: #f8faff;
-        --accent-100: #f1f5ff;
-        --accent-200: #e2e8ff;
-        --accent-300: #c7d2fe;
-        --accent-400: #a5b4fc;
-        --accent-500: #8b5cf6;
-        --accent-600: #7c3aed;
-        --accent-700: #6d28d9;
-        --accent-800: #5b21b6;
-        --accent-900: #4c1d95;
-        --white: #ffffff;
+    <div class="mt-head">
+        <div>
+            <h1 class="mt-h1" th:text="'Bonjour ' + (${moi != null} ? ${moi.prenom} : '') + ','">Bonjour,</h1>
+            <p class="mt-sub">Voici la situation de l'établissement aujourd'hui.</p>
+        </div>
+    </div>
 
-        /* Gradients spécifiques dirigeant */
-        --gradient-primary: linear-gradient(135deg, var(--primary-500) 0%, var(--secondary-500) 100%);
-        --gradient-secondary: linear-gradient(135deg, var(--accent-400) 0%, var(--primary-600) 100%);
-        --gradient-background: linear-gradient(135deg, var(--primary-50) 0%, var(--secondary-50) 50%, var(--accent-50) 100%);
-        --gradient-sidebar: linear-gradient(180deg, var(--primary-800) 0%, var(--primary-900) 100%);
-        --gradient-card: linear-gradient(135deg, var(--white) 0%, var(--primary-50) 100%);
-    }
+    <!-- Indicateurs -->
+    <section class="mt-kpis" aria-label="Indicateurs">
+        <a th:href="@{/dirigeant/eleves}" class="mt-kpi">
+            <span class="ic" style="--c:#0A6FC2"><i class="fas fa-user-graduate"></i></span>
+            <span><span class="t">Élèves</span><span class="v d-block" th:text="${totalEleves}">0</span><span class="a">Voir la liste</span></span>
+        </a>
+        <a th:href="@{/dirigeant/enseignants}" class="mt-kpi">
+            <span class="ic" style="--c:#1F8F5A"><i class="fas fa-chalkboard-user"></i></span>
+            <span><span class="t">Enseignants</span><span class="v d-block" th:text="${totalEnseignants}">0</span>
+                <span class="a" th:text="${totalEnseignants > 0} ? ${#numbers.formatDecimal(totalEleves * 1.0 / totalEnseignants, 1, 1)} + ' élèves par enseignant' : 'Aucun enseignant'">—</span></span>
+        </a>
+        <a th:href="@{/dirigeant/parents}" class="mt-kpi">
+            <span class="ic" style="--c:#7C5CD6"><i class="fas fa-people-roof"></i></span>
+            <span><span class="t">Parents</span><span class="v d-block" th:text="${totalParents}">0</span><span class="a">Comptes famille</span></span>
+        </a>
+        <a th:href="@{/dirigeant/classes}" class="mt-kpi">
+            <span class="ic" style="--c:#D9822B"><i class="fas fa-door-open"></i></span>
+            <span><span class="t">Classes</span><span class="v d-block" th:text="${totalClasses}">0</span>
+                <span class="a" th:text="${totalClasses > 0} ? ${#numbers.formatDecimal(totalEleves * 1.0 / totalClasses, 1, 1)} + ' élèves en moyenne' : 'Aucune classe'">—</span></span>
+        </a>
+    </section>
 
-    body.theme-dirigeant {
-        font-family: 'Segoe UI', sans-serif;
-        background: var(--gradient-background);
-        min-height: 100vh;
-    }
+    <div class="mt-grid">
+        <div class="mt-stack">
+            <!-- Répartition par classe -->
+            <section class="mt-card">
+                <div class="mt-card-h">
+                    <div><h2><i class="fas fa-chart-bar"></i>Effectif par classe</h2><p class="ds">Part des élèves inscrits dans chaque classe</p></div>
+                    <div class="mt-actions"><a th:href="@{/dirigeant/classes}" class="mt-btn2 sm">Gérer les classes</a></div>
+                </div>
+                <div class="mt-card-b">
+                    <div th:if="${classes != null and !classes.empty}">
+                        <div class="mt-bar" th:each="classe : ${classes}"
+                             th:with="nb=${classe.eleves != null ? classe.eleves.size() : 0}">
+                            <span class="nm" th:text="${classe.nom}">6ème A</span>
+                            <span class="tr"><i th:style="'width:' + (${totalEleves > 0} ? ${nb * 100 / totalEleves} : 0) + '%'"></i></span>
+                            <span class="vv" th:text="${nb}">0</span>
+                        </div>
+                    </div>
+                    <div class="mt-empty" th:if="${classes == null or classes.empty}">
+                        <div class="ic"><i class="fas fa-door-open"></i></div>
+                        <h3>Aucune classe</h3>
+                        <p>Créez vos classes pour y inscrire des élèves.</p>
+                        <a th:href="@{/dirigeant/classes/nouvelle}" class="mt-btn"><i class="fas fa-plus"></i>Nouvelle classe</a>
+                    </div>
+                </div>
+            </section>
 
-    .theme-dirigeant .sidebar {
-        width: 250px;
-        min-height: 100vh;
-        background: var(--gradient-sidebar);
-        color: #fff;
-        box-shadow: 0 10px 30px rgba(107, 33, 168, 0.2);
-    }
+            <!-- Derniers élèves -->
+            <section class="mt-card">
+                <div class="mt-card-h">
+                    <div><h2><i class="fas fa-user-graduate"></i>Derniers élèves</h2><p class="ds">Les cinq dernières fiches créées</p></div>
+                    <div class="mt-actions"><a th:href="@{/dirigeant/eleves}" class="mt-btn2 sm">Tous les élèves</a></div>
+                </div>
+                <div class="mt-scroll" th:if="${elevesRecents != null and !elevesRecents.empty}">
+                    <table class="mt-table">
+                        <thead><tr><th>Élève</th><th>Matricule</th><th>Classe</th><th class="act"></th></tr></thead>
+                        <tbody>
+                        <tr th:each="eleve : ${elevesRecents}" class="click" th:attr="data-href=@{'/dirigeant/eleves/' + ${eleve.id} + '/modifier'}">
+                            <td>
+                                <div class="mt-who">
+                                    <span class="mt-av sm" th:classappend="'c' + ${eleve.id % 6 + 1}"
+                                          th:text="${(eleve.prenom != null and !eleve.prenom.isEmpty() ? eleve.prenom.substring(0,1) : '') + (eleve.nom != null and !eleve.nom.isEmpty() ? eleve.nom.substring(0,1) : '')}">JD</span>
+                                    <div><div class="mt-t1" th:text="${eleve.prenom + ' ' + eleve.nom}">Jean Dupont</div>
+                                        <div class="mt-t2" th:text="${eleve.email}">jean@etab.ci</div></div>
+                                </div>
+                            </td>
+                            <td class="mt-num" th:text="${eleve.matricule != null ? eleve.matricule : '—'}">—</td>
+                            <td><span class="mt-pill info" th:if="${eleve.classe != null}" th:text="${eleve.classe.nom}">6ème A</span>
+                                <span class="mt-pill warn" th:if="${eleve.classe == null}">Sans classe</span></td>
+                            <td class="act"><a class="mt-ib" th:href="@{'/dirigeant/eleves/' + ${eleve.id} + '/modifier'}" title="Ouvrir la fiche"><i class="fas fa-chevron-right"></i></a></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="mt-empty" th:if="${elevesRecents == null or elevesRecents.empty}">
+                    <div class="ic"><i class="fas fa-user-graduate"></i></div>
+                    <h3>Aucun élève inscrit</h3>
+                    <p>Les nouvelles inscriptions apparaîtront ici.</p>
+                </div>
+            </section>
+        </div>
 
-    .theme-dirigeant .sidebar .nav-link {
-        color: rgba(255, 255, 255, 0.8);
-        padding: 12px 16px;
-        border-radius: 10px;
-        margin: 4px 0;
-        transition: all 0.3s ease;
-        border: 1px solid transparent;
-    }
+        <aside class="mt-stack">
+            <section class="mt-card">
+                <div class="mt-card-h"><h2><i class="fas fa-bolt"></i>Accès rapides</h2></div>
+                <ul class="mt-list">
+                    <li><span class="mt-ico" style="--c:#0A6FC2"><i class="fas fa-file-signature"></i></span>
+                        <a class="grow mt-t1" th:href="@{/dirigeant/inscriptions}">Valider les inscriptions</a><i class="fas fa-chevron-right mt-muted"></i></li>
+                    <li><span class="mt-ico" style="--c:#1F8F5A"><i class="fas fa-calendar-week"></i></span>
+                        <a class="grow mt-t1" th:href="@{/dirigeant/cours/emploi-du-temps}">Emplois du temps</a><i class="fas fa-chevron-right mt-muted"></i></li>
+                    <li><span class="mt-ico" style="--c:#7C5CD6"><i class="fas fa-building-columns"></i></span>
+                        <a class="grow mt-t1" th:href="@{/dirigeant/banque}">Salaires et bourses</a><i class="fas fa-chevron-right mt-muted"></i></li>
+                    <li><span class="mt-ico" style="--c:#D9822B"><i class="fas fa-chart-column"></i></span>
+                        <a class="grow mt-t1" th:href="@{/dirigeant/statistiques}">Statistiques</a><i class="fas fa-chevron-right mt-muted"></i></li>
+                </ul>
+            </section>
 
-    .theme-dirigeant .sidebar .nav-link:hover {
-        background: rgba(255, 255, 255, 0.1);
-        color: #fff;
-        transform: translateX(5px);
-        border-color: rgba(255, 255, 255, 0.2);
-    }
+            <section class="mt-card">
+                <div class="mt-card-h">
+                    <h2><i class="fas fa-chalkboard-user"></i>Enseignants</h2>
+                    <div class="mt-actions"><a th:href="@{/dirigeant/enseignants}" class="mt-btn2 sm">Voir tout</a></div>
+                </div>
+                <ul class="mt-list" th:if="${enseignants != null and !enseignants.empty}">
+                    <li th:each="ens : ${enseignants}">
+                        <span class="mt-av sm" th:classappend="'c' + ${ens.id % 6 + 1}"
+                              th:text="${(ens.prenom != null and !ens.prenom.isEmpty() ? ens.prenom.substring(0,1) : '') + (ens.nom != null and !ens.nom.isEmpty() ? ens.nom.substring(0,1) : '')}">PM</span>
+                        <div class="grow"><div class="mt-t1" th:text="${ens.prenom + ' ' + ens.nom}">Pierre Martin</div>
+                            <div class="mt-t2" th:text="${ens.specialite != null ? ens.specialite : 'Spécialité non renseignée'}">Mathématiques</div></div>
+                    </li>
+                </ul>
+                <div class="mt-empty" th:if="${enseignants == null or enseignants.empty}"><p>Aucun enseignant enregistré.</p></div>
+            </section>
+        </aside>
+    </div>
+</main>
 
-    .theme-dirigeant .sidebar .nav-link.active {
-        background: var(--gradient-secondary);
-        color: #fff;
-        box-shadow: 0 4px 15px rgba(124, 58, 237, 0.3);
-        border-color: rgba(255, 255, 255, 0.3);
-    }
-
-    .theme-dirigeant .content-area {
-        background: transparent;
-    }
-
-    .theme-dirigeant .card {
-        border-radius: 16px;
-        border: none;
-        background: var(--gradient-card);
-        backdrop-filter: blur(10px);
-        box-shadow: 0 8px 32px rgba(107, 33, 168, 0.1);
-        transition: all 0.3s ease;
-    }
-
-    .theme-dirigeant .card:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 12px 40px rgba(107, 33, 168, 0.15);
-    }
-
-    .theme-dirigeant .stats-card {
-        background: var(--white);
-        border-left: 4px solid var(--primary-500);
-    }
-
-    .theme-dirigeant .stats-card:hover {
-        border-left-color: var(--primary-600);
-    }
-
-    .theme-dirigeant .card-header.bg-gradient-header {
-        background: var(--gradient-primary) !important;
-        color: white;
-        border-radius: 16px 16px 0 0 !important;
-        border: none;
-    }
-
-    .theme-dirigeant .card-header.bg-gradient-header h5 {
-        color: white;
-    }
-
-    .theme-dirigeant .icon-circle {
-        width: 50px;
-        height: 50px;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 20px;
-        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
-    }
-
-    .theme-dirigeant .bg-primary {
-        background: var(--primary-500) !important;
-    }
-
-    .theme-dirigeant .bg-gradient-primary {
-        background: var(--gradient-primary) !important;
-    }
-
-    .theme-dirigeant .text-primary {
-        color: var(--primary-600) !important;
-    }
-
-    .theme-dirigeant .btn-outline-primary {
-        border-color: var(--primary-500);
-        color: var(--primary-600);
-    }
-
-    .theme-dirigeant .btn-outline-primary:hover {
-        background-color: var(--primary-500);
-        border-color: var(--primary-500);
-    }
-
-    .theme-dirigeant .btn-outline-success {
-        border-color: var(--accent-500);
-        color: var(--accent-600);
-    }
-
-    .theme-dirigeant .btn-outline-success:hover {
-        background-color: var(--accent-500);
-        border-color: var(--accent-500);
-    }
-
-    .theme-dirigeant .quick-btn {
-        padding: 20px 10px;
-        border-radius: 12px;
-        transition: all 0.3s ease;
-        text-decoration: none;
-    }
-
-    .theme-dirigeant .quick-btn:hover {
-        background: var(--primary-50);
-        transform: translateY(-3px);
-        box-shadow: 0 8px 25px rgba(107, 33, 168, 0.1);
-    }
-
-    .theme-dirigeant .quick-btn .icon-circle {
-        margin: auto;
-        background: var(--gradient-secondary) !important;
-        transition: all 0.3s ease;
-    }
-
-    .theme-dirigeant .quick-btn:hover .icon-circle {
-        transform: scale(1.1);
-        box-shadow: 0 6px 20px rgba(124, 58, 237, 0.3);
-    }
-
-    .theme-dirigeant .badge.bg-success {
-        background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
-    }
-
-    .theme-dirigeant .alert-danger {
-        background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
-        border: none;
-        border-left: 4px solid #ef4444;
-        color: #dc2626;
-    }
-
-    .theme-dirigeant .alert-success {
-        background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
-        border: none;
-        border-left: 4px solid #22c55e;
-        color: #16a34a;
-    }
-
-    .theme-dirigeant .content-header h1 {
-        color: var(--primary-800);
-        text-shadow: 0 2px 4px rgba(107, 33, 168, 0.1);
-    }
-
-    .theme-dirigeant .sidebar-brand h2 {
-        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-    }
-
-    .theme-dirigeant .list-group-item {
-        background: transparent;
-        transition: all 0.3s ease;
-    }
-
-    .theme-dirigeant .list-group-item:hover {
-        background: var(--primary-50);
-        transform: translateX(5px);
-    }
-</style>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
 </body>
 </html>
