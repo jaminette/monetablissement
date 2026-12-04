@@ -8,28 +8,6 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_DB: monetablissement
-          POSTGRES_USER: ci
-          POSTGRES_PASSWORD: ci
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-
-    env:
-      DB_URL: jdbc:postgresql://localhost:5432/monetablissement
-      DB_USERNAME: ci
-      DB_PASSWORD: ci
-      JWT_BASE64_SECRET: Y2ktb25seS1qd3Qtc2VjcmV0LW5vdC11c2VkLWluLXByb2R1Y3Rpb24tMDEyMzQ1Njc4OWFiY2RlZg==
-
     steps:
       - uses: actions/checkout@v4
 
@@ -39,5 +17,9 @@ jobs:
           java-version: '17'
           cache: maven
 
+      # Les tests utilisent le profil "test" (base H2 en memoire) : aucun service externe requis.
       - name: Build et tests
         run: ./mvnw -B verify
+
+      - name: Construire l'image Docker
+        run: docker build -t monetab:ci .

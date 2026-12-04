@@ -384,43 +384,11 @@ public class NoteServiceImpl implements NoteService {
 
     // Méthodes utilitaires
     private LocalDate[] calculerPeriodeTrimestre(mon_etab.ci.projet_mon_etab_v11.enums.Trimestre trimestre) {
-        int annee = LocalDate.now().getYear();
-        
-        switch (trimestre) {
-            case TRIMESTRE1:
-                return new LocalDate[]{
-                    LocalDate.of(annee, 9, 1),   // 1er septembre
-                    LocalDate.of(annee, 12, 31)  // 31 décembre
-                };
-            case TRIMESTRE2:
-                return new LocalDate[]{
-                    LocalDate.of(annee + 1, 1, 1),   // 1er janvier
-                    LocalDate.of(annee + 1, 3, 31)   // 31 mars
-                };
-            case TRIMESTRE3:
-                return new LocalDate[]{
-                    LocalDate.of(annee + 1, 4, 1),   // 1er avril
-                    LocalDate.of(annee + 1, 6, 30)   // 30 juin
-                };
-            default:
-                // Par défaut, année scolaire complète
-                return new LocalDate[]{
-                    LocalDate.of(annee, 9, 1),
-                    LocalDate.of(annee + 1, 6, 30)
-                };
-        }
+        return trimestre.periode(mon_etab.ci.projet_mon_etab_v11.enums.Trimestre.anneeScolaire(LocalDate.now()));
     }
-    
+
     private mon_etab.ci.projet_mon_etab_v11.enums.Trimestre determinerTrimestreFromDate(LocalDate dateEvaluation) {
-        int mois = dateEvaluation.getMonthValue();
-        
-        if (mois >= 9 || mois <= 12) {
-            return mon_etab.ci.projet_mon_etab_v11.enums.Trimestre.TRIMESTRE1;
-        } else if (mois >= 1 && mois <= 3) {
-            return mon_etab.ci.projet_mon_etab_v11.enums.Trimestre.TRIMESTRE2;
-        } else {
-            return mon_etab.ci.projet_mon_etab_v11.enums.Trimestre.TRIMESTRE3;
-        }
+        return mon_etab.ci.projet_mon_etab_v11.enums.Trimestre.fromDate(dateEvaluation);
     }
 
     // Méthode utilitaire pour convertir String vers GradeType

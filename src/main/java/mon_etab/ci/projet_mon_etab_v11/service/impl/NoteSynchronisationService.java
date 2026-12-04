@@ -99,20 +99,7 @@ public class NoteSynchronisationService {
 
     // Méthode pour déterminer le trimestre selon la date
     private Trimestre determinerTrimestre(LocalDate dateEvaluation) {
-        int mois = dateEvaluation.getMonthValue();
-
-        // Trimestre 1: Septembre, Octobre, Novembre, Décembre
-        if (mois >= 9 || mois == 12) {
-            return Trimestre.TRIMESTRE1;
-        }
-        // Trimestre 2: Janvier, Février, Mars
-        else if (mois >= 1 && mois <= 3) {
-            return Trimestre.TRIMESTRE2;
-        }
-        // Trimestre 3: Avril, Mai, Juin
-        else {
-            return Trimestre.TRIMESTRE3;
-        }
+        return Trimestre.fromDate(dateEvaluation);
     }
 
     // Mapper le type d'évaluation vers GradeType
