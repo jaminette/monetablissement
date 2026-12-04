@@ -1,132 +1,114 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Accueil')}"></head>
-<body class="mt mt-acc-page">
-<section class="mt-acc-bandeau">
-    <div class="mt-acc-centre">
-        <div class="mt-acc-haut">
-            <a th:href="@{/}" class="mt-brand" style="color:#fff !important">
-                <span class="ic"><i class="fas fa-graduation-cap"></i></span>
-                <span><th:block th:text="${nomEtablissement}">Smart Academy</th:block><small style="color:rgba(255,255,255,.7)" th:text="${moi != null ? moi.role : ''}">Dirigeant</small></span>
-            </a>
-            <div class="d-flex align-items-center gap-2">
-                <a th:if="${espace == 'dirigeant'}" th:href="@{/dirigeant/parametres}" class="mt-acc-rond" title="Paramètres" aria-label="Paramètres"><i class="fas fa-gear"></i></a>
-                <div class="dropdown">
-                    <button class="mt-acc-profil" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Mon compte">
-                        <span class="mt-av" th:text="${moi != null} ? ${moi.initiales} : '?'">AS</span>
-                        <span class="n" th:if="${moi != null}"><b th:text="${moi.nomComplet}">Admin</b><span th:text="${moi.email}">admin@etab.ci</span></span>
-                        <i class="fas fa-chevron-down" style="font-size:11px;opacity:.7"></i>
-                    </button>
-                    <ul class="dropdown-menu dropdown-menu-end">
-                        <li><a class="dropdown-item" th:href="@{'/' + ${espace} + '/profil'}"><i class="fas fa-id-card"></i>Mon profil</a></li>
-                        <li><hr class="dropdown-divider"></li>
-                        <li><form th:action="@{/logout}" method="post" class="m-0"><button type="submit" class="dropdown-item danger"><i class="fas fa-arrow-right-from-bracket"></i>Se déconnecter</button></form></li>
-                    </ul>
-                </div>
-            </div>
-        </div>
-        <div class="mt-acc-intro">
-            <div>
-                <h1 th:text="'Bonjour ' + ${moi != null ? moi.prenom : ''}">Bonjour</h1>
-                <p class="sous">Voici l'ensemble de vos applications. Commencez par ce qui vous attend.</p>
-                <label class="mt-acc-recherche">
-                    <span class="mt-sr">Rechercher une application</span>
-                    <i class="fas fa-magnifying-glass"></i>
-                    <input type="search" id="rechercheApp" placeholder="Rechercher une application…" autocomplete="off">
-                    <kbd>Ctrl K</kbd>
-                </label>
-            </div>
-            <div class="mt-acc-jour">
-                <div class="t"><span>Aujourd'hui</span><span class="date" th:text="${#temporals.format(#temporals.createNow(), 'EEE d MMM', #locale)}">jeu. 4 déc.</span></div>
-                <div class="chiffres">
-                    <div><b th:text="${validations.size()}">0</b><span>à valider</span></div>
-                    <div><b th:text="${taches.size()}">0</b><span>en attente</span></div>
-                    <div><b th:text="${apps.size()}">0</b><span>applications</span></div>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
+<body class="mt">
+<header th:replace="~{fragments/layout :: appbar(${espace}, 'accueil')}"></header>
 
-<main class="mt-acc-feuille">
+<main class="mt-home">
     <th:block th:replace="~{fragments/layout :: flash}"></th:block>
 
-    <div class="mt-acc-config" th:if="${configTotal != null and configFaites < configTotal}">
-        <span class="mt-ico" style="--c:#0A6FC2;width:36px;height:36px"><i class="fas fa-screwdriver-wrench"></i></span>
-        <div class="flex-grow-1">
-            <b th:text="'Configuration de l\'établissement : ' + ${configFaites} + '/' + ${configTotal} + ' étapes'">Configuration</b>
-            <div class="mt-t2">Prochaine étape : <b th:text="${configSuivante}">Classes</b></div>
-            <div class="mt-bar" style="grid-template-columns:1fr;padding:6px 0 0;max-width:260px"><span class="tr"><i th:style="'width:' + ${configFaites * 100 / configTotal} + '%;background:#1F8F5A'"></i></span></div>
+    <!-- En-tête : salutation + recherche -->
+    <div class="mt-home-tete">
+        <div>
+            <div class="mt-k" th:text="${#temporals.format(#temporals.createNow(), 'EEEE d MMMM yyyy', #locale)}">jeudi 4 décembre 2026</div>
+            <h1 th:text="'Bonjour, ' + ${moi != null ? moi.prenom : ''}">Bonjour,</h1>
         </div>
-        <a class="mt-btn" th:href="@{${configLien}}">Continuer la configuration</a>
+        <label class="mt-home-recherche">
+            <span class="mt-sr">Rechercher une application</span>
+            <i class="fas fa-magnifying-glass"></i>
+            <input type="search" id="rechercheApp" placeholder="Aller à…" autocomplete="off">
+            <kbd>Ctrl K</kbd>
+        </label>
     </div>
 
-    <div class="mt-acc-attente">
-        <section class="mt-acc-bloc">
-            <h2><i class="fas fa-shield-halved"></i>Validations en attente <span class="nb" th:if="${!validations.empty}" th:text="${validations.size()}">0</span></h2>
-            <a class="mt-acc-ligne" th:each="v : ${validations}" th:href="@{${v.lien}}">
-                <span class="mt-ico" style="--c:#B42318"><i class="fas" th:classappend="${v.icone}"></i></span>
-                <span class="grow"><span class="mt-t1 d-block" th:text="${v.titre}">—</span><span class="mt-t2" th:text="${v.detail}">—</span></span>
-                <i class="fas fa-chevron-right mt-muted"></i>
-            </a>
-            <p class="mt-acc-vide" th:if="${validations.empty}">Rien à valider pour le moment. ✓</p>
-        </section>
-        <section class="mt-acc-bloc">
-            <h2><i class="fas fa-list-check"></i>Tâches en attente <span class="nb" th:if="${!taches.empty}" th:text="${taches.size()}">0</span></h2>
-            <a class="mt-acc-ligne" th:each="t : ${taches}" th:href="@{${t.lien}}">
-                <span class="mt-ico" style="--c:#0A6FC2"><i class="fas" th:classappend="${t.icone}"></i></span>
-                <span class="grow"><span class="mt-t1 d-block" th:text="${t.titre}">—</span><span class="mt-t2" th:text="${t.detail}">—</span></span>
-                <i class="fas fa-chevron-right mt-muted"></i>
-            </a>
-            <p class="mt-acc-vide" th:if="${taches.empty}">Aucune tâche en cours.</p>
-        </section>
-    </div>
+    <!-- Frise de l'année scolaire -->
+    <section class="mt-annee">
+        <div class="mt-annee-info">
+            <div>
+                <span class="mt-k" th:text="'Année scolaire ' + ${anneeLibelle}">Année scolaire</span>
+                <b th:text="${enVacances} ? 'Vacances d\'été' : ${trimestreCourant}">1er trimestre</b>
+            </div>
+            <div class="mt-annee-chiffres" th:unless="${enVacances}">
+                <span><b th:text="${semaine}">14</b> / <th:block th:text="${semaines}">44</th:block><small>semaine</small></span>
+                <span><b th:text="${joursFinTrimestre}">26</b><small>jours avant la fin du trimestre</small></span>
+            </div>
+        </div>
+        <div class="mt-frise" role="img" th:attr="aria-label=${trimestreCourant} + ', semaine ' + ${semaine} + ' sur ' + ${semaines}">
+            <span th:each="s : ${frise}" class="seg" th:classappend="${s.courant} ? 'courant'"
+                  th:style="'left:' + ${s.debut} + '%;width:' + ${s.largeur} + '%'"><em th:text="${s.libelle}">T1</em></span>
+            <span class="repere" th:style="'left:' + ${frisePosition} + '%'"><i></i></span>
+        </div>
+        <div class="mt-frise-mois"><span>sept.</span><span>oct.</span><span>nov.</span><span>déc.</span><span>janv.</span><span>févr.</span><span>mars</span><span>avr.</span><span>mai</span><span>juin</span></div>
+    </section>
 
-    <div class="mt-acc-apps-tete">
-        <h2>Toutes vos applications</h2>
-        <span class="mt-t2" id="nbApps" th:text="${apps.size()} + ' applications disponibles'">0</span>
+    <div class="mt-home-grille">
+        <!-- Applications par rubrique -->
+        <div class="mt-rubriques">
+            <section class="mt-rubrique" th:each="c : ${categories}" th:attr="data-rubrique=${c}"
+                     th:style="'--n:' + ${apps.?[categorie == '__${c}__'].size()}">
+                <h2 th:text="${c}">Scolarité</h2>
+                <div class="mt-apps-odoo">
+                    <a class="mt-tuile" th:each="a : ${apps}" th:if="${a.categorie == c}" th:href="@{${a.lien}}"
+                       th:attr="data-texte=${a.titre + ' ' + a.description}" th:title="${a.description}">
+                        <span class="ic" th:style="'--c:' + ${a.couleur}"><i class="fas" th:classappend="${a.icone}"></i>
+                            <span class="nb" th:if="${a.badge > 0}" th:text="${a.badge > 99 ? '99+' : a.badge}">3</span></span>
+                        <span class="nom" th:text="${a.titre}">Élèves</span>
+                    </a>
+                </div>
+            </section>
+            <p class="mt-muted w-100" id="aucuneApp" hidden>Aucune application ne correspond.</p>
+        </div>
+
+        <!-- Colonne de droite -->
+        <aside class="mt-stack">
+            <section class="mt-card" th:if="${configTotal != null and configFaites < configTotal}">
+                <div class="mt-card-b d-flex align-items-center gap-3">
+                    <span class="mt-anneau" th:style="'--p:' + ${configFaites * 100 / configTotal}"><b th:text="${configFaites} + '/' + ${configTotal}">5/6</b></span>
+                    <div><div class="mt-t1">Mise en service</div><div class="mt-t2">Configurez l'établissement étape par étape.</div></div>
+                </div>
+                <ul class="mt-list">
+                    <li th:each="e : ${configEtapes}">
+                        <i class="fas" th:classappend="${e[1] == '1'} ? 'fa-circle-check text-success' : 'fa-circle mt-muted'" style="font-size:14px"></i>
+                        <span class="grow" th:classappend="${e[1] == '1'} ? 'mt-muted'" th:text="${e[0]}">Classes</span>
+                        <a class="mt-btn sm" th:if="${e[1] == '0' and e[0] == configSuivante}" th:href="@{${e[2]}}">Continuer</a>
+                    </li>
+                </ul>
+            </section>
+
+            <section class="mt-card">
+                <div class="mt-card-h"><h2><i class="fas fa-inbox"></i>À traiter</h2>
+                    <span class="mt-pill ms-auto" th:classappend="${validations.size() + taches.size() > 0} ? 'warn'" th:text="${validations.size() + taches.size()}">0</span></div>
+                <ul class="mt-list mt-atraiter" th:if="${!validations.empty or !taches.empty}">
+                    <li th:each="v : ${validations}" class="urgent"><a th:href="@{${v.lien}}">
+                        <span class="mt-t1" th:text="${v.titre}">—</span><span class="mt-t2" th:text="${v.detail}">—</span></a></li>
+                    <li th:each="t : ${taches}"><a th:href="@{${t.lien}}">
+                        <span class="mt-t1" th:text="${t.titre}">—</span><span class="mt-t2" th:text="${t.detail}">—</span></a></li>
+                </ul>
+                <div class="mt-empty" th:if="${validations.empty and taches.empty}" style="padding:22px 16px">
+                    <div class="ic" style="width:44px;height:44px;font-size:18px;border-radius:12px"><i class="fas fa-mug-hot"></i></div>
+                    <p class="mb-0">Rien à traiter pour l'instant.</p>
+                </div>
+            </section>
+        </aside>
     </div>
-    <div class="mt-acc-cats" role="group" aria-label="Catégories">
-        <button type="button" class="on" data-cat=""><i></i>Toutes <b th:text="${apps.size()}">0</b></button>
-        <button type="button" th:each="c, it : ${categories}" th:attr="data-cat=${c}">
-            <i th:style="'background:' + ${ {'#0A6FC2','#1F8F5A','#D9822B','#7C5CD6','#B42318','#0E7490'}[it.index % 6] }"></i><th:block th:text="${c}">Scolarité</th:block>
-            <b th:text="${apps.?[categorie == '__${c}__'].size()}">0</b></button>
-    </div>
-    <div class="mt-acc-apps">
-        <a class="mt-acc-app" th:each="a : ${apps}" th:href="@{${a.lien}}" th:attr="data-cat=${a.categorie},data-texte=${a.titre + ' ' + a.description + ' ' + a.categorie}">
-            <span class="ic" th:style="'background:' + ${a.couleur}"><i class="fas" th:classappend="${a.icone}"></i>
-                <span class="badge" th:if="${a.badge > 0}" th:text="${a.badge}">3</span></span>
-            <span class="txt"><span class="t" th:text="${a.titre}">Élèves</span><span class="d" th:text="${a.description}">Inscriptions</span></span>
-        </a>
-    </div>
-    <p class="mt-acc-vide" id="aucuneApp" hidden>Aucune application ne correspond à « <span></span> ».</p>
-    <p class="mt-t2 mt-3 mb-0">La pastille jaune indique le nombre d'éléments à traiter.</p>
 </main>
-<footer class="mt-acc-pied"><b th:text="${nomEtablissement}">Smart Academy</b><span>Gestion scolaire et bancaire</span></footer>
 
 <th:block th:replace="~{fragments/layout :: scripts}"></th:block>
 <script>
 (function () {
-    var champ = document.getElementById('rechercheApp'), cat = '';
+    var champ = document.getElementById('rechercheApp');
     function norm(t) { return (t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
-    function filtrer() {
-        var q = norm(champ.value), n = 0;
-        document.querySelectorAll('.mt-acc-app').forEach(function (a) {
-            var ok = (!cat || a.dataset.cat === cat) && (!q || norm(a.dataset.texte).indexOf(q) !== -1);
-            a.hidden = !ok; if (ok) n++;
+    champ.addEventListener('input', function () {
+        var q = norm(champ.value), total = 0;
+        document.querySelectorAll('[data-rubrique]').forEach(function (r) {
+            var n = 0;
+            r.querySelectorAll('.mt-tuile').forEach(function (a) { var ok = !q || norm(a.dataset.texte).indexOf(q) !== -1; a.hidden = !ok; if (ok) n++; });
+            r.hidden = n === 0; total += n;
         });
-        var vide = document.getElementById('aucuneApp');
-        vide.hidden = n !== 0; vide.querySelector('span').textContent = champ.value;
-    }
-    champ.addEventListener('input', filtrer);
-    champ.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') { var premier = document.querySelector('.mt-acc-app:not([hidden])'); if (premier) window.location.href = premier.href; }
+        document.getElementById('aucuneApp').hidden = total !== 0;
     });
-    document.querySelector('.mt-acc-cats').addEventListener('click', function (e) {
-        var b = e.target.closest('[data-cat]'); if (!b) return;
-        cat = b.dataset.cat;
-        this.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
-        filtrer();
+    champ.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { var p = document.querySelector('.mt-tuile:not([hidden])'); if (p) window.location.href = p.href; }
     });
     document.addEventListener('keydown', function (e) {
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); champ.focus(); }

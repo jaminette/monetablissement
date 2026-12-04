@@ -155,6 +155,7 @@ public class AccueilController {
                 }
             }
         }
+        anneeScolaire(model);
         model.addAttribute("apps", apps);
         model.addAttribute("categories", apps.stream().map(App::categorie).distinct().toList());
         model.addAttribute("validations", validations);
@@ -166,6 +167,38 @@ public class AccueilController {
             default -> "eleve";
         });
         return "accueil";
+    }
+
+    /** Repère dans l'année scolaire : trimestre en cours, semaine, jours restants, positions sur la frise. */
+    public record Segment(String libelle, double debut, double largeur, boolean courant) {}
+
+    private void anneeScolaire(Model model) {
+        LocalDate auj = LocalDate.now();
+        int rentree = mon_etab.ci.projet_mon_etab_v11.enums.Trimestre.anneeScolaire(auj);
+        LocalDate debut = LocalDate.of(rentree, 9, 1), fin = LocalDate.of(rentree + 1, 6, 30);
+        double total = java.time.temporal.ChronoUnit.DAYS.between(debut, fin);
+        var courant = mon_etab.ci.projet_mon_etab_v11.enums.Trimestre.fromDate(auj);
+        List<Segment> segments = new ArrayList<>();
+        String[] noms = {"1er trimestre", "2e trimestre", "3e trimestre"};
+        int i = 0;
+        for (var t : mon_etab.ci.projet_mon_etab_v11.enums.Trimestre.values()) {
+            var per = t.periode(rentree);
+            double d = java.time.temporal.ChronoUnit.DAYS.between(debut, per[0]) * 100 / total;
+            double l = (java.time.temporal.ChronoUnit.DAYS.between(per[0], per[1]) + 1) * 100 / total;
+            segments.add(new Segment(noms[i++], d, l, t == courant));
+        }
+        double pos = Math.max(0, Math.min(100, java.time.temporal.ChronoUnit.DAYS.between(debut, auj) * 100 / total));
+        LocalDate finTrimestre = courant.periode(rentree)[1];
+        long semaine = Math.max(1, java.time.temporal.ChronoUnit.WEEKS.between(debut, auj) + 1);
+        long semaines = java.time.temporal.ChronoUnit.WEEKS.between(debut, fin) + 1;
+        model.addAttribute("frise", segments);
+        model.addAttribute("frisePosition", pos);
+        model.addAttribute("trimestreCourant", noms[courant.ordinal()]);
+        model.addAttribute("semaine", Math.min(semaine, semaines));
+        model.addAttribute("semaines", semaines);
+        model.addAttribute("joursFinTrimestre", Math.max(0, java.time.temporal.ChronoUnit.DAYS.between(auj, finTrimestre)));
+        model.addAttribute("enVacances", auj.isAfter(fin) || auj.isBefore(debut));
+        model.addAttribute("anneeLibelle", rentree + "-" + (rentree + 1));
     }
 
     /** Avancement de la mise en service (bandeau « Configuration de l'établissement »). */
@@ -182,6 +215,7 @@ public class AccueilController {
         etapes.add(new String[]{"Cours", coursRepository.count() > 0 ? "1" : "0", "/dirigeant/cours/nouveau"});
         long faites = etapes.stream().filter(e -> e[1].equals("1")).count();
         var suivante = etapes.stream().filter(e -> e[1].equals("0")).findFirst().orElse(null);
+        model.addAttribute("configEtapes", etapes);
         model.addAttribute("configTotal", etapes.size());
         model.addAttribute("configFaites", faites);
         model.addAttribute("configSuivante", suivante == null ? null : suivante[0]);
