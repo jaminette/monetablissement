@@ -4,40 +4,39 @@
 <body class="mt">
 <header th:replace="~{fragments/layout :: appbar(${espace}, 'accueil')}"></header>
 
-<main class="mt-home">
-    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
-
-    <!-- En-tête sur fond « aurore » -->
-    <section class="mt-aurore-tete">
-        <div>
-            <div class="date" th:text="${#temporals.format(#temporals.createNow(), 'EEEE d MMMM yyyy', #locale)}">jeudi 4 décembre 2026</div>
-            <h1 th:text="'Bonjour, ' + ${moi != null ? moi.prenom : ''}">Bonjour</h1>
-            <p th:text="${sousTitre}">Classe de 6ème A</p>
-        </div>
-        <div class="mt-hello-actions">
+<div class="mt-control">
+    <div class="in">
+        <div class="mt-crumbs"><span class="cur">Accueil</span></div>
+        <span class="mt-pill" th:text="${#temporals.format(#temporals.createNow(), 'EEEE d MMMM yyyy', #locale)}">jeudi 4 décembre 2026</span>
+        <div class="mt-actions" style="margin-left:auto">
             <a th:each="a : ${actions}" th:href="@{${a.lien}}" th:class="${a.primaire} ? 'mt-btn' : 'mt-btn2'">
                 <i class="fas" th:classappend="${a.icone}"></i><th:block th:text="${a.libelle}">Action</th:block></a>
         </div>
-    </section>
+    </div>
+</div>
 
-    <!-- Indicateurs avec mini-graphiques -->
-    <section class="mt-kpis-verre" aria-label="Indicateurs">
-        <article class="mt-verre" th:each="k : ${kpis}" th:style="'--c:' + ${k.couleur}">
-            <div class="haut">
-                <span class="ico"><i class="fas" th:classappend="${k.icone}"></i></span>
-                <span class="lib" th:text="${k.libelle}">Élèves</span>
-            </div>
-            <div class="corps">
-                <div>
-                    <div class="val" th:text="${k.valeur}">120</div>
-                    <div class="det" th:text="${k.detail}">Effectif par classe</div>
-                </div>
-                <span class="anneau" th:if="${k.pct != null}" th:style="'--p:' + ${k.pct}"><b th:text="${k.pct} + '%'">92%</b></span>
-                <div class="barres" th:if="${k.serie != null and !k.serie.empty}"
-                     th:with="maxi=${#aggregates.sum(k.serie) > 0 ? #lists.sort(#lists.toList(k.serie)).get(k.serie.size() - 1) : 1}">
-                    <i th:each="v : ${k.serie}" th:style="'height:' + ${maxi > 0 ? 12 + v * 88 / maxi : 12} + '%'" th:title="${v}"></i>
-                </div>
-            </div>
+<main class="mt-home">
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+
+    <div class="mt-home-salut">
+        <h1 th:text="'Bonjour, ' + ${moi != null ? moi.prenom : ''}">Bonjour</h1>
+        <p th:text="${sousTitre}">Classe de 6ème A</p>
+    </div>
+
+    <!-- Indicateurs (tuiles de la charte) -->
+    <section class="mt-kpis mt-kpis-4" aria-label="Indicateurs">
+        <article class="mt-kpi mt-kpi-g" th:each="k : ${kpis}">
+            <span class="ic" th:style="'--c:' + ${k.couleur}"><i class="fas" th:classappend="${k.icone}"></i></span>
+            <span class="flex-grow-1" style="min-width:0">
+                <span class="t" th:text="${k.libelle}">Élèves</span>
+                <span class="v d-block" th:text="${k.valeur}">0</span>
+                <span class="a" th:text="${k.detail}">Détail</span>
+            </span>
+            <span class="anneau" th:if="${k.pct != null}" th:style="'--c:' + ${k.couleur} + ';--p:' + ${k.pct}"><b th:text="${k.pct} + '%'">92%</b></span>
+            <span class="barres" th:if="${k.serie != null and !k.serie.empty}" th:style="'--c:' + ${k.couleur}"
+                  th:with="maxi=${#aggregates.sum(k.serie) > 0 ? #lists.sort(#lists.toList(k.serie)).get(k.serie.size() - 1) : 1}">
+                <i th:each="v : ${k.serie}" th:style="'height:' + ${maxi > 0 ? 12 + v * 88 / maxi : 12} + '%'" th:title="${v}"></i>
+            </span>
         </article>
     </section>
 
@@ -53,17 +52,16 @@
                     <kbd>Ctrl K</kbd>
                 </label>
             </div>
-            <div class="mt-card-b">
-                <div class="mt-rubrique" th:each="c : ${categories}" th:attr="data-rubrique=${c}">
+            <div class="mt-card-b mt-rubriques-flux">
+                <div class="mt-rubrique" th:each="c : ${categories}" th:attr="data-rubrique=${c}"
+                     th:style="'--n:' + ${apps.?[categorie == '__${c}__'].size()}">
                     <h3 th:text="${c}">Scolarité</h3>
                     <div class="mt-tuiles">
-                        <a class="mt-tuile-pleine" th:each="a : ${apps}" th:if="${a.categorie == c}" th:href="@{${a.lien}}"
+                        <a class="mt-appli" th:each="a : ${apps}" th:if="${a.categorie == c}" th:href="@{${a.lien}}"
                            th:attr="data-texte=${a.titre + ' ' + a.description}" th:style="'--c:' + ${a.couleur}" th:title="${a.description}">
-                            <i class="fas fond" th:classappend="${a.icone}"></i>
-                            <span class="ic"><i class="fas" th:classappend="${a.icone}"></i></span>
+                            <span class="ic"><i class="fas" th:classappend="${a.icone}"></i>
+                                <span class="nb" th:if="${a.badge > 0}" th:text="${a.badge > 99 ? '99+' : a.badge}">3</span></span>
                             <span class="nom" th:text="${a.titre}">Élèves</span>
-                            <span class="desc" th:text="${a.description}">Fiches</span>
-                            <span class="nb" th:if="${a.badge > 0}" th:text="${a.badge > 99 ? '99+' : a.badge}">3</span>
                         </a>
                     </div>
                 </div>
@@ -136,13 +134,13 @@
         var q = norm(champ.value), total = 0;
         document.querySelectorAll('[data-rubrique]').forEach(function (r) {
             var n = 0;
-            r.querySelectorAll('.mt-tuile-pleine').forEach(function (a) { var ok = !q || norm(a.dataset.texte).indexOf(q) !== -1; a.hidden = !ok; if (ok) n++; });
+            r.querySelectorAll('.mt-appli').forEach(function (a) { var ok = !q || norm(a.dataset.texte).indexOf(q) !== -1; a.hidden = !ok; if (ok) n++; });
             r.hidden = n === 0; total += n;
         });
         document.getElementById('aucuneApp').hidden = total !== 0;
     });
     champ.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') { var p = document.querySelector('.mt-tuile-pleine:not([hidden])'); if (p) window.location.href = p.href; }
+        if (e.key === 'Enter') { var p = document.querySelector('.mt-appli:not([hidden])'); if (p) window.location.href = p.href; }
     });
     document.addEventListener('keydown', function (e) {
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); champ.focus(); }

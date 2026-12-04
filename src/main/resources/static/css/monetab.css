@@ -511,41 +511,52 @@ button.mt-kcard.on { box-shadow: 0 0 0 2px var(--mt-pri) !important; }
 /* ══ Page d'accueil ═══════════════════════════════════════════════════════════════════════ */
 .mt-home { max-width: 1240px; margin: 0 auto; padding: 22px 20px 48px; }
 
-/* Fond « aurore » en haut de page */
-body.mt:has(.mt-home) { background:
-  radial-gradient(700px 360px at 8% -60px, rgba(10,111,194,.20), transparent 70%),
-  radial-gradient(620px 340px at 55% -120px, rgba(124,92,214,.16), transparent 70%),
-  radial-gradient(560px 320px at 100% -40px, rgba(31,190,140,.16), transparent 70%),
-  var(--mt-page) no-repeat; }
-.mt-aurore-tete { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; margin: 6px 0 20px; }
-.mt-aurore-tete .date { font-size: 13px; font-weight: 600; color: var(--mt-pri); }
-.mt-aurore-tete .date::first-letter { text-transform: uppercase; }
-.mt-aurore-tete h1 { margin: 4px 0 4px; font-size: 32px; font-weight: 700; letter-spacing: -.015em; }
-.mt-aurore-tete p { margin: 0; font-size: 15px; color: var(--mt-text2); }
-.mt-hello-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.mt-hello-actions .mt-btn, .mt-hello-actions .mt-btn2 { padding: 9px 16px; border-radius: 8px; font-size: 14px; }
-.mt-hello-actions .mt-btn { box-shadow: 0 8px 20px -10px rgba(10,111,194,.8); }
+/* Salutation (Montserrat, charte Softwind) */
+.mt-home-salut { margin: 2px 0 16px; }
+.mt-home-salut h1 { margin: 0; font-family: 'Montserrat', var(--mt-font); font-size: 26px; font-weight: 800; letter-spacing: -.01em; color: #0B1F5C; }
+.mt-home-salut p { margin: 4px 0 0; color: var(--mt-text2); }
 
-/* Indicateurs en cartes translucides */
-.mt-kpis-verre { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 20px; }
-.mt-verre { --c: var(--mt-pri); position: relative; overflow: hidden; padding: 16px 18px; border-radius: 16px; border: 1px solid rgba(255,255,255,.7);
-  background: rgba(255,255,255,.72); backdrop-filter: blur(12px); box-shadow: 0 12px 30px -20px rgba(11,31,92,.45); }
-.mt-verre::before { content: ""; position: absolute; right: -40px; top: -40px; width: 120px; height: 120px; border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--c) 22%, transparent), transparent 70%); }
-.mt-verre .haut { position: relative; display: flex; align-items: center; gap: 10px; }
-.mt-verre .ico { width: 34px; height: 34px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-size: 14px;
-  background: linear-gradient(140deg, color-mix(in srgb, var(--c) 75%, white), var(--c)); box-shadow: 0 6px 14px -8px var(--c); }
-.mt-verre .lib { font-size: 13px; font-weight: 600; color: var(--mt-text2); }
-.mt-verre .corps { position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; margin-top: 14px; }
-.mt-verre .val { font-size: 30px; font-weight: 700; line-height: 1; color: var(--mt-ink); font-variant-numeric: tabular-nums; }
-.mt-verre .det { margin-top: 6px; font-size: 12px; color: var(--mt-muted); }
-.mt-verre .barres { display: flex; align-items: flex-end; gap: 4px; height: 44px; min-width: 70px; }
-.mt-verre .barres i { flex: 1; min-width: 6px; max-width: 12px; border-radius: 3px 3px 1px 1px;
-  background: linear-gradient(180deg, var(--c), color-mix(in srgb, var(--c) 45%, white)); }
-.mt-verre .anneau { --p: 0; width: 52px; height: 52px; flex: none; border-radius: 50%; position: relative; display: inline-flex; align-items: center; justify-content: center;
+/* Barre d'application bleu nuit (accueil) */
+.mt-appbar.sombre { background: #0B1F5C; border-bottom-color: #0B1F5C; }
+.mt-appbar.sombre .mt-brand, .mt-appbar.sombre .mt-user { color: #fff !important; }
+.mt-appbar.sombre .mt-brand small, .mt-appbar.sombre .mt-user .n span { color: rgba(255,255,255,.7); }
+.mt-appbar.sombre .mt-brand .ic { background: rgba(255,255,255,.14); }
+.mt-appbar.sombre .mt-launcher { color: rgba(255,255,255,.85); }
+.mt-appbar.sombre .mt-launcher:hover, .mt-appbar.sombre .mt-user:hover { background: rgba(255,255,255,.12); color: #fff; }
+.mt-appbar.sombre .mt-role { background: rgba(255,255,255,.14); color: #fff; }
+
+/* Tuiles d'indicateurs de la charte, avec mini-graphiques */
+.mt-kpis-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 18px; }
+.mt-kpi-g { align-items: center; }
+.mt-kpi-g .v { font-family: 'Montserrat', var(--mt-font); font-weight: 800; font-size: 24px; color: #0B1F5C; }
+.mt-kpi-g .t { display: block; }
+.mt-kpi-g .a { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mt-kpi-g .barres { display: flex; align-items: flex-end; gap: 3px; height: 38px; flex: none; }
+.mt-kpi-g .barres i { width: 7px; border-radius: 2px 2px 1px 1px; background: color-mix(in srgb, var(--c) 75%, white); }
+.mt-kpi-g .anneau { --p: 0; width: 48px; height: 48px; flex: none; border-radius: 50%; position: relative; display: inline-flex; align-items: center; justify-content: center;
   background: conic-gradient(var(--c) calc(var(--p) * 1%), color-mix(in srgb, var(--c) 14%, white) 0); }
-.mt-verre .anneau::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: #fff; }
-.mt-verre .anneau b { position: relative; font-size: 11.5px; color: var(--mt-ink); }
+.mt-kpi-g .anneau::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: #fff; }
+.mt-kpi-g .anneau b { position: relative; font-size: 11px; color: #0B1F5C; }
+@media (max-width: 1100px) { .mt-kpis-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .mt-kpis-4 { grid-template-columns: minmax(0, 1fr); } }
+
+/* Grille d'applications façon écran d'accueil Odoo, couleurs de la charte */
+.mt-tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px 6px; }
+.mt-appli { --c: #0B1F5C; display: flex; flex-direction: column; align-items: center; gap: 9px; padding: 12px 4px 10px; border-radius: 10px;
+  color: #0B1F5C !important; text-align: center; }
+.mt-appli:hover { background: #F3F6FB; }
+.mt-appli .ic { position: relative; width: 62px; height: 62px; border-radius: 16px; display: inline-flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 25px; background: var(--c); box-shadow: 0 8px 16px -10px var(--c), inset 0 -3px 0 rgba(0,0,0,.12); transition: transform .15s; }
+.mt-appli:hover .ic { transform: translateY(-2px) scale(1.03); }
+.mt-appli .nb { position: absolute; top: -7px; right: -7px; min-width: 21px; height: 21px; padding: 0 5px; border-radius: 11px; background: #F2B01E; color: #0B1F5C;
+  font-size: 11px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px #fff; }
+.mt-appli .nom { font-size: 13px; font-weight: 600; line-height: 1.25; }
+.mt-home .mt-card-h h2 { font-family: 'Montserrat', var(--mt-font); font-weight: 700; color: #0B1F5C; }
+.mt-home .mt-rubrique h3 { color: #5B6478; }
+.mt-rubriques-flux { display: flex; flex-wrap: wrap; gap: 0 26px; }
+.mt-rubriques-flux .mt-rubrique { --n: 2; flex: 1 1 calc(var(--n) * 112px); min-width: 224px; }
+.mt-rubriques-flux .mt-tuiles { grid-template-columns: repeat(auto-fill, 104px); }
+.mt-rubriques-flux #aucuneApp { width: 100%; }
 
 /* Année scolaire (colonne de droite) */
 .mt-annee-carte .mt-k { font-size: 11px; }
@@ -561,24 +572,6 @@ body.mt:has(.mt-home) { background:
 .mt-annee-carte .bas b { display: block; font-size: 20px; font-weight: 700; color: var(--mt-ink); line-height: 1.1; }
 .mt-annee-carte .bas span { font-size: 11.5px; color: var(--mt-muted); }
 
-/* Grandes tuiles d'application */
-.mt-tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
-.mt-tuile-pleine { --c: var(--mt-pri); position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 2px; min-height: 112px; padding: 13px;
-  border-radius: 14px; color: #fff !important;
-  background: linear-gradient(150deg, color-mix(in srgb, var(--c) 80%, white) 0%, var(--c) 55%, color-mix(in srgb, var(--c) 78%, black) 100%);
-  box-shadow: 0 12px 24px -18px var(--c); transition: transform .18s, box-shadow .18s; }
-.mt-tuile-pleine:hover { transform: translateY(-3px); box-shadow: 0 18px 30px -16px var(--c); }
-.mt-tuile-pleine .fond { position: absolute; right: -14px; bottom: -18px; font-size: 78px; opacity: .14; transform: rotate(-12deg); transition: transform .25s; }
-.mt-tuile-pleine:hover .fond { transform: rotate(-4deg) scale(1.06); }
-.mt-tuile-pleine .ic { width: 36px; height: 36px; margin-bottom: auto; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center;
-  background: rgba(255,255,255,.2); box-shadow: inset 0 0 0 1px rgba(255,255,255,.3); font-size: 16px; }
-.mt-tuile-pleine .nom { position: relative; margin-top: 14px; font-size: 14.5px; font-weight: 700; }
-.mt-tuile-pleine .desc { position: relative; font-size: 11.5px; color: rgba(255,255,255,.82); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.mt-tuile-pleine .nb { position: absolute; top: 10px; right: 10px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #fff; color: #D92D20;
-  font-size: 11.5px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px -4px rgba(0,0,0,.35); }
-.mt-apps-carte { background: rgba(255,255,255,.86); }
-@media (max-width: 1100px) { .mt-kpis-verre { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 560px) { .mt-kpis-verre { grid-template-columns: minmax(0, 1fr); } }
 
 /* Grille : applications + colonne */
 .mt-home-grille { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
@@ -608,7 +601,6 @@ body.mt:has(.mt-home) { background:
   background: var(--mt-okbg); color: var(--mt-ok); font-size: 18px; box-shadow: 0 0 0 6px rgba(31,143,90,.08); }
 .mt-calme b { color: var(--mt-ink); font-size: 14px; }
 @media (max-width: 1100px) { .mt-home-grille { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 640px) { .mt-aurore-tete h1 { font-size: 24px; } }
 
 /* ══ Cartes scolaires : format carte bancaire ISO 7810 (85,6 × 54 mm) ══════════════════════ */
 .mt-cartes { display: grid; grid-template-columns: repeat(auto-fill, 85.6mm); gap: 8mm; justify-content: center; }
