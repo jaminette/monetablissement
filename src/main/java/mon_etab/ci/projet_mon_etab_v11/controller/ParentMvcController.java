@@ -1,5 +1,6 @@
 package mon_etab.ci.projet_mon_etab_v11.controller;
 
+import lombok.extern.slf4j.Slf4j;
 import lombok.RequiredArgsConstructor;
 import mon_etab.ci.projet_mon_etab_v11.dto.*;
 import mon_etab.ci.projet_mon_etab_v11.entity.*;
@@ -30,6 +31,7 @@ import java.util.stream.Collectors;
 @Controller
 @RequestMapping("/parent")
 @RequiredArgsConstructor
+@Slf4j
 public class ParentMvcController {
 
     private final ParentService parentService;
@@ -463,14 +465,14 @@ public class ParentMvcController {
         try {
             var enfant = eleveService.getEleveById(enfantId);
             if (enfant != null) {
-                System.out.println("DEBUG: Enfant trouvé: " + enfant.getNom() + " " + enfant.getPrenom());
+                log.debug("DEBUG: Enfant trouvé: " + enfant.getNom() + " " + enfant.getPrenom());
                 
                 if (enfant.getClasse() != null) {
-                    System.out.println("DEBUG: Classe de l'enfant: " + enfant.getClasse().getNom() + " (ID: " + enfant.getClasse().getId() + ")");
+                    log.debug("DEBUG: Classe de l'enfant: " + enfant.getClasse().getNom() + " (ID: " + enfant.getClasse().getId() + ")");
                     
                     // Approche 1: Essayer via les cours de la classe
                     var coursClasse = coursService.getCoursByClasse(enfant.getClasse().getId());
-                    System.out.println("DEBUG: Cours trouvés pour la classe: " + coursClasse.size());
+                    log.debug("DEBUG: Cours trouvés pour la classe: " + coursClasse.size());
                     
                     if (!coursClasse.isEmpty()) {
                         var enseignantsViaCours = coursClasse.stream()
@@ -479,7 +481,7 @@ public class ParentMvcController {
                             .distinct()
                             .collect(Collectors.toList());
                         
-                        System.out.println("DEBUG: Enseignants via cours: " + enseignantsViaCours.size());
+                        log.debug("DEBUG: Enseignants via cours: " + enseignantsViaCours.size());
                         
                         if (!enseignantsViaCours.isEmpty()) {
                             return enseignantsViaCours;
@@ -488,7 +490,7 @@ public class ParentMvcController {
                     
                     // Approche 2: Fallback vers relation directe enseignant-classe
                     var enseignantsParClasse = enseignantService.getEnseignantsByClasse(enfant.getClasse().getId());
-                    System.out.println("DEBUG: Enseignants trouvés par classe: " + enseignantsParClasse.size());
+                    log.debug("DEBUG: Enseignants trouvés par classe: " + enseignantsParClasse.size());
                     
                     if (!enseignantsParClasse.isEmpty()) {
                         return enseignantsParClasse;
@@ -496,7 +498,7 @@ public class ParentMvcController {
                     
                     // Approche 3: Tous les enseignants actifs
                     var tousEnseignants = enseignantService.getAllEnseignants();
-                    System.out.println("DEBUG: Total enseignants dans la base: " + tousEnseignants.size());
+                    log.debug("DEBUG: Total enseignants dans la base: " + tousEnseignants.size());
                     
                     // Filtrer les enseignants qui ont au moins une classe ou matière assignée
                     var enseignantsActifs = tousEnseignants.stream()
@@ -504,20 +506,19 @@ public class ParentMvcController {
                                       (ens.getMatieres() != null && !ens.getMatieres().isEmpty()))
                         .collect(Collectors.toList());
                     
-                    System.out.println("DEBUG: Enseignants actifs (avec classes/matières): " + enseignantsActifs.size());
+                    log.debug("DEBUG: Enseignants actifs (avec classes/matières): " + enseignantsActifs.size());
                     
                     return enseignantsActifs.isEmpty() ? tousEnseignants : enseignantsActifs;
                 } else {
-                    System.out.println("DEBUG: Enfant sans classe assignée");
+                    log.debug("DEBUG: Enfant sans classe assignée");
                     return enseignantService.getAllEnseignants();
                 }
             } else {
-                System.out.println("DEBUG: Enfant non trouvé avec ID: " + enfantId);
+                log.debug("DEBUG: Enfant non trouvé avec ID: " + enfantId);
             }
             return java.util.Collections.emptyList();
         } catch (Exception e) {
-            System.out.println("DEBUG: Erreur dans getEnseignantsParEnfant: " + e.getMessage());
-            e.printStackTrace();
+            log.error("DEBUG: Erreur dans getEnseignantsParEnfant: " + e.getMessage(), e);
             return enseignantService.getAllEnseignants(); // Fallback vers tous les enseignants
         }
     }
@@ -697,7 +698,7 @@ public class ParentMvcController {
             }
 
               // Debug
-            System.out.println("[DBG] banque(): parentEmail=" + (parent != null ? parent.getEmail() : "null")
+            log.debug("[DBG] banque(): parentEmail=" + (parent != null ? parent.getEmail() : "null")
                     + " accountId=" + parentAccountId
                     + " accountNumber=" + parentAccountNumber);
 
@@ -728,7 +729,7 @@ public class ParentMvcController {
             }
 
             // Debug
-            System.out.println("[DBG] banque(): parentEmail=" + (parent != null ? parent.getEmail() : "null")
+            log.debug("[DBG] banque(): parentEmail=" + (parent != null ? parent.getEmail() : "null")
                     + " accountId=" + parentAccountId
                     + " accountNumber=" + parentAccountNumber);
         } catch (Exception e) {

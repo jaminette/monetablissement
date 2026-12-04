@@ -1,5 +1,6 @@
 package mon_etab.ci.projet_mon_etab_v11.controller;
 
+import lombok.extern.slf4j.Slf4j;
 import lombok.RequiredArgsConstructor;
 import mon_etab.ci.projet_mon_etab_v11.dto.CreateAccountResponse;
 import mon_etab.ci.projet_mon_etab_v11.service.inter.BankIntegrationService;
@@ -23,6 +24,7 @@ import mon_etab.ci.projet_mon_etab_v11.repository.AlertRepository;
 @Controller
 @RequestMapping("/parent/banque")
 @RequiredArgsConstructor
+@Slf4j
 public class ParentBanqueAccountController {
 
     private final BankIntegrationService bankIntegrationService;
@@ -93,7 +95,7 @@ public class ParentBanqueAccountController {
             CreateAccountResponse resp = bankIntegrationService.createPersonalAccountPublic(payload);
 
             // 3) Log détaillé de la réponse
-            System.out.println("[DBG] createPersonalAccountPublic -> success=" + (resp != null ? resp.getSuccess() : null)
+            log.debug("[DBG] createPersonalAccountPublic -> success=" + (resp != null ? resp.getSuccess() : null)
                     + " status=" + (resp != null ? resp.getStatus() : null)
                     + " accountId=" + (resp != null ? resp.getAccountId() : null)
                     + " accountNumber=" + (resp != null ? resp.getAccountNumber() : null)
@@ -118,7 +120,7 @@ public class ParentBanqueAccountController {
                 if (principal != null) {
                     var parent = parentService.getParentByEmail(principal.getName()); // même clé que pour l’affichage
                     if (parent == null) {
-                        System.out.println("[ERR] Parent introuvable pour principal=" + principal.getName());
+                        log.warn("[ERR] Parent introuvable pour principal=" + principal.getName());
                         ra.addFlashAttribute("warn", "Compte créé à la banque, mais parent introuvable localement.");
                     } else {
                         // Sauvegarder l'accountId si fourni
@@ -136,15 +138,15 @@ public class ParentBanqueAccountController {
 
                         // Relecture et log
                         var after = parentService.getParentByEmail(principal.getName());
-                        System.out.println("[DBG] Parent mis à jour avec accountId=" + after.getCompteBancaireId()
+                        log.debug("[DBG] Parent mis à jour avec accountId=" + after.getCompteBancaireId()
                                 + " accountNumber=" + after.getCompteBancaireNumero());
                     }
                 } else {
-                    System.out.println("[DBG] Principal null: impossible de lier localement.");
+                    log.debug("[DBG] Principal null: impossible de lier localement.");
                     ra.addFlashAttribute("warn", "Compte créé, mais utilisateur non identifié pour le lien local.");
                 }
             } catch (Exception persistEx) {
-                System.out.println("[ERR] Échec de liaison locale du compte parent -> " + persistEx.getMessage());
+                log.warn("[ERR] Échec de liaison locale du compte parent -> " + persistEx.getMessage());
                 ra.addFlashAttribute("warn", "Compte créé, mais lien local non enregistré: " + persistEx.getMessage());
             } {
                 // 6) Gestion claire des erreurs renvoyées par la banque
@@ -267,7 +269,7 @@ public class ParentBanqueAccountController {
                     ? periodParam : this.defaultPeriod;               // champ @Value existant dans la classe
 
             // 5) Debug avant appel
-            System.out.println("[PAY][DBG] parent=" + debitAccountNumber
+            log.debug("[PAY][DBG] parent=" + debitAccountNumber
                     + " est=" + schoolEstablishmentId
                     + " student_id=" + studentExternalId
                     + " year=" + academicYear
@@ -320,7 +322,7 @@ public class ParentBanqueAccountController {
                                     .build();
                     alertRepository.save(alert);
                 } catch (Exception e) {
-                    System.out.println("[WARN] Impossible d'enregistrer l'alerte inscription: " + e.getMessage());
+                    log.warn("[WARN] Impossible d'enregistrer l'alerte inscription: " + e.getMessage());
                 }
 
                 ra.addFlashAttribute("success",

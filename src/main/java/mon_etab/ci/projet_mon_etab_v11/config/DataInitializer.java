@@ -43,8 +43,8 @@ public class DataInitializer implements CommandLineRunner {
     public void run(String... args) throws Exception {
         // Afficher un résumé des données existantes mais NE PAS quitter pour permettre l'idempotence
         long usersCount = utilisateurRepository.count();
-        System.out.println("=== INITIALISATION DES DONNÉES (mode idempotent) ===");
-        System.out.println("Utilisateurs existants : " + usersCount);
+        log.info("=== INITIALISATION DES DONNÉES (mode idempotent) ===");
+        log.info("Utilisateurs existants : " + usersCount);
 
         // Classes (get or create)
         Classe sixiemeA = getOrCreateClasse("6ème A");
@@ -240,8 +240,8 @@ public class DataInitializer implements CommandLineRunner {
         createTestAbsences(eleve6);
         createTestAbsences(eleve7);
 
-        System.out.println("=== DONNÉES DE TEST CRÉÉES/MISES À JOUR ===");
-        System.out.println("Total utilisateurs : " + utilisateurRepository.count());
+        log.info("=== DONNÉES DE TEST CRÉÉES/MISES À JOUR ===");
+        log.info("Total utilisateurs : " + utilisateurRepository.count());
     }
 
     private Classe getOrCreateClasse(String nom) {

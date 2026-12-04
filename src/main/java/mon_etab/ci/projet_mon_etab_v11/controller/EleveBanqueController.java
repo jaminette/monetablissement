@@ -1,5 +1,6 @@
 package mon_etab.ci.projet_mon_etab_v11.controller;
 
+import lombok.extern.slf4j.Slf4j;
 import lombok.RequiredArgsConstructor;
 import mon_etab.ci.projet_mon_etab_v11.dto.PaymentRequest;
 import mon_etab.ci.projet_mon_etab_v11.dto.CreateStudentAccountRequest;
@@ -22,6 +23,7 @@ import java.util.UUID;
 @Controller
 @RequestMapping("/eleve")
 @RequiredArgsConstructor
+@Slf4j
 public class EleveBanqueController {
 
     private final EleveService eleveService;
@@ -390,8 +392,8 @@ public class EleveBanqueController {
                         "error", "Aucun compte trouvé pour ce personId"
                 ));
             }
-            System.out.println("[ELEVE][BANK] personId=" + (eleve!=null?eleve.getId():null));
-            System.out.println("[ELEVE][BANK] endpoint account-by-person configuré correctement ?");
+            log.debug("[ELEVE][BANK] personId=" + (eleve!=null?eleve.getId():null));
+            log.debug("[ELEVE][BANK] endpoint account-by-person configuré correctement ?");
 
             var bal = bankIntegrationService.getIntegrationBalanceByAccountNumber(acc.getAccountNumber());
             return org.springframework.http.ResponseEntity.ok(java.util.Map.of(

@@ -175,8 +175,8 @@
                                     <label class="form-label">Compte actif</label>
                                     <select class="form-control" name="compteBancaireActif">
                                         <option value="" th:selected="${enseignant == null || enseignant.compteBancaireActif == null}">-- Indiquer --</option>
-                                        <option value="true" th:selected="${enseignant != null && enseignant.compteBancaireActif}">Oui</option>
-                                        <option value="false" th:selected="${enseignant != null && !enseignant.compteBancaireActif}">Non</option>
+                                        <option value="true" th:selected="${enseignant != null && enseignant.compteBancaireActif == true}">Oui</option>
+                                        <option value="false" th:selected="${enseignant != null && enseignant.compteBancaireActif == false}">Non</option>
                                     </select>
                                 </div>
                                 <div class="col-md-6">

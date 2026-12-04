@@ -1,5 +1,6 @@
 package mon_etab.ci.projet_mon_etab_v11.controller;
 
+import lombok.extern.slf4j.Slf4j;
 import lombok.RequiredArgsConstructor;
 import mon_etab.ci.projet_mon_etab_v11.dto.*;
 import mon_etab.ci.projet_mon_etab_v11.enums.Trimestre;
@@ -15,6 +16,7 @@ import java.util.List;
 @Controller
 @RequestMapping("/eleve")
 @RequiredArgsConstructor
+@Slf4j
 public class EleveMvcController {
 
     private final EleveService eleveService;
@@ -64,14 +66,14 @@ public class EleveMvcController {
             EleveDTO eleve = eleveService.getEleveByEmail(principal.getName());
             model.addAttribute("eleve", eleve);
 
-            System.out.println("🔍 DEBUG - Élève connecté: " + eleve.getNom() + " " + eleve.getPrenom() + " (ID: " + eleve.getId() + ")");
+            log.debug("🔍 DEBUG - Élève connecté: " + eleve.getNom() + " " + eleve.getPrenom() + " (ID: " + eleve.getId() + ")");
 
             // Utiliser la nouvelle méthode qui fonctionne avec NoteEvaluation
             List<NotesParMatiereDTO> notesParMatiereT1 = noteService.getNotesGroupeesParMatiere(eleve.getId(), Trimestre.TRIMESTRE1);
             List<NotesParMatiereDTO> notesParMatiereT2 = noteService.getNotesGroupeesParMatiere(eleve.getId(), Trimestre.TRIMESTRE2);
             List<NotesParMatiereDTO> notesParMatiereT3 = noteService.getNotesGroupeesParMatiere(eleve.getId(), Trimestre.TRIMESTRE3);
 
-            System.out.println("🔍 DEBUG - NotesParMatiere: T1=" + notesParMatiereT1.size() + ", T2=" + notesParMatiereT2.size() + ", T3=" + notesParMatiereT3.size());
+            log.debug("🔍 DEBUG - NotesParMatiere: T1=" + notesParMatiereT1.size() + ", T2=" + notesParMatiereT2.size() + ", T3=" + notesParMatiereT3.size());
 
             // Extraire toutes les notes individuelles pour chaque trimestre
             List<NoteDTO> notesT1 = new ArrayList<>();
@@ -89,11 +91,11 @@ public class EleveMvcController {
                 notesT3.addAll(notesMatiere.getNotes());
             }
 
-            System.out.println("🔍 DEBUG - Notes extraites: T1=" + notesT1.size() + ", T2=" + notesT2.size() + ", T3=" + notesT3.size());
+            log.debug("🔍 DEBUG - Notes extraites: T1=" + notesT1.size() + ", T2=" + notesT2.size() + ", T3=" + notesT3.size());
 
             // Afficher le détail de chaque note pour T1
             for (NoteDTO note : notesT1) {
-                System.out.println("  📝 Note T1: " + note.getValeur() + "/20 - " + 
+                log.debug("  📝 Note T1: " + note.getValeur() + "/20 - " + 
                     (note.getMatiere() != null ? note.getMatiere().getNom() : "Matière null") + 
                     " - Type: " + note.getType() + 
                     " - Appréciation: " + note.getAppreciation());
@@ -108,15 +110,14 @@ public class EleveMvcController {
             Double moyenneT2 = noteService.calculerMoyenneTrimestrielle(eleve.getId(), Trimestre.TRIMESTRE2);
             Double moyenneT3 = noteService.calculerMoyenneTrimestrielle(eleve.getId(), Trimestre.TRIMESTRE3);
 
-            System.out.println("🔍 DEBUG - Moyennes: T1=" + moyenneT1 + ", T2=" + moyenneT2 + ", T3=" + moyenneT3);
+            log.debug("🔍 DEBUG - Moyennes: T1=" + moyenneT1 + ", T2=" + moyenneT2 + ", T3=" + moyenneT3);
 
             model.addAttribute("moyenneT1", moyenneT1);
             model.addAttribute("moyenneT2", moyenneT2);
             model.addAttribute("moyenneT3", moyenneT3);
 
         } catch (Exception e) {
-            System.err.println("❌ ERREUR dans notes(): " + e.getMessage());
-            e.printStackTrace();
+            log.error("❌ ERREUR dans notes(): " + e.getMessage(), e);
             model.addAttribute("error", "Erreur lors du chargement des notes: " + e.getMessage());
             model.addAttribute("eleve", null);
             model.addAttribute("notesT1", new ArrayList<NoteDTO>());

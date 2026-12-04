@@ -1,5 +1,6 @@
 package mon_etab.ci.projet_mon_etab_v11.service.impl;
 
+import lombok.extern.slf4j.Slf4j;
 import lombok.RequiredArgsConstructor;
 import mon_etab.ci.projet_mon_etab_v11.entity.Utilisateur;
 import mon_etab.ci.projet_mon_etab_v11.repository.UtilisateurRepository;
@@ -16,24 +17,25 @@ import java.util.Collections;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class CustomUserDetailsService implements UserDetailsService {
 
     private final UtilisateurRepository utilisateurRepository;
 
     @Override
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
-        System.out.println("=== DEBUG UserDetailsService ===");
-        System.out.println("Recherche utilisateur avec email: " + email);
+        log.debug("=== DEBUG UserDetailsService ===");
+        log.debug("Recherche utilisateur avec email: " + email);
         
         Utilisateur utilisateur = utilisateurRepository.findByEmail(email)
                 .orElseThrow(() -> {
-                    System.err.println("ERREUR: Utilisateur non trouvé pour email: " + email);
+                    log.warn("ERREUR: Utilisateur non trouvé pour email: " + email);
                     return new UsernameNotFoundException("Utilisateur non trouvé : " + email);
                 });
 
-        System.out.println("Utilisateur trouvé: " + utilisateur.getEmail());
-        System.out.println("Rôle: " + utilisateur.getRole());
-        System.out.println("Mot de passe hashé présent: " + (utilisateur.getMotDePasse() != null));
+        log.debug("Utilisateur trouvé: " + utilisateur.getEmail());
+        log.debug("Rôle: " + utilisateur.getRole());
+        log.debug("Mot de passe hashé présent: " + (utilisateur.getMotDePasse() != null));
         
         UserDetails userDetails = new User(
                 utilisateur.getEmail(),
@@ -41,8 +43,8 @@ public class CustomUserDetailsService implements UserDetailsService {
                 getAuthorities(utilisateur)
         );
         
-        System.out.println("UserDetails créé avec authorities: " + userDetails.getAuthorities());
-        System.out.println("=== FIN DEBUG UserDetailsService ===");
+        log.debug("UserDetails créé avec authorities: " + userDetails.getAuthorities());
+        log.debug("=== FIN DEBUG UserDetailsService ===");
         
         return userDetails;
     }

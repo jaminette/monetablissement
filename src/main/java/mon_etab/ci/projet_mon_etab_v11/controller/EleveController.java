@@ -2,14 +2,11 @@ package mon_etab.ci.projet_mon_etab_v11.controller;
 
 import lombok.RequiredArgsConstructor;
 import mon_etab.ci.projet_mon_etab_v11.dto.*;
-import mon_etab.ci.projet_mon_etab_v11.repository.EleveRepository;
 import mon_etab.ci.projet_mon_etab_v11.repository.EvaluationRepository;
-import mon_etab.ci.projet_mon_etab_v11.repository.NoteEvaluationRepository;
 import mon_etab.ci.projet_mon_etab_v11.service.inter.*;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -22,60 +19,7 @@ public class EleveController {
     private final CoursService coursService;
     private final NoteService noteService;
     private final AbsenceService absenceService;
-    private final NoteEvaluationRepository noteEvaluationRepository;
     private final EvaluationRepository evaluationRepository;
-    private final EleveRepository eleveRepository;
-
-
-
-
-    // ===== DEBUG ENDPOINT =====
-    @GetMapping("/{eleveId}/debug-notes")
-    public ResponseEntity<Map<String, Object>> debugNotes(@PathVariable Long eleveId) {
-        Map<String, Object> debug = new HashMap<>();
-        try {
-            // Notes classiques
-            List<NoteDTO> notesClassiques = noteService.getNotesByEleve(eleveId);
-            debug.put("notes_classiques_count", notesClassiques.size());
-            debug.put("notes_classiques", notesClassiques);
-
-            // Notes par trimestre
-            debug.put("notes_t1", noteService.getNotesByEleveAndTrimestre(eleveId, mon_etab.ci.projet_mon_etab_v11.enums.Trimestre.TRIMESTRE1));
-            debug.put("notes_t2", noteService.getNotesByEleveAndTrimestre(eleveId, mon_etab.ci.projet_mon_etab_v11.enums.Trimestre.TRIMESTRE2));
-            debug.put("notes_t3", noteService.getNotesByEleveAndTrimestre(eleveId, mon_etab.ci.projet_mon_etab_v11.enums.Trimestre.TRIMESTRE3));
-
-            // Informations élève
-            EleveDTO eleve = eleveService.getEleveById(eleveId);
-            debug.put("eleve_id", eleve.getId());
-            debug.put("eleve_nom", eleve.getNom() + " " + eleve.getPrenom());
-            debug.put("eleve_classe", eleve.getClasse() != null ? eleve.getClasse().getNom() : "Aucune");
-
-            // Vérifier les NoteEvaluation
-            var eleveEntity = eleveRepository.findById(eleveId).orElse(null);
-            if (eleveEntity != null) {
-                var notesEvaluation = noteEvaluationRepository.findByEleveOrderByEvaluationDateEvaluationDesc(eleveEntity);
-                debug.put("notes_evaluation_count", notesEvaluation.size());
-                debug.put("notes_evaluation", notesEvaluation.stream().map(ne -> {
-                    var map = new HashMap<String, Object>();
-                    map.put("id", ne.getId());
-                    map.put("note", ne.getNoteObtenue());
-                    map.put("statut", ne.getStatut());
-                    map.put("evaluation_type", ne.getEvaluation().getTypeNote());
-                    map.put("evaluation_date", ne.getEvaluation().getDateEvaluation());
-                    map.put("evaluation_statut", ne.getEvaluation().getStatut());
-                    map.put("matiere", ne.getEvaluation().getMatiere().getNom());
-                    return map;
-                }).toList());
-            }
-
-        } catch (Exception e) {
-            debug.put("error", e.getMessage());
-            e.printStackTrace();
-        }
-        return ResponseEntity.ok(debug);
-    }
-
-
 
     // ===== LISTE DES ÉLÈVES =====
     @GetMapping
