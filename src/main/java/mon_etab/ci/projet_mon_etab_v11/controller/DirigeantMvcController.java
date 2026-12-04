@@ -30,6 +30,7 @@ public class DirigeantMvcController {
 
     private final DirigeantService dirigeantService;
     private final mon_etab.ci.projet_mon_etab_v11.service.ParametresService parametresService;
+    private final mon_etab.ci.projet_mon_etab_v11.service.PrerequisService prerequisService;
     private final EleveService eleveService;
     private final EnseignantService enseignantService;
     private final ParentService parentService;
@@ -64,12 +65,19 @@ public class DirigeantMvcController {
             int nbCours = coursService.getAllCours().size();
             var etapes = List.of(
                     new EtapeDemarrage("Renseigner l'établissement", "Nom, coordonnées, année scolaire, banque",
-                            "/dirigeant/parametres", parametresService.identiteRenseignee()),
-                    new EtapeDemarrage("Créer les classes", "6ème A, 5ème B, Terminale D…", "/dirigeant/classes/nouvelle", !classes.isEmpty()),
-                    new EtapeDemarrage("Créer les matières", "Et fixer leurs coefficients par classe", "/dirigeant/matieres/nouvelle", nbMatieres > 0),
-                    new EtapeDemarrage("Ajouter les enseignants", "Avec leurs matières et leurs classes", "/dirigeant/enseignants/nouveau", !enseignants.isEmpty()),
-                    new EtapeDemarrage("Inscrire les élèves", "Le compte parent est créé en même temps", "/dirigeant/eleves/nouveau", !eleves.isEmpty()),
-                    new EtapeDemarrage("Planifier les cours", "Pour remplir les emplois du temps", "/dirigeant/cours/nouveau", nbCours > 0));
+                            "/dirigeant/parametres", parametresService.identiteRenseignee(), null),
+                    new EtapeDemarrage("Créer les classes", "6ème A, 5ème B, Terminale D…", "/dirigeant/classes/nouvelle",
+                            !classes.isEmpty(), message(prerequisService.pourClassesEtMatieres())),
+                    new EtapeDemarrage("Créer les matières", "Et fixer leurs coefficients par classe", "/dirigeant/matieres/nouvelle",
+                            nbMatieres > 0, message(prerequisService.pourClassesEtMatieres())),
+                    new EtapeDemarrage("Ajouter les enseignants", "Avec leurs matières et leurs classes", "/dirigeant/enseignants/nouveau",
+                            !enseignants.isEmpty(), message(prerequisService.pourEnseignants())),
+                    new EtapeDemarrage("Inscrire les élèves", "Le compte parent est créé en même temps", "/dirigeant/eleves/nouveau",
+                            !eleves.isEmpty(), message(prerequisService.pourEleves())),
+                    new EtapeDemarrage("Planifier les cours", "Pour remplir les emplois du temps", "/dirigeant/cours/nouveau",
+                            nbCours > 0, message(prerequisService.pourCours())));
+            model.addAttribute("prerequisEleves", message(prerequisService.pourEleves()));
+            model.addAttribute("prerequisCours", message(prerequisService.pourCours()));
             model.addAttribute("etapes", etapes);
             model.addAttribute("etapesFaites", etapes.stream().filter(EtapeDemarrage::fait).count());
 
@@ -178,5 +186,9 @@ public class DirigeantMvcController {
     }
 
     /** Étape du guide de démarrage affiché sur le tableau de bord. */
-    public record EtapeDemarrage(String titre, String detail, String lien, boolean fait) {}
+    public record EtapeDemarrage(String titre, String detail, String lien, boolean fait, String bloquee) {}
+
+    private static String message(mon_etab.ci.projet_mon_etab_v11.service.PrerequisService.Manque m) {
+        return m == null ? null : m.message();
+    }
 }

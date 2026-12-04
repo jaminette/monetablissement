@@ -9,8 +9,8 @@
         <div class="mt-crumbs"><span class="cur">Tableau de bord</span></div>
         <span class="mt-pill" th:text="${#temporals.format(#temporals.createNow(), 'EEEE d MMMM yyyy', #locale)}">jeudi 4 décembre 2026</span>
         <div class="mt-actions" style="margin-left:auto">
-            <a th:href="@{/dirigeant/cours/nouveau}" class="mt-btn2"><i class="fas fa-calendar-plus"></i>Planifier un cours</a>
-            <a th:href="@{/dirigeant/eleves/nouveau}" class="mt-btn"><i class="fas fa-plus"></i>Nouvel élève</a>
+            <a th:href="@{/dirigeant/cours/nouveau}" class="mt-btn2" th:classappend="${prerequisCours != null} ? 'off'" th:title="${prerequisCours}"><i class="fas fa-calendar-plus"></i>Planifier un cours</a>
+            <a th:href="@{/dirigeant/eleves/nouveau}" class="mt-btn" th:classappend="${prerequisEleves != null} ? 'off'" th:title="${prerequisEleves}"><i class="fas fa-plus"></i>Nouvel élève</a>
         </div>
     </div>
 </div>
@@ -35,10 +35,12 @@
             </div>
         </div>
         <ol class="mt-steps">
-            <li th:each="e, it : ${etapes}" th:classappend="${e.fait} ? 'fait'">
-                <span class="n"><i class="fas fa-check" th:if="${e.fait}"></i><th:block th:unless="${e.fait}" th:text="${it.count}">1</th:block></span>
-                <div class="grow"><div class="mt-t1" th:text="${e.titre}">Étape</div><div class="mt-t2" th:text="${e.detail}">Détail</div></div>
-                <a class="mt-btn2 sm" th:unless="${e.fait}" th:href="@{${e.lien}}">Commencer</a>
+            <li th:each="e, it : ${etapes}" th:classappend="${e.fait} ? 'fait' : (${e.bloquee != null} ? 'bloquee')">
+                <span class="n"><i class="fas fa-check" th:if="${e.fait}"></i><i class="fas fa-lock" th:if="${!e.fait and e.bloquee != null}"></i><th:block th:if="${!e.fait and e.bloquee == null}" th:text="${it.count}">1</th:block></span>
+                <div class="grow"><div class="mt-t1" th:text="${e.titre}">Étape</div>
+                    <div class="mt-t2" th:text="${!e.fait and e.bloquee != null} ? ${e.bloquee} : ${e.detail}">Détail</div></div>
+                <a class="mt-btn sm" th:if="${!e.fait and e.bloquee == null}" th:href="@{${e.lien}}">Commencer</a>
+                <span class="mt-pill" th:if="${!e.fait and e.bloquee != null}"><i class="fas fa-lock"></i>Verrouillée</span>
                 <span class="mt-pill ok" th:if="${e.fait}">Fait</span>
             </li>
         </ol>

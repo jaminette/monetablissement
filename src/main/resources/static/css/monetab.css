@@ -483,6 +483,10 @@ body.mt, body.mt-legacy { font-family: var(--mt-font) !important; font-size: 14p
 .mt-setting .desc { margin-top: 2px; font-size: 13px; color: var(--mt-muted); }
 
 /* Guide de démarrage */
+.mt-steps li.bloquee .mt-t1 { color: var(--mt-muted); }
+.mt-steps li.bloquee .mt-t2 { color: var(--mt-warnfg); }
+.mt-steps li.bloquee .n { background: var(--mt-panel); border-style: dashed; }
+.mt-btn.off, .mt-btn2.off { opacity: .5; pointer-events: none; }
 .mt-steps { list-style: none; margin: 0; padding: 0; counter-reset: etape; }
 .mt-steps li { display: flex; align-items: center; gap: 12px; padding: 10px 18px; border-top: 1px solid var(--mt-line); }
 .mt-steps li:first-child { border-top: 0; }

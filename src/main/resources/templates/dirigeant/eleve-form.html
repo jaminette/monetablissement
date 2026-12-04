@@ -68,9 +68,9 @@
         <section class="mt-section">
             <h3><i class="fas fa-school"></i>Scolarité</h3>
             <div class="mt-fields">
-                <div class="mt-field"><label for="classeId">Classe</label>
-                    <select class="form-select" id="classeId" name="classeId">
-                        <option value="">Pas encore affecté</option>
+                <div class="mt-field"><label for="classeId">Classe <span class="req">*</span></label>
+                    <select class="form-select" id="classeId" name="classeId" required>
+                        <option value="">Choisir une classe…</option>
                         <option th:each="classe : ${classes}" th:value="${classe.id}" th:text="${classe.nom}"
                                 th:selected="${eleve != null && eleve.classe != null && eleve.classe.id == classe.id}">6ème A</option>
                     </select>

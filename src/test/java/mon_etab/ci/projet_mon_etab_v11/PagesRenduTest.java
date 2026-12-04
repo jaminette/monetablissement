@@ -29,6 +29,14 @@ class PagesRenduTest {
 
     @Autowired MockMvc mvc;
     @Autowired EleveRepository eleveRepository;
+    @Autowired mon_etab.ci.projet_mon_etab_v11.service.ParametresService parametresService;
+
+    @org.junit.jupiter.api.BeforeEach
+    void etablissementConfigure() {
+        var p = parametresService.get();
+        p.setNom("Lycée de test");
+        parametresService.enregistrer(p);
+    }
 
     @ParameterizedTest(name = "{0} {1}")
     @CsvSource({
