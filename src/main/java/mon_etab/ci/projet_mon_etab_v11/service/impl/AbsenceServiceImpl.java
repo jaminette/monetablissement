@@ -202,7 +202,10 @@ public class AbsenceServiceImpl implements AbsenceService {
                         .nom(absence.getEleve().getNom())
                         .prenom(absence.getEleve().getPrenom())
                         .email(absence.getEleve().getEmail()) // si tu as l’email
-                        .classe(null) // ou construire un ClasseDTO si nécessaire
+                        .classe(absence.getEleve().getClasse() == null ? null
+                                : mon_etab.ci.projet_mon_etab_v11.dto.ClasseDTO.builder()
+                                        .id(absence.getEleve().getClasse().getId())
+                                        .nom(absence.getEleve().getClasse().getNom()).build())
                         .photoPath(absence.getEleve().getPhotoPath())
                         .build())
                 .date(absence.getDate())

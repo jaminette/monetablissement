@@ -156,11 +156,24 @@ public class EnseignantMvcController {
             model.addAttribute("classes", classes);
 
             // Récupérer les absences récentes (ex: 20 dernières)
-            var absencesRecentes = absenceService.getAbsencesRecentes(20);
+            // Uniquement les absences des classes de l'enseignant
+            var idsClasses = classes.stream().map(ClasseDTO::getId).collect(java.util.stream.Collectors.toSet());
+            var mesAbsences = absenceService.getAbsencesRecentes(500).stream()
+                    .filter(a -> a.getEleve() != null && a.getEleve().getClasse() != null
+                            && idsClasses.contains(a.getEleve().getClasse().getId()))
+                    .toList();
+            var absencesRecentes = mesAbsences.stream().limit(30).toList();
+            var aujourdhui = java.time.LocalDate.now();
+            java.util.Map<String, Object> stats = new java.util.HashMap<>();
+            stats.put("absencesAujourdhui", mesAbsences.stream().filter(a -> aujourdhui.equals(a.getDate())
+                    && a.getType() == mon_etab.ci.projet_mon_etab_v11.enums.AbsenceType.ABSENCE).count());
+            stats.put("retardsAujourdhui", mesAbsences.stream().filter(a -> aujourdhui.equals(a.getDate())
+                    && a.getType() == mon_etab.ci.projet_mon_etab_v11.enums.AbsenceType.LATE).count());
+            stats.put("nonJustifiees", mesAbsences.stream().filter(a -> a.getStatut() == mon_etab.ci.projet_mon_etab_v11.enums.AbsenceStatus.UNJUSTIFIED).count());
+            stats.put("enAttente", mesAbsences.stream().filter(a -> a.getStatut() == mon_etab.ci.projet_mon_etab_v11.enums.AbsenceStatus.PENDING).count());
             model.addAttribute("absencesRecentes", absencesRecentes);
 
             // Récupérer les statistiques (aujourd'hui / status)
-            var stats = absenceService.getStatistiquesAbsences();
             model.addAttribute("absencesAujourdhui", stats.getOrDefault("absencesAujourdhui", 0L));
             model.addAttribute("retardsAujourdhui", stats.getOrDefault("retardsAujourdhui", 0L));
             model.addAttribute("nonJustifiees", stats.getOrDefault("nonJustifiees", 0L));

@@ -45,6 +45,16 @@ public class CurrentUserAdvice {
         return libEleve() + "s";
     }
 
+    /** Frais d'inscription définis dans les paramètres (pré-remplissage du paiement). */
+    @ModelAttribute("fraisInscription")
+    public Double fraisInscription() {
+        try {
+            return parametresService.get().getFraisInscription();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     public record UtilisateurConnecte(String nomComplet, String prenom, String email, String initiales, String role) {}
 
     @ModelAttribute("moi")

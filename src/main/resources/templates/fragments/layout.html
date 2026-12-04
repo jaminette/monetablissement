@@ -74,7 +74,7 @@
             <th:block th:case="'parent'">
                 <a th:href="@{/parent/dashboard}" th:classappend="${actif == 'dashboard'} ? 'on'"><i class="fas fa-chart-pie"></i>Tableau de bord</a>
                 <a th:href="@{/parent/enfants}" th:classappend="${actif == 'enfants'} ? 'on'"><i class="fas fa-children"></i>Mes enfants</a>
-                <a th:href="@{/parent/messages}" th:classappend="${actif == 'messages'} ? 'on'"><i class="fas fa-envelope"></i>Messages</a>
+                <a th:href="@{/parent/messages}" th:classappend="${actif == 'messages'} ? 'on'"><i class="fas fa-envelope"></i>Contacter</a>
                 <a th:href="@{/parent/rendez-vous}" th:classappend="${actif == 'rendez-vous'} ? 'on'"><i class="fas fa-calendar-check"></i>Rendez-vous</a>
                 <a th:href="@{/parent/banque}" th:classappend="${actif == 'banque'} ? 'on'"><i class="fas fa-building-columns"></i>Banque</a>
             </th:block>

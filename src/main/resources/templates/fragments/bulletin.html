@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<!-- Bulletin par trimestre (élève et parent) : onglets T1/T2/T3, notes triées par matière. -->
+<th:block th:fragment="bulletin(notesT1, notesT2, notesT3)">
+    <div class="mt-head">
+        <div class="mt-seg" role="tablist" aria-label="Trimestre" id="ongletsTrimestre">
+            <button type="button" class="on" data-trimestre="1" role="tab" aria-selected="true">1er trimestre <b th:text="${notesT1 != null ? notesT1.size() : 0}">0</b></button>
+            <button type="button" data-trimestre="2" role="tab" aria-selected="false">2e trimestre <b th:text="${notesT2 != null ? notesT2.size() : 0}">0</b></button>
+            <button type="button" data-trimestre="3" role="tab" aria-selected="false">3e trimestre <b th:text="${notesT3 != null ? notesT3.size() : 0}">0</b></button>
+        </div>
+    </div>
+    <section class="mt-card" th:each="t : ${ {1, 2, 3} }" th:attr="data-panneau-trimestre=${t}" th:hidden="${t != 1}"
+             th:with="notes=${t == 1 ? notesT1 : (t == 2 ? notesT2 : notesT3)}">
+        <th:block th:if="${notes != null and !notes.empty}" th:with="moy=${#aggregates.avg(notes.?[valeur != null].![valeur])}">
+            <div class="mt-card-h">
+                <div><h2><i class="fas fa-star-half-stroke"></i><span th:text="${t == 1 ? '1er' : t + 'e'} + ' trimestre'">1er trimestre</span></h2>
+                    <p class="ds" th:text="${notes.size()} + ' note(s) publiée(s)'">0 note</p></div>
+                <div class="mt-actions">
+                    <span class="mt-pill mt-num" th:classappend="${moy >= 14} ? 'ok' : (${moy >= 10} ? 'info' : 'late')"
+                          th:text="'Moyenne ' + ${#numbers.formatDecimal(moy, 1, 2)} + ' / 20'">Moyenne 12,50 / 20</span>
+                </div>
+            </div>
+            <div class="mt-scroll">
+                <table class="mt-table">
+                    <thead><tr><th>Matière</th><th>Évaluation</th><th>Appréciation</th><th class="r">Note</th></tr></thead>
+                    <tbody>
+                    <tr th:each="n : ${notes}">
+                        <td class="mt-t1" th:text="${n.matiere != null ? n.matiere.nom : '—'}">Mathématiques</td>
+                        <td th:text="${n.type != null ? n.type.displayName : 'Évaluation'}">Contrôle</td>
+                        <td class="mt-muted" th:text="${n.appreciation != null and !n.appreciation.isEmpty() ? n.appreciation : '—'}">Bien</td>
+                        <td class="r"><span class="mt-pill mt-num" th:if="${n.valeur != null}"
+                                            th:classappend="${n.valeur >= 14} ? 'ok' : (${n.valeur >= 10} ? 'info' : 'late')"
+                                            th:text="${#numbers.formatDecimal(n.valeur, 1, 2)} + ' / 20'">15 / 20</span></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </th:block>
+        <div class="mt-empty" th:if="${notes == null or notes.empty}">
+            <div class="ic"><i class="fas fa-star-half-stroke"></i></div>
+            <h3>Pas encore de notes</h3><p>Les notes apparaissent dès que l'enseignant valide l'évaluation.</p>
+        </div>
+    </section>
+    <script>
+        document.getElementById('ongletsTrimestre').addEventListener('click', function (e) {
+            var b = e.target.closest('[data-trimestre]'); if (!b) return;
+            this.querySelectorAll('[data-trimestre]').forEach(function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); });
+            document.querySelectorAll('[data-panneau-trimestre]').forEach(function (p) { p.hidden = p.getAttribute('data-panneau-trimestre') !== b.getAttribute('data-trimestre'); });
+        });
+    </script>
+</th:block>
+</html>

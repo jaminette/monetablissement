@@ -1,682 +1,89 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <th:block th:replace="~{fragments/layout :: ressources}"></th:block>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Rendez-vous - Parent</title>
-    <link th:href="@{/css/style.css}" rel="stylesheet">
-</head>
-<body class="mt mt-legacy">
+<head th:replace="~{fragments/layout :: head('Rendez-vous')}"></head>
+<body class="mt">
 <header th:replace="~{fragments/layout :: appbar('parent', 'rendez-vous')}"></header>
-<div class="main-wrapper">
-    <!-- Sidebar -->
-    
+<div class="mt-control"><div class="in">
+    <button type="button" class="mt-btn" data-bs-toggle="modal" data-bs-target="#mRdv"><i class="fas fa-plus"></i>Demander un rendez-vous</button>
+    <div class="mt-crumbs"><span class="cur">Rendez-vous</span></div>
+</div></div>
+<main class="mt-page">
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+    <section class="mt-kpis" aria-label="Synthèse">
+        <div class="mt-kpi"><span class="ic" style="--c:#D9822B"><i class="fas fa-hourglass-half"></i></span>
+            <span><span class="t">En attente</span><span class="v d-block" th:text="${totalEnAttente != null ? totalEnAttente : 0}">0</span><span class="a">Réponse de l'enseignant</span></span></div>
+        <div class="mt-kpi"><span class="ic" style="--c:#0A6FC2"><i class="fas fa-calendar-check"></i></span>
+            <span><span class="t">Confirmés</span><span class="v d-block" th:text="${totalProgrammes != null ? totalProgrammes : 0}">0</span></span></div>
+        <div class="mt-kpi"><span class="ic" style="--c:#1F8F5A"><i class="fas fa-circle-check"></i></span>
+            <span><span class="t">Terminés</span><span class="v d-block" th:text="${totalTermines != null ? totalTermines : 0}">0</span></span></div>
+        <div class="mt-kpi"><span class="ic" style="--c:#B42318"><i class="fas fa-ban"></i></span>
+            <span><span class="t">Annulés</span><span class="v d-block" th:text="${totalAnnules != null ? totalAnnules : 0}">0</span></span></div>
+    </section>
 
-    <!-- Contenu principal -->
-    <div class="content-area">
-        <!-- Header -->
-        <div class="content-header mb-4">
-            <div class="d-flex justify-content-between align-items-center">
-                <div>
-                    <h1 class="h3 mb-1">Rendez-vous</h1>
-                    <p class="text-muted">Gérez vos rendez-vous avec les enseignants</p>
-                </div>
-                <div class="d-none d-md-block">
-                    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#nouveauRdvModal">
-                        <i class="fas fa-plus"></i> Nouveau rendez-vous
-                    </button>
-                </div>
-            </div>
+    <th:block th:each="bloc : ${ { {'À venir', rendezVousAVenir}, {'Passés', rendezVousPasses} } }">
+    <section class="mt-card mb-3">
+        <div class="mt-card-h"><h2><i class="fas fa-calendar-days"></i><span th:text="${bloc[0]}">À venir</span></h2></div>
+        <div class="mt-scroll" th:if="${bloc[1] != null and !bloc[1].empty}">
+            <table class="mt-table">
+                <thead><tr><th>Date</th><th>Enseignant</th><th>Motif</th><th>Statut</th></tr></thead>
+                <tbody>
+                <tr th:each="rdv : ${bloc[1]}">
+                    <td class="mt-num"><div class="mt-t1" th:text="${rdv.dateHeure != null ? #temporals.format(rdv.dateHeure, 'EEEE d MMMM', #locale) : '—'}">lundi 8 décembre</div>
+                        <div class="mt-t2" th:text="${rdv.dateHeure != null ? #temporals.format(rdv.dateHeure, 'HH:mm') : ''}">16:00</div></td>
+                    <td th:text="${rdv.enseignant != null ? rdv.enseignant.prenom + ' ' + rdv.enseignant.nom : '—'}">Pierre Martin</td>
+                    <td class="mt-muted" th:text="${rdv.motif != null and !rdv.motif.isEmpty() ? rdv.motif : '—'}">Résultats du trimestre</td>
+                    <td th:with="s=${rdv.statut != null ? rdv.statut.name() : ''}">
+                        <span class="mt-pill" th:classappend="${s == 'ACCEPTED'} ? 'info' : (${s == 'COMPLETED'} ? 'ok' : (${s == 'PENDING'} ? 'warn' : 'late'))"
+                              th:text="${s == 'PENDING'} ? 'En attente' : (${s == 'ACCEPTED'} ? 'Confirmé' : (${s == 'COMPLETED'} ? 'Terminé' : (${s == 'DECLINED'} ? 'Refusé' : 'Annulé')))">En attente</span></td>
+                </tr>
+                </tbody>
+            </table>
         </div>
+        <div class="mt-empty" th:if="${bloc[1] == null or bloc[1].empty}" style="padding:24px 16px"><p class="mb-0">Aucun rendez-vous.</p></div>
+    </section>
+    </th:block>
+</main>
 
-        <!-- Alertes -->
-        <div th:if="${error}" class="alert alert-danger">
-            <i class="fas fa-exclamation-circle"></i> <span th:text="${error}"></span>
-        </div>
-        <div th:if="${success}" class="alert alert-success">
-            <i class="fas fa-check-circle"></i> <span th:text="${success}"></span>
-        </div>
-
-        <!-- Statistiques -->
-        <div class="row mb-4">
-            <div class="col-md-3">
-                <div class="card stat-card">
-                    <div class="card-body text-center">
-                        <div class="stat-icon text-primary">
-                            <i class="fas fa-calendar-check fa-2x"></i>
-                        </div>
-                        <h3 class="stat-number text-primary" th:text="${totalProgrammes}">0</h3>
-                        <p class="stat-label">Rendez-vous programmés</p>
-                    </div>
-                </div>
+<div class="modal fade" id="mRdv" tabindex="-1" aria-labelledby="tRdv" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+        <form th:action="@{/parent/rendez-vous/nouveau}" method="post">
+            <div class="modal-header"><h2 class="modal-title" id="tRdv">Demander un rendez-vous</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button></div>
+            <div class="modal-body mt-stack" style="gap:6px">
+                <div class="mt-field"><label for="rEnfant">Enfant <span class="req">*</span></label>
+                    <select class="form-select" id="rEnfant" name="enfantId" required>
+                        <option value="">Choisir…</option>
+                        <option th:each="e : ${enfants}" th:value="${e.id}" th:text="${e.prenom + ' ' + e.nom}">Jean Dupont</option>
+                    </select></div>
+                <div class="mt-field"><label for="rEns">Enseignant <span class="req">*</span></label>
+                    <select class="form-select" id="rEns" name="enseignantId" required>
+                        <option value="">Choisir…</option>
+                        <option th:each="ens : ${enseignants}" th:value="${ens.id}" th:text="${ens.prenom + ' ' + ens.nom}">Pierre Martin</option>
+                    </select></div>
+                <div class="mt-field"><label for="rDate">Date <span class="req">*</span></label>
+                    <input type="date" class="form-control" id="rDate" name="date" required th:min="${#temporals.format(#temporals.createToday(), 'yyyy-MM-dd')}"></div>
+                <div class="mt-field"><label for="rHeure">Heure <span class="req">*</span></label>
+                    <input type="time" class="form-control" id="rHeure" name="heure" required min="07:30" max="18:00" step="900" value="16:00"></div>
+                <div class="mt-field"><label for="rMotif">Motif</label>
+                    <input class="form-control" id="rMotif" name="motif" maxlength="250" placeholder="Résultats, orientation, comportement…"></div>
             </div>
-            <div class="col-md-3">
-                <div class="card stat-card">
-                    <div class="card-body text-center">
-                        <div class="stat-icon text-success">
-                            <i class="fas fa-check-circle fa-2x"></i>
-                        </div>
-                        <h3 class="stat-number text-success" th:text="${totalTermines}">0</h3>
-                        <p class="stat-label">Rendez-vous terminés</p>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card stat-card">
-                    <div class="card-body text-center">
-                        <div class="stat-icon text-warning">
-                            <i class="fas fa-clock fa-2x"></i>
-                        </div>
-                        <h3 class="stat-number text-warning" th:text="${totalEnAttente}">0</h3>
-                        <p class="stat-label">En attente</p>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card stat-card">
-                    <div class="card-body text-center">
-                        <div class="stat-icon text-danger">
-                            <i class="fas fa-times-circle fa-2x"></i>
-                        </div>
-                        <h3 class="stat-number text-danger" th:text="${totalAnnules}">0</h3>
-                        <p class="stat-label">Annulés</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Prochains rendez-vous -->
-        <div class="card mb-4">
-            <div class="card-header">
-                <h5 class="mb-0">
-                    <i class="fas fa-calendar-alt text-primary"></i>
-                    Prochains rendez-vous
-                </h5>
-            </div>
-            <div class="card-body">
-                <div class="table-responsive">
-                    <table class="table table-hover">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Date</th>
-                                <th>Heure</th>
-                                <th>Enseignant</th>
-                                <th>Parent</th>
-                                <th>Statut</th>
-                                <th>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr th:each="rdv : ${rendezVousAVenir}">
-                                <td th:text="${#temporals.format(rdv.dateHeure, 'dd/MM/yyyy')}"></td>
-                                <td th:text="${#temporals.format(rdv.dateHeure, 'HH:mm')}"></td>
-                                <td th:text="${rdv.enseignant != null ? rdv.enseignant.prenom + ' ' + rdv.enseignant.nom : 'Enseignant'}"></td>
-                                <td th:text="${parent != null ? parent.prenom + ' ' + parent.nom : '-'}"></td>
-                                <td>
-                                    <span th:if="${rdv.statut == null || rdv.statut.name() == 'PENDING'}" class="badge bg-warning">En attente</span>
-                                    <span th:if="${rdv.statut != null && rdv.statut.name() == 'ACCEPTED'}" class="badge bg-success">Accepté</span>
-                                    <span th:if="${rdv.statut != null && rdv.statut.name() == 'DECLINED'}" class="badge bg-danger">Refusé</span>
-                                    <span th:if="${rdv.statut != null && rdv.statut.name() == 'CANCELLED'}" class="badge bg-danger">Annulé</span>
-                                    <span th:if="${rdv.statut != null && rdv.statut.name() == 'COMPLETED'}" class="badge bg-secondary">Terminé</span>
-                                </td>
-                                <td>
-                                    <button class="btn btn-sm btn-outline-primary me-1" title="Modifier">
-                                        <i class="fas fa-edit"></i>
-                                    </button>
-                                    <button class="btn btn-sm btn-outline-danger" title="Annuler">
-                                        <i class="fas fa-times"></i>
-                                    </button>
-                                </td>
-                            </tr>
-                            <tr th:if="${rendezVousAVenir == null or #lists.isEmpty(rendezVousAVenir)}">
-                                <td colspan="6" class="text-center text-muted py-4">
-                                    <i class="fas fa-calendar-times fa-2x mb-2"></i><br>
-                                    Aucun rendez-vous programmé
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-
-        <!-- Historique des rendez-vous -->
-        <div class="card mb-4">
-            <div class="card-header">
-                <h5 class="mb-0">
-                    <i class="fas fa-history text-primary"></i>
-                    Historique des rendez-vous
-                </h5>
-            </div>
-            <div class="card-body">
-                <div class="table-responsive">
-                    <table class="table table-hover">
-                        <thead class="table-light">
-                            <tr>
-                                <th>Date</th>
-                                <th>Heure</th>
-                                <th>Enseignant</th>
-                                <th>Parent</th>
-                                <th>Statut</th>
-                                <th>Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr th:each="rdv : ${rendezVousPasses}">
-                                <td th:text="${#temporals.format(rdv.dateHeure, 'dd/MM/yyyy HH:mm')}"></td>
-                                <td th:text="${rdv.enseignant != null ? rdv.enseignant.prenom + ' ' + rdv.enseignant.nom : 'Enseignant'}"></td>
-                                <td th:text="${parent != null ? parent.prenom + ' ' + parent.nom : '-'}"></td>
-                                <td>
-                                    <span th:if="${rdv.statut == null || rdv.statut.name() == 'PENDING'}" class="badge bg-warning">En attente</span>
-                                    <span th:if="${rdv.statut != null && rdv.statut.name() == 'ACCEPTED'}" class="badge bg-success">Accepté</span>
-                                    <span th:if="${rdv.statut != null && rdv.statut.name() == 'DECLINED'}" class="badge bg-danger">Refusé</span>
-                                    <span th:if="${rdv.statut != null && rdv.statut.name() == 'CANCELLED'}" class="badge bg-danger">Annulé</span>
-                                    <span th:if="${rdv.statut != null && rdv.statut.name() == 'COMPLETED'}" class="badge bg-secondary">Terminé</span>
-                                </td>
-                                <td>
-                                    <button class="btn btn-sm btn-outline-info" title="Détails">
-                                        <i class="fas fa-eye"></i>
-                                    </button>
-                                </td>
-                            </tr>
-                            <tr th:if="${rendezVousPasses == null or #lists.isEmpty(rendezVousPasses)}">
-                                <td colspan="5" class="text-center text-muted py-4">
-                                    <i class="fas fa-history fa-2x mb-2"></i><br>
-                                    Aucun rendez-vous passé
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </div>
+            <div class="modal-footer"><button type="button" class="mt-btn2" data-bs-dismiss="modal">Annuler</button>
+                <button type="submit" class="mt-btn">Envoyer la demande</button></div>
+        </form>
+    </div></div>
 </div>
-
-<!-- Modal Nouveau Rendez-vous -->
-<div class="modal fade" id="nouveauRdvModal" tabindex="-1">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">
-                    <i class="fas fa-calendar-plus text-primary"></i>
-                    Nouveau rendez-vous
-                </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-            </div>
-            <div class="modal-body">
-                <form id="nouveauRendezVousForm" action="/parent/rendez-vous/nouveau" method="post"><input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                    <div class="mb-3">
-                        <label for="enfantRendezVous" class="form-label">
-                            <i class="fas fa-child me-2"></i>Enfant concerné
-                        </label>
-                        <select class="form-select" id="enfantRendezVous" name="enfantId" required>
-                            <option value="">Sélectionnez un enfant</option>
-                            <option th:each="enfant : ${enfants}" 
-                                    th:value="${enfant.id}" 
-                                    th:text="${enfant.prenom + ' ' + enfant.nom}">
-                            </option>
-                        </select>
-                    </div>
-
-                    <div class="mb-3">
-                        <label for="enseignantRendezVous" class="form-label">
-                            <i class="fas fa-chalkboard-teacher me-2"></i>Enseignant
-                        </label>
-                        <select class="form-select" id="enseignantRendezVous" name="enseignantId" required>
-                            <option value="">Sélectionnez d'abord un enfant</option>
-                            <option th:each="enseignant : ${enseignants}" 
-                                    th:value="${enseignant.id}" 
-                                    th:text="${enseignant.prenom + ' ' + enseignant.nom}">
-                            </option>
-                        </select>
-                        <div id="loadingEnseignants" class="d-none">
-                            <small class="text-muted">
-                                <i class="fas fa-spinner fa-spin me-1"></i>Chargement des enseignants...
-                            </small>
-                        </div>
-                    </div>
-
-                    <div class="row">
-                        <div class="col-md-6">
-                            <label for="dateRendezVous" class="form-label">
-                                <i class="fas fa-calendar me-2"></i>Date souhaitée
-                            </label>
-                            <input type="date" class="form-control" id="dateRendezVous" name="date" required>
-                        </div>
-                        <div class="col-md-6">
-                            <label for="heureRendezVous" class="form-label">
-                                <i class="fas fa-clock me-2"></i>Heure souhaitée
-                            </label>
-                            <select class="form-select" id="heureRendezVous" name="heure" required>
-                                <option value="">Choisir l'heure</option>
-                                <option value="08:00">08:00</option>
-                                <option value="09:00">09:00</option>
-                                <option value="10:00">10:00</option>
-                                <option value="11:00">11:00</option>
-                                <option value="14:00">14:00</option>
-                                <option value="15:00">15:00</option>
-                                <option value="16:00">16:00</option>
-                                <option value="17:00">17:00</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div class="mb-3 mt-3">
-                        <label for="motifRendezVous" class="form-label">
-                            <i class="fas fa-comment me-2"></i>Motif du rendez-vous
-                        </label>
-                        <textarea class="form-control" id="motifRendezVous" name="motif" rows="3" 
-                                  placeholder="Décrivez brièvement l'objet du rendez-vous..." required></textarea>
-                    </div>
-                </form>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                    <i class="fas fa-times me-2"></i>Annuler
-                </button>
-                <button type="submit" form="nouveauRendezVousForm" class="btn btn-primary">
-                    <i class="fas fa-paper-plane me-2"></i>Demander le rendez-vous
-                </button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
 <script>
-    // Gestion de la soumission du formulaire
-    const form = document.getElementById('nouveauRendezVousForm');
-    if (form) {
-        form.addEventListener('submit', function(e) {
-            const submitBtn = document.querySelector('button[type="submit"][form="nouveauRendezVousForm"]');
-            if (submitBtn) {
-                submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Envoi en cours...';
-                submitBtn.disabled = true;
-            }
-        });
-    }
-
-    // Filtrage des enseignants selon l'enfant sélectionné
-    const enfantSelect = document.getElementById('enfantRendezVous');
-    const enseignantSelect = document.getElementById('enseignantRendezVous');
-    
-    if (enfantSelect && enseignantSelect) {
-        enfantSelect.addEventListener('change', function() {
-            const enfantId = this.value;
-            
-            // Réinitialiser la liste des enseignants
-            enseignantSelect.innerHTML = '<option value="">Sélectionnez d\'abord un enfant</option>';
-            
-            if (enfantId) {
-                // Afficher un indicateur de chargement
-                enseignantSelect.innerHTML = '<option value="">Chargement des enseignants...</option>';
-                enseignantSelect.disabled = true;
-                
-                // Récupérer les enseignants de la classe de l'enfant
-                fetch(`/parent/api/enseignants-par-enfant/${enfantId}`)
-                    .then(response => response.json())
-                    .then(enseignants => {
-                        console.log('DEBUG: Réponse API enseignants:', enseignants);
-                        enseignantSelect.innerHTML = '<option value="">Sélectionnez un enseignant</option>';
-                        
-                        if (enseignants.length > 0) {
-                            enseignants.forEach(enseignant => {
-                                console.log('DEBUG: Enseignant:', enseignant);
-                                const option = document.createElement('option');
-                                option.value = enseignant.id;
-                                option.textContent = `${enseignant.prenom} ${enseignant.nom}`;
-                                if (enseignant.matiere && enseignant.matiere.nom) {
-                                    option.textContent += ` (${enseignant.matiere.nom})`;
-                                }
-                                enseignantSelect.appendChild(option);
-                            });
-                        } else {
-                            console.log('DEBUG: Aucun enseignant reçu');
-                            enseignantSelect.innerHTML = '<option value="">Aucun enseignant trouvé pour cette classe</option>';
-                        }
-                        
-                        enseignantSelect.disabled = false;
-                    })
-                    .catch(error => {
-                        console.error('Erreur lors du chargement des enseignants:', error);
-                        enseignantSelect.innerHTML = '<option value="">Erreur de chargement</option>';
-                        enseignantSelect.disabled = false;
-                    });
-            } else {
-                enseignantSelect.disabled = false;
-            }
-        });
-    }
+    // Enseignants de l'enfant choisi (repli : tous les enseignants)
+    document.getElementById('rEnfant').addEventListener('change', function () {
+        var sel = document.getElementById('rEns'); if (!this.value) return;
+        fetch('/parent/api/enseignants-par-enfant/' + this.value).then(function (r) { return r.json(); }).then(function (liste) {
+            if (!liste.length) return;
+            sel.innerHTML = '<option value="">Choisir…</option>' + liste.map(function (e) {
+                var o = document.createElement('option'); o.value = e.id; o.textContent = e.prenom + ' ' + e.nom; return o.outerHTML;
+            }).join('');
+        }).catch(function () {});
+    });
 </script>
-
-<style>
-:root {
-    --primary-color: #3498db;
-    --primary-dark: #2980b9;
-    --secondary-color: #95a5a6;
-    --success-color: #2ecc71;
-    --info-color: #16a085;
-    --warning-color: #f1c40f;
-    --danger-color: #e74c3c;
-    --light-color: #ecf0f1;
-    --dark-color: #2c3e50;
-    --sidebar-bg: #34495e;
-    --sidebar-hover: #3d566e;
-    --content-bg: #f8f9fa;
-}
-
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
-
-body {
-    font-family: 'Inter', sans-serif;
-    background-color: var(--content-bg);
-    color: var(--dark-color);
-    line-height: 1.6;
-}
-
-.main-wrapper {
-    display: flex;
-    min-height: 100vh;
-}
-
-.sidebar {
-    width: 280px;
-    background: var(--sidebar-bg);
-    color: white;
-    position: fixed;
-    height: 100vh;
-    overflow-y: auto;
-    z-index: 1000;
-    transition: all 0.3s ease;
-}
-
-.sidebar-brand {
-    padding: 1.5rem;
-    border-bottom: 1px solid rgba(255,255,255,0.1);
-}
-
-.brand-content {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-}
-
-.brand-icon {
-    width: 50px;
-    height: 50px;
-    background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
-    border-radius: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.5rem;
-    color: white;
-}
-
-.brand-content h2 {
-    font-size: 1.5rem;
-    font-weight: 700;
-    margin: 0;
-}
-
-.brand-content p {
-    margin: 0;
-    font-size: 0.85rem;
-    opacity: 0.8;
-}
-
-.user-info {
-    padding: 1.5rem;
-    border-bottom: 1px solid rgba(255,255,255,0.1);
-}
-
-.user-content {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-}
-
-.avatar {
-    width: 45px;
-    height: 45px;
-    background: linear-gradient(135deg, var(--success-color), var(--info-color));
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.2rem;
-}
-
-.user-details h6 {
-    font-weight: 600;
-    margin: 0;
-}
-
-.user-details small {
-    opacity: 0.8;
-}
-
-.sidebar-menu {
-    list-style: none;
-    padding: 1rem 0;
-}
-
-.sidebar-item {
-    margin: 0.25rem 0;
-}
-
-.sidebar-link {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    padding: 0.75rem 1.5rem;
-    color: rgba(255,255,255,0.8);
-    text-decoration: none;
-    transition: all 0.3s ease;
-    position: relative;
-}
-
-.sidebar-link:hover {
-    background: var(--sidebar-hover);
-    color: white;
-}
-
-.sidebar-link.active {
-    background: var(--sidebar-hover);
-    color: white;
-}
-
-.sidebar-link i {
-    width: 20px;
-    text-align: center;
-}
-
-.active-indicator {
-    position: absolute;
-    right: 0;
-    top: 0;
-    bottom: 0;
-    width: 4px;
-    background: var(--primary-color);
-    border-radius: 2px 0 0 2px;
-}
-
-.logout-section {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    padding: 1.5rem;
-    border-top: 1px solid rgba(255,255,255,0.1);
-}
-
-.btn-logout {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
-    width: 100%;
-    padding: 0.75rem;
-    background: transparent;
-    border: 1px solid rgba(255,255,255,0.2);
-    color: rgba(255,255,255,0.8);
-    border-radius: 8px;
-    cursor: pointer;
-    transition: all 0.3s ease;
-}
-
-.btn-logout:hover {
-    background: rgba(52,152,219,0.1);
-    border-color: var(--primary-color);
-    color: var(--primary-color);
-}
-
-.content-area {
-    margin-left: 280px;
-    padding: 2rem;
-    width: calc(100% - 280px);
-    min-height: 100vh;
-    animation: fadeInUp 0.6s ease;
-}
-
-@keyframes fadeInUp {
-    from {
-        opacity: 0;
-        transform: translateY(30px);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0);
-    }
-}
-
-.content-header h1 {
-    font-weight: 700;
-    color: var(--dark-color);
-}
-
-.card {
-    border: none;
-    border-radius: 12px;
-    box-shadow: 0 2px 10px rgba(0,0,0,0.08);
-    transition: all 0.3s ease;
-}
-
-.card:hover {
-    box-shadow: 0 5px 20px rgba(0,0,0,0.12);
-}
-
-.stat-card {
-    border-left: 4px solid var(--primary-color);
-}
-
-.stat-icon {
-    margin-bottom: 1rem;
-}
-
-.stat-number {
-    font-size: 2rem;
-    font-weight: 700;
-    margin-bottom: 0.5rem;
-}
-
-.stat-label {
-    font-size: 0.9rem;
-    color: #6c757d;
-    margin: 0;
-}
-
-.btn {
-    border-radius: 8px;
-    font-weight: 500;
-    padding: 0.5rem 1rem;
-    transition: all 0.3s ease;
-}
-
-.btn-primary {
-    background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
-    border: none;
-}
-
-.btn-primary:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 5px 15px rgba(52,152,219,0.3);
-}
-
-.table {
-    border-radius: 8px;
-    overflow: hidden;
-}
-
-.table th {
-    background: var(--light-color);
-    border: none;
-    font-weight: 600;
-    color: var(--dark-color);
-}
-
-.table td {
-    border-color: #e9ecef;
-    vertical-align: middle;
-}
-
-.avatar-sm {
-    width: 40px;
-    height: 40px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.alert {
-    border: none;
-    border-radius: 8px;
-    padding: 1rem 1.5rem;
-}
-
-.modal-content {
-    border-radius: 12px;
-    border: none;
-}
-
-.modal-header {
-    border-bottom: 1px solid #e9ecef;
-    padding: 1.5rem;
-}
-
-.modal-body {
-    padding: 1.5rem;
-}
-
-.modal-footer {
-    border-top: 1px solid #e9ecef;
-    padding: 1.5rem;
-}
-
-@media (max-width: 768px) {
-    .sidebar {
-        width: 70px;
-    }
-    
-    .sidebar .brand-content div:last-child,
-    .sidebar .user-details,
-    .sidebar-link span {
-        display: none;
-    }
-    
-    .content-area {
-        margin-left: 70px;
-        width: calc(100% - 70px);
-    }
-}
-</style>
-
-<script th:src="@{/js/monetab.js}"></script>
 </body>
 </html>

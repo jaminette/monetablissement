@@ -483,6 +483,9 @@ body.mt, body.mt-legacy { font-family: var(--mt-font) !important; font-size: 14p
 .mt-setting .titre { font-weight: 600; color: #1F2A44; }
 .mt-setting .desc { margin-top: 2px; font-size: 13px; color: var(--mt-muted); }
 
+button.mt-kcard { font: inherit; background: #fff; }
+button.mt-kcard.on { box-shadow: 0 0 0 2px var(--mt-pri) !important; }
+
 /* Guide de démarrage */
 .mt-steps li.bloquee .mt-t1 { color: var(--mt-muted); }
 .mt-steps li.bloquee .mt-t2 { color: var(--mt-warnfg); }
