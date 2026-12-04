@@ -20,7 +20,7 @@ public class AuthMvcController {
         return "auth/login";
     }
 
-    @GetMapping("/")
+    @GetMapping("/tableau-de-bord")
     public String redirectToDashboard(Authentication authentication) {
         if (authentication == null) {
             return "redirect:/login";

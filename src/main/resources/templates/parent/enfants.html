@@ -5,7 +5,8 @@
 <header th:replace="~{fragments/layout :: appbar('parent', 'enfants')}"></header>
 <div class="mt-control"><div class="in">
     <div class="mt-crumbs"><span class="cur">Mes enfants</span></div>
-    <span class="mt-count" style="margin-left:auto" th:if="${enfants != null}" th:text="${enfants.size()} + (${enfants.size() > 1} ? ' enfants' : ' enfant')">1 enfant</span>
+    <a th:if="${enfants != null and !enfants.empty}" th:href="@{/parent/cartes}" class="mt-btn2" style="margin-left:auto"><i class="fas fa-id-card"></i>Cartes scolaires</a>
+    <span class="mt-count" th:if="${enfants != null}" th:text="${enfants.size()} + (${enfants.size() > 1} ? ' enfants' : ' enfant')">1 enfant</span>
 </div></div>
 <main class="mt-page">
     <th:block th:replace="~{fragments/layout :: flash}"></th:block>

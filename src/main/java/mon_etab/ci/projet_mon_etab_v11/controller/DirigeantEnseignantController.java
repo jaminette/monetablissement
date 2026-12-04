@@ -28,6 +28,10 @@ import java.util.Map;
 @Slf4j
 public class DirigeantEnseignantController {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private mon_etab.ci.projet_mon_etab_v11.service.PhotoService photoService;
+
+
     private final DirigeantService dirigeantService;
     private final EnseignantService enseignantService;
     private final ClasseService classeService;
@@ -109,7 +113,7 @@ public class DirigeantEnseignantController {
             // Gérer l'upload de photo
             String photoPath = null;
             if (photo != null && !photo.isEmpty()) {
-                photoPath = "uploads/enseignants/" + System.currentTimeMillis() + "_" + photo.getOriginalFilename();
+                photoPath = photoService.enregistrer(photo, "enseignants");
             }
             // Parsing sûr des champs optionnels
             LocalDate dateNaissance = null;
@@ -231,7 +235,7 @@ public class DirigeantEnseignantController {
             // Gérer l'upload de photo si fournie
             String photoPath = null;
             if (photo != null && !photo.isEmpty()) {
-                photoPath = "uploads/enseignants/" + System.currentTimeMillis() + "_" + photo.getOriginalFilename();
+                photoPath = photoService.enregistrer(photo, "enseignants");
             }
             
             // Récupérer l'enseignant existant et le modifier

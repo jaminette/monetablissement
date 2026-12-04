@@ -73,6 +73,7 @@
                             <span class="mt-pill" th:if="${eleve.bankAccountNumber == null}">Non ouvert</span>
                         </td>
                         <td class="act">
+                            <a class="mt-ib" th:href="@{'/dirigeant/eleves/' + ${eleve.id} + '/carte'}" title="Carte scolaire" aria-label="Carte scolaire"><i class="fas fa-id-card"></i></a>
                             <a class="mt-ib" th:href="@{'/dirigeant/eleves/' + ${eleve.id} + '/modifier'}" title="Modifier" aria-label="Modifier"><i class="fas fa-pen"></i></a>
                             <button type="button" class="mt-ib danger" title="Supprimer" aria-label="Supprimer"
                                     th:attr="data-mt-supprimer=@{'/dirigeant/eleves/' + ${eleve.id} + '/supprimer'},data-mt-nom=${eleve.prenom + ' ' + eleve.nom}">

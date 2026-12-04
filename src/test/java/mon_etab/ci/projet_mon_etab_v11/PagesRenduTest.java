@@ -40,6 +40,14 @@ class PagesRenduTest {
 
     @ParameterizedTest(name = "{0} {1}")
     @CsvSource({
+            "admin@gmail.com, ADMIN, /",
+            "prof@etab.ci, TEACHER, /",
+            "parent@etab.ci, PARENT, /",
+            "eleve@etab.ci, STUDENT, /",
+            "admin@gmail.com, ADMIN, /dirigeant/eleves/{enfant}/carte",
+            "admin@gmail.com, ADMIN, /dirigeant/classes/{classe}/cartes",
+            "eleve@etab.ci, STUDENT, /eleve/carte",
+            "parent@etab.ci, PARENT, /parent/cartes",
             "admin@gmail.com, ADMIN, /dirigeant/dashboard",
             "admin@gmail.com, ADMIN, /dirigeant/eleves",
             "admin@gmail.com, ADMIN, /dirigeant/eleves/nouveau",
@@ -84,16 +92,17 @@ class PagesRenduTest {
             "eleve@etab.ci, STUDENT, /eleve/profil",
     })
     void pageAfficheeSansErreur(String email, String role, String chemin) throws Exception {
-        String url = chemin.replace("{enfant}",
-                String.valueOf(eleveRepository.findByEmail("eleve@etab.ci").orElseThrow().getId()));
+        var eleveDemo = eleveRepository.findByEmail("eleve@etab.ci").orElseThrow();
+        String url = chemin.replace("{enfant}", String.valueOf(eleveDemo.getId()))
+                .replace("{classe}", String.valueOf(eleveDemo.getClasse().getId()));
         MvcResult res = mvc.perform(get(url).with(user(email).roles(role))).andReturn();
         String html = res.getResponse().getContentAsString(StandardCharsets.UTF_8);
 
-        Path sortie = Path.of("target", "rendu", url.substring(1).replace('/', '_') + ".html");
+        Path sortie = Path.of("target", "rendu", (url.length() > 1 ? url.substring(1).replace('/', '_') : "accueil-" + role) + ".html");
         Files.createDirectories(sortie.getParent());
         Files.writeString(sortie, html, StandardCharsets.UTF_8);
 
         assertThat(res.getResponse().getStatus()).as(url).isEqualTo(200);
-        assertThat(html).as(url + " rendu complet").contains("</html>").contains("mt-appbar");
+        assertThat(html).as(url + " rendu complet").contains("</html>").containsAnyOf("mt-appbar", "mt-acc-bandeau");
     }
 }

@@ -28,6 +28,10 @@ import java.util.Map;
 @Slf4j
 public class DirigeantEleveController {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private mon_etab.ci.projet_mon_etab_v11.service.PhotoService photoService;
+
+
     private final DirigeantService dirigeantService;
     private final EleveService eleveService;
     private final ParentService parentService;
@@ -110,7 +114,7 @@ public class DirigeantEleveController {
             // Gérer l'upload de photo
             String photoPath = null;
             if (photo != null && !photo.isEmpty()) {
-                photoPath = "uploads/eleves/" + System.currentTimeMillis() + "_" + photo.getOriginalFilename();
+                photoPath = photoService.enregistrer(photo, "eleves");
             }
             // Parsing des dates/booleans en toute sécurité
             java.time.LocalDate parentDateNaissance = null;
@@ -294,7 +298,7 @@ public class DirigeantEleveController {
         try {
             String photoPath = null;
             if (photo != null && !photo.isEmpty()) {
-                photoPath = "uploads/eleves/" + System.currentTimeMillis() + "_" + photo.getOriginalFilename();
+                photoPath = photoService.enregistrer(photo, "eleves");
             }
 
             var eleveDTO = eleveService.getEleveById(id);

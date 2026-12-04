@@ -39,3 +39,6 @@ build/
 
 ### Sauvegardes locales de la base ###
 sauvegardes/
+
+### Photos envoyees ###
+uploads/

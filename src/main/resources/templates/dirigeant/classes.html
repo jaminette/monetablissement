@@ -44,7 +44,8 @@
                 </div>
                 <span th:if="${nb > 5}" th:text="'+' + ${nb - 5}">+2</span>
                 <span th:if="${nb == 0}">Classe vide</span>
-                <a class="ms-auto" th:href="@{/dirigeant/cours/emploi-du-temps(classeId=${classe.id})}">Emploi du temps <i class="fas fa-arrow-right" style="font-size:10px"></i></a>
+                <a class="ms-auto" th:if="${nb > 0}" th:href="@{'/dirigeant/classes/' + ${classe.id} + '/cartes'}" title="Imprimer les cartes de la classe"><i class="fas fa-id-card"></i> Cartes</a>
+                <a th:classappend="${nb == 0} ? 'ms-auto'" th:href="@{/dirigeant/cours/emploi-du-temps(classeId=${classe.id})}">Emploi du temps <i class="fas fa-arrow-right" style="font-size:10px"></i></a>
             </div>
         </article>
     </div>

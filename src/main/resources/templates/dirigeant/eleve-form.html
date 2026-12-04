@@ -14,6 +14,7 @@
             <span class="cur" th:text="${eleve != null} ? ${eleve.prenom + ' ' + eleve.nom} : 'Nouveau'">Nouveau</span>
         </div>
         <div class="mt-actions" style="margin-left:auto">
+            <a th:if="${eleve != null}" th:href="@{'/dirigeant/eleves/' + ${eleve.id} + '/carte'}" class="mt-btn2"><i class="fas fa-id-card"></i>Carte scolaire</a>
             <a th:href="@{/dirigeant/eleves}" class="mt-btn2">Annuler</a>
             <button type="submit" class="mt-btn"><i class="fas fa-floppy-disk"></i><span th:text="${eleve != null} ? 'Enregistrer' : 'Créer la fiche'">Créer la fiche</span></button>
         </div>

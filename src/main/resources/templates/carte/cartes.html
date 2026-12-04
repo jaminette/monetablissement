@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${entete.intitule})}"></head>
+<body class="mt mt-impression-cartes">
+<header th:replace="~{fragments/layout :: appbar(${espace}, ${actif})}"></header>
+<div class="mt-control"><div class="in">
+    <div class="mt-crumbs"><a th:href="@{${retour}}">Retour</a><span class="sep">/</span>
+        <span class="cur" th:text="${#strings.replace(entete.intitule, 'Carte', 'Cartes') + ' · ' + titre}">Cartes scolaires</span></div>
+    <span class="mt-count" th:text="${cartes.size()} + (${cartes.size() > 1} ? ' cartes' : ' carte')">1 carte</span>
+    <div class="mt-actions" style="margin-left:auto" th:if="${!cartes.empty}">
+        <button type="button" class="mt-btn" onclick="window.print()"><i class="fas fa-print"></i>Imprimer</button>
+    </div>
+</div></div>
+
+<main class="mt-page">
+    <div class="mt-alert" th:if="${!cartes.empty}"><i class="fas fa-circle-info"></i>
+        <div>Format carte bancaire (85,6 × 54 mm). Imprimez à 100 % (sans « ajuster à la page ») sur papier cartonné, puis découpez.</div></div>
+
+    <section class="mt-card" th:if="${cartes.empty}">
+        <div class="mt-empty"><div class="ic"><i class="fas fa-id-card"></i></div>
+            <h3>Aucune carte à imprimer</h3><p>Aucun inscrit ne correspond.</p></div>
+    </section>
+
+    <div class="mt-cartes">
+        <article class="mt-carte" th:each="c : ${cartes}">
+            <header class="bande">
+                <span class="logo"><i class="fas fa-graduation-cap"></i></span>
+                <div class="etab">
+                    <b th:text="${entete.etablissement}">Lycée moderne</b>
+                    <span th:text="${entete.intitule} + ' · ' + ${entete.anneeScolaire}">Carte scolaire · 2026-2027</span>
+                </div>
+            </header>
+            <div class="corps">
+                <div class="photo">
+                    <img th:if="${c.photoUrl != null}" th:src="@{${c.photoUrl}}" alt="">
+                    <span th:if="${c.photoUrl == null}" th:text="${c.initiales}">JD</span>
+                </div>
+                <dl>
+                    <dt>Nom</dt><dd class="nom" th:text="${c.nom}">DUPONT</dd>
+                    <dt>Prénoms</dt><dd th:text="${c.prenom}">Jean</dd>
+                    <dt>Né(e) le</dt><dd th:text="${c.dateNaissance != null ? #temporals.format(c.dateNaissance, 'dd/MM/yyyy') : '—'} + ${c.lieuNaissance != null and !c.lieuNaissance.isEmpty() ? ' à ' + c.lieuNaissance : ''}">01/01/2012 à Abidjan</dd>
+                    <dt th:text="${c.filiere != null} ? 'Filière' : 'Classe'">Classe</dt>
+                    <dd th:text="${c.filiere != null} ? ${c.filiere + (c.niveau != null ? ' · ' + c.niveau : '')} : ${c.classe != null ? c.classe : '—'}">6ème A</dd>
+                </dl>
+                <div class="qr" th:utext="${c.qrSvg}"></div>
+            </div>
+            <footer class="pied">
+                <span>N° <b th:text="${c.numero}">STU2026001</b></span>
+                <span th:text="'Valable jusqu\'au ' + ${#temporals.format(entete.validite, 'dd/MM/yyyy')}">Valable jusqu'au 31/08/2027</span>
+            </footer>
+        </article>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

@@ -1,0 +1,206 @@
+package mon_etab.ci.projet_mon_etab_v11.controller;
+
+import lombok.RequiredArgsConstructor;
+import mon_etab.ci.projet_mon_etab_v11.dto.CoursDTO;
+import mon_etab.ci.projet_mon_etab_v11.enums.AlertStatus;
+import mon_etab.ci.projet_mon_etab_v11.enums.AlertType;
+import mon_etab.ci.projet_mon_etab_v11.enums.AbsenceStatus;
+import mon_etab.ci.projet_mon_etab_v11.repository.*;
+import mon_etab.ci.projet_mon_etab_v11.service.ParametresService;
+import mon_etab.ci.projet_mon_etab_v11.service.PrerequisService;
+import mon_etab.ci.projet_mon_etab_v11.service.inter.*;
+import org.springframework.security.core.Authentication;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.function.Supplier;
+
+/**
+ * Page d'accueil (modèle Softwind) : bandeau, éléments en attente et toutes les applications
+ * du rôle, filtrables par catégorie. Remplace la redirection directe vers le tableau de bord.
+ */
+@Controller
+@RequiredArgsConstructor
+public class AccueilController {
+
+    private final ParametresService parametres;
+    private final PrerequisService prerequis;
+    private final AlertRepository alertRepository;
+    private final ClasseRepository classeRepository;
+    private final MatiereRepository matiereRepository;
+    private final EnseignantRepository enseignantRepository;
+    private final EleveRepository eleveRepository;
+    private final CoursRepository coursRepository;
+    private final FiliereRepository filiereRepository;
+    private final EnseignantService enseignantService;
+    private final CoursService coursService;
+    private final EvaluationService evaluationService;
+    private final ParentService parentService;
+    private final AbsenceService absenceService;
+    private final RendezVousService rendezVousService;
+    private final EleveService eleveService;
+
+    /** Une application de la grille. */
+    public record App(String titre, String description, String icone, String couleur, String lien, String categorie, long badge) {}
+
+    /** Un élément des blocs « en attente ». */
+    public record Attente(String titre, String detail, String lien, String icone) {}
+
+    @GetMapping("/")
+    public String accueil(Authentication auth, Model model) {
+        if (auth == null) {
+            return "redirect:/login";
+        }
+        String role = auth.getAuthorities().stream().map(a -> a.getAuthority()).findFirst().orElse("");
+        List<App> apps = new ArrayList<>();
+        List<Attente> validations = new ArrayList<>();
+        List<Attente> taches = new ArrayList<>();
+        String eleves = parametres.libelleEleve() + "s";
+
+        switch (role) {
+            case "ROLE_ADMIN" -> {
+                long inscriptions = compter(() -> (long) alertRepository.findByTypeAndStatus(AlertType.TUITION_PAYMENT, AlertStatus.PENDING).size());
+                long sansClasse = compter(() -> eleveRepository.findAll().stream().filter(e -> e.getClasse() == null).count());
+                apps.add(new App("Tableau de bord", "Indicateurs de l'établissement", "fa-chart-pie", "#0B1F5C", "/dirigeant/dashboard", "Pilotage", 0));
+                apps.add(new App("Statistiques", "Effectifs, cours, absences", "fa-chart-column", "#0E7490", "/dirigeant/statistiques", "Pilotage", 0));
+                apps.add(new App(eleves, "Inscriptions et fiches", "fa-user-graduate", "#0A6FC2", "/dirigeant/eleves", "Scolarité", sansClasse));
+                if (parametres.filieresObligatoires() || filiereRepository.count() > 0) {
+                    apps.add(new App("Filières", "Formations, facultés et cycles", "fa-sitemap", "#7C5CD6", "/dirigeant/filieres", "Scolarité", 0));
+                }
+                apps.add(new App("Classes", "Niveaux, divisions et effectifs", "fa-door-open", "#D9822B", "/dirigeant/classes", "Scolarité", 0));
+                apps.add(new App("Matières", "Disciplines et coefficients", "fa-layer-group", "#9333EA", "/dirigeant/matieres", "Scolarité", 0));
+                apps.add(new App("Cours", "Planification hebdomadaire", "fa-book-open", "#1F8F5A", "/dirigeant/cours", "Scolarité", 0));
+                apps.add(new App("Emplois du temps", "Calendrier par classe", "fa-calendar-week", "#0E7490", "/dirigeant/cours/emploi-du-temps", "Scolarité", 0));
+                apps.add(new App("Cartes scolaires", "Impression par classe ou par fiche", "fa-id-card", "#C2410C", "/dirigeant/classes", "Scolarité", 0));
+                apps.add(new App("Enseignants", "Équipe pédagogique", "fa-chalkboard-user", "#1F8F5A", "/dirigeant/enseignants", "Personnes", 0));
+                apps.add(new App("Parents", "Comptes famille", "fa-people-roof", "#7C5CD6", "/dirigeant/parents", "Personnes", 0));
+                apps.add(new App("Inscriptions", "Paiements à valider", "fa-file-signature", "#B42318", "/dirigeant/inscriptions", "Finances", inscriptions));
+                apps.add(new App("Banque", "Salaires, bourses, virements", "fa-building-columns", "#0B1F5C", "/dirigeant/banque", "Finances", 0));
+                apps.add(new App("Paramètres", "Établissement, année, banque", "fa-gear", "#5B6478", "/dirigeant/parametres", "Administration", 0));
+                apps.add(new App("Mon profil", "Coordonnées et mot de passe", "fa-id-badge", "#5B6478", "/dirigeant/profil", "Administration", 0));
+                if (inscriptions > 0) {
+                    validations.add(new Attente(inscriptions + " paiement(s) d'inscription", "À vérifier puis confirmer", "/dirigeant/inscriptions", "fa-file-signature"));
+                }
+                if (sansClasse > 0) {
+                    taches.add(new Attente(sansClasse + " " + eleves.toLowerCase() + " sans classe", "À affecter à une classe", "/dirigeant/eleves", "fa-user-graduate"));
+                }
+                configuration(model);
+            }
+            case "ROLE_TEACHER" -> {
+                var ens = enseignantService.getEnseignantByEmail(auth.getName());
+                long aSaisir = compter(() -> (long) evaluationService.getEvaluationsASaisirAvecFiltres(ens.getId(), null, null, null).size());
+                List<CoursDTO> duJour = liste(() -> coursService.getCoursByEnseignant(ens.getId()).stream()
+                        .filter(c -> c.getJour() == LocalDate.now().getDayOfWeek() && c.getHeureDebut() != null)
+                        .sorted(Comparator.comparing(CoursDTO::getHeureDebut)).toList());
+                apps.add(new App("Tableau de bord", "Ma journée en un coup d'œil", "fa-chart-pie", "#0B1F5C", "/enseignant/dashboard", "Pilotage", 0));
+                apps.add(new App("Mes classes", "Listes et coordonnées", "fa-door-open", "#D9822B", "/enseignant/classes", "Enseignement", 0));
+                apps.add(new App("Appel", "Présences, absences, retards", "fa-clipboard-check", "#0A6FC2", "/enseignant/appel", "Enseignement", duJour.size()));
+                apps.add(new App("Notes", "Évaluations et saisie", "fa-pen-to-square", "#B42318", "/enseignant/notes", "Enseignement", aSaisir));
+                apps.add(new App("Absences", "Suivi de mes classes", "fa-user-clock", "#7C5CD6", "/enseignant/absences", "Enseignement", 0));
+                apps.add(new App("Emploi du temps", "Ma semaine de cours", "fa-calendar-week", "#0E7490", "/enseignant/emploi-du-temps", "Enseignement", 0));
+                apps.add(new App("Banque", "Compte salaire", "fa-building-columns", "#1F8F5A", "/enseignant/banque", "Mon compte", 0));
+                apps.add(new App("Mon profil", "Coordonnées et mot de passe", "fa-id-badge", "#5B6478", "/enseignant/profil", "Mon compte", 0));
+                if (aSaisir > 0) {
+                    validations.add(new Attente(aSaisir + " évaluation(s) à noter", "Saisir puis valider les notes", "/enseignant/notes", "fa-pen-to-square"));
+                }
+                duJour.forEach(c -> taches.add(new Attente(
+                        (c.getMatiere() != null ? c.getMatiere().getNom() : "Cours") + " · " + (c.getClasse() != null ? c.getClasse().getNom() : ""),
+                        "Aujourd'hui à " + c.getHeureDebut().toString().substring(0, 5) + (c.getSalle() != null && !c.getSalle().isBlank() ? " · " + c.getSalle() : ""),
+                        "/enseignant/appel", "fa-clock")));
+            }
+            case "ROLE_PARENT" -> {
+                var parent = parentService.getParentByEmail(auth.getName());
+                long aJustifier = compter(() -> parent.getEnfants() == null ? 0L : parent.getEnfants().stream()
+                        .mapToLong(e -> absenceService.getAbsencesByEleve(e.getId()).stream()
+                                .filter(a -> a.getStatut() == AbsenceStatus.UNJUSTIFIED).count()).sum());
+                long rdvAttente = compter(() -> rendezVousService.getRendezVousByParent(parent.getId()).stream()
+                        .filter(r -> r.getStatut() != null && r.getStatut().name().equals("PENDING")).count());
+                apps.add(new App("Tableau de bord", "Vue d'ensemble", "fa-chart-pie", "#0B1F5C", "/parent/dashboard", "Suivi", 0));
+                apps.add(new App("Mes enfants", "Notes, absences, emplois du temps", "fa-children", "#0A6FC2", "/parent/enfants", "Suivi", aJustifier));
+                apps.add(new App("Cartes scolaires", "Cartes de mes enfants", "fa-id-card", "#C2410C", "/parent/cartes", "Suivi", 0));
+                apps.add(new App("Rendez-vous", "Rencontrer un enseignant", "fa-calendar-check", "#1F8F5A", "/parent/rendez-vous", "Échanges", rdvAttente));
+                apps.add(new App("Contacter", "Écrire aux enseignants", "fa-envelope", "#7C5CD6", "/parent/messages", "Échanges", 0));
+                apps.add(new App("Banque", "Compte et frais d'inscription", "fa-building-columns", "#0E7490", "/parent/banque", "Paiements", 0));
+                apps.add(new App("Mon profil", "Coordonnées et mot de passe", "fa-id-badge", "#5B6478", "/parent/profil", "Paiements", 0));
+                if (aJustifier > 0) {
+                    validations.add(new Attente(aJustifier + " absence(s) à justifier", "Indiquez le motif depuis la fiche de l'enfant", "/parent/enfants", "fa-user-clock"));
+                }
+                if (rdvAttente > 0) {
+                    taches.add(new Attente(rdvAttente + " rendez-vous en attente", "Réponse de l'enseignant", "/parent/rendez-vous", "fa-calendar-check"));
+                }
+            }
+            default -> {
+                var eleve = eleveService.getEleveByEmail(auth.getName());
+                var evals = liste(() -> eleve.getClasse() == null ? List.of() : evaluationService.getEvaluationsAVenirPourClasse(eleve.getClasse().getId()));
+                long nonJustifiees = compter(() -> absenceService.getAbsencesByEleve(eleve.getId()).stream()
+                        .filter(a -> a.getStatut() == AbsenceStatus.UNJUSTIFIED).count());
+                apps.add(new App("Tableau de bord", "Ma semaine en un coup d'œil", "fa-chart-pie", "#0B1F5C", "/eleve/dashboard", "Scolarité", 0));
+                apps.add(new App("Notes", "Bulletin par trimestre", "fa-star-half-stroke", "#1F8F5A", "/eleve/notes", "Scolarité", 0));
+                apps.add(new App("Absences", "Absences et retards", "fa-user-clock", "#B42318", "/eleve/absences", "Scolarité", nonJustifiees));
+                apps.add(new App("Emploi du temps", "Mes cours de la semaine", "fa-calendar-week", "#0E7490", "/eleve/emploi-du-temps", "Scolarité", evals.size()));
+                apps.add(new App(parametres.libelleEleve().equals("Étudiant") ? "Ma carte d'étudiant" : "Ma carte scolaire", "À présenter à l'entrée", "fa-id-card", "#C2410C", "/eleve/carte", "Mon compte", 0));
+                apps.add(new App("Banque", "Compte et bourses", "fa-building-columns", "#0A6FC2", "/eleve/banque", "Mon compte", 0));
+                apps.add(new App("Mon profil", "Informations et mot de passe", "fa-id-badge", "#5B6478", "/eleve/profil", "Mon compte", 0));
+                evals.stream().limit(5).forEach(ev -> taches.add(new Attente(
+                        (ev.getMatiere() != null ? ev.getMatiere().getNom() + " · " : "") + ev.getTypeNote(),
+                        ev.getDateEvaluation() != null ? "Le " + ev.getDateEvaluation().format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM", java.util.Locale.FRENCH)) : "",
+                        "/eleve/dashboard", "fa-clipboard-list")));
+                if (nonJustifiees > 0) {
+                    validations.add(new Attente(nonJustifiees + " absence(s) non justifiée(s)", "À régulariser auprès de l'établissement", "/eleve/absences", "fa-user-clock"));
+                }
+            }
+        }
+        model.addAttribute("apps", apps);
+        model.addAttribute("categories", apps.stream().map(App::categorie).distinct().toList());
+        model.addAttribute("validations", validations);
+        model.addAttribute("taches", taches);
+        model.addAttribute("espace", switch (role) {
+            case "ROLE_ADMIN" -> "dirigeant";
+            case "ROLE_TEACHER" -> "enseignant";
+            case "ROLE_PARENT" -> "parent";
+            default -> "eleve";
+        });
+        return "accueil";
+    }
+
+    /** Avancement de la mise en service (bandeau « Configuration de l'établissement »). */
+    private void configuration(Model model) {
+        List<String[]> etapes = new ArrayList<>();
+        etapes.add(new String[]{"Établissement", parametres.identiteRenseignee() ? "1" : "0", "/dirigeant/parametres"});
+        if (parametres.filieresObligatoires()) {
+            etapes.add(new String[]{"Filières", filiereRepository.count() > 0 ? "1" : "0", "/dirigeant/filieres/nouvelle"});
+        }
+        etapes.add(new String[]{"Classes", classeRepository.count() > 0 ? "1" : "0", "/dirigeant/classes/nouvelle"});
+        etapes.add(new String[]{"Matières", matiereRepository.count() > 0 ? "1" : "0", "/dirigeant/matieres/nouvelle"});
+        etapes.add(new String[]{"Enseignants", enseignantRepository.count() > 0 ? "1" : "0", "/dirigeant/enseignants/nouveau"});
+        etapes.add(new String[]{parametres.libelleEleve() + "s", eleveRepository.count() > 0 ? "1" : "0", "/dirigeant/eleves/nouveau"});
+        etapes.add(new String[]{"Cours", coursRepository.count() > 0 ? "1" : "0", "/dirigeant/cours/nouveau"});
+        long faites = etapes.stream().filter(e -> e[1].equals("1")).count();
+        var suivante = etapes.stream().filter(e -> e[1].equals("0")).findFirst().orElse(null);
+        model.addAttribute("configTotal", etapes.size());
+        model.addAttribute("configFaites", faites);
+        model.addAttribute("configSuivante", suivante == null ? null : suivante[0]);
+        model.addAttribute("configLien", suivante == null ? null : suivante[2]);
+    }
+
+    private static long compter(Supplier<Long> s) {
+        try {
+            return s.get();
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    private static <T> List<T> liste(Supplier<List<T>> s) {
+        try {
+            return s.get();
+        } catch (Exception e) {
+            return List.of();
+        }
+    }
+}
