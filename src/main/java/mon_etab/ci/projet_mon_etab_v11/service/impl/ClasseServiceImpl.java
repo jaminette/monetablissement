@@ -18,6 +18,7 @@ import java.util.stream.Collectors;
 public class ClasseServiceImpl implements ClasseService {
 
     private final ClasseRepository classeRepository;
+    private final mon_etab.ci.projet_mon_etab_v11.repository.FiliereRepository filiereRepository;
     private final EnseignantRepository enseignantRepository;
 
     @Override
@@ -50,6 +51,8 @@ public class ClasseServiceImpl implements ClasseService {
     public ClasseDTO addClasse(ClasseDTO dto) {
         Classe classe = Classe.builder()
                 .nom(dto.getNom())
+                .niveau(dto.getNiveau())
+                .filiere(dto.getFiliereId() == null ? null : filiereRepository.findById(dto.getFiliereId()).orElse(null))
                 .build();
         return mapToDTO(classeRepository.save(classe));
     }
@@ -59,6 +62,8 @@ public class ClasseServiceImpl implements ClasseService {
         Classe classe = classeRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Classe non trouvée"));
         classe.setNom(dto.getNom());
+        classe.setNiveau(dto.getNiveau());
+        classe.setFiliere(dto.getFiliereId() == null ? null : filiereRepository.findById(dto.getFiliereId()).orElse(null));
         return mapToDTO(classeRepository.save(classe));
     }
 
@@ -85,6 +90,10 @@ public class ClasseServiceImpl implements ClasseService {
         return ClasseDTO.builder()
                 .id(classe.getId())
                 .nom(classe.getNom())
+                .niveau(classe.getNiveau())
+                .filiereId(classe.getFiliere() != null ? classe.getFiliere().getId() : null)
+                .filiereNom(classe.getFiliere() != null ? classe.getFiliere().getNom() : null)
+                .filiereCode(classe.getFiliere() != null ? classe.getFiliere().getCode() : null)
                 .eleves(elevesDTO)
                 .build();
     }

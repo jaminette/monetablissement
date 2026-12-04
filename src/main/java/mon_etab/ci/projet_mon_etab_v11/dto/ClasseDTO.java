@@ -11,5 +11,9 @@ import java.util.List;
 public class ClasseDTO {
     private Long id;
     private String nom;
+    private Long filiereId;
+    private String filiereNom;
+    private String filiereCode;
+    private String niveau;
     private List<EleveDTO> eleves;
 }

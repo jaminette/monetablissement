@@ -18,6 +18,14 @@ public class Classe {
 
     private String nom;
 
+    /** Filière de rattachement (obligatoire dans le supérieur). */
+    @ManyToOne
+    @JoinColumn(name = "filiere_id")
+    private Filiere filiere;
+
+    /** Niveau dans la filière : L1, L2, M1, BTS 1… */
+    private String niveau;
+
     @OneToMany(mappedBy = "classe")
     private List<Eleve> eleves = new ArrayList<>();
 

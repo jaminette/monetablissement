@@ -453,6 +453,7 @@ body.mt, body.mt-legacy { font-family: var(--mt-font) !important; font-size: 14p
   margin: 0; font-size: 14px; font-weight: 500; color: #1F2A44; }
 .mt-sheet .mt-field > .help, .mt-settings .mt-field > .help, .modal .mt-field > .help { grid-column: 2; margin-top: 0; }
 .mt-sheet .mt-field.full, .mt-settings .mt-field.full { align-items: start; }
+.mt-sheet .mt-fields > .mt-field.full { grid-template-columns: minmax(130px, calc((100% - 40px) * .18)) minmax(0, 1fr); }
 .mt-sheet .mt-field.full > label { padding-top: 6px; }
 .mt-sheet .form-control, .mt-sheet .form-select,
 .mt-settings .form-control, .mt-settings .form-select,

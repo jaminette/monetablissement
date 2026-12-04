@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Filières')}"></head>
+<body class="mt">
+<header th:replace="~{fragments/layout :: appbar('dirigeant', 'filieres')}"></header>
+<div class="mt-control"><div class="in">
+    <a th:href="@{/dirigeant/filieres/nouvelle}" class="mt-btn"><i class="fas fa-plus"></i>Nouvelle</a>
+    <div class="mt-crumbs"><span class="cur">Filières</span></div>
+    <label class="mt-search"><span class="mt-sr">Rechercher une filière</span><i class="fas fa-magnifying-glass"></i>
+        <input type="search" data-mt-filtre="#tFil" placeholder="Rechercher : filière, sigle, faculté…"></label>
+    <span class="mt-count" data-mt-compte="#tFil"></span>
+</div></div>
+<main class="mt-page">
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+    <section class="mt-card" th:if="${filieres != null and !filieres.empty}">
+        <div class="mt-scroll">
+            <table class="mt-table" id="tFil">
+                <thead><tr><th>Filière</th><th>Faculté / UFR</th><th>Cycle</th><th class="r">Durée</th><th>Classes</th><th class="act"></th></tr></thead>
+                <tbody>
+                <tr th:each="f : ${filieres}" data-mt-ligne class="click" th:attr="data-href=@{'/dirigeant/filieres/' + ${f.id} + '/modifier'}">
+                    <td><div class="mt-who"><span class="mt-ico" style="--c:#7C5CD6"><i class="fas fa-sitemap"></i></span>
+                        <div><div class="mt-t1" th:text="${f.nom}">Informatique</div><div class="mt-t2" th:text="${f.code != null ? f.code : ''}">INFO</div></div></div></td>
+                    <td th:text="${f.departement != null ? f.departement : '—'}">UFR Sciences</td>
+                    <td><span class="mt-pill violet" th:if="${f.cycle != null}" th:text="${f.cycle}">Licence</span><span class="mt-muted" th:if="${f.cycle == null}">—</span></td>
+                    <td class="r mt-num" th:text="${f.dureeAnnees != null ? f.dureeAnnees + ' an' + (f.dureeAnnees > 1 ? 's' : '') : '—'}">3 ans</td>
+                    <td><div class="d-flex flex-wrap gap-1">
+                        <span class="mt-pill info" th:each="c : ${f.classes}" th:text="${c.nom}">L1 Info</span>
+                        <span class="mt-muted" th:if="${f.classes.empty}">Aucune</span></div></td>
+                    <td class="act">
+                        <a class="mt-ib" th:href="@{'/dirigeant/filieres/' + ${f.id} + '/modifier'}" title="Modifier" aria-label="Modifier"><i class="fas fa-pen"></i></a>
+                        <button type="button" class="mt-ib danger" title="Supprimer" aria-label="Supprimer"
+                                th:attr="data-mt-supprimer=@{'/dirigeant/filieres/' + ${f.id} + '/supprimer'},data-mt-nom=${f.nom}"><i class="fas fa-trash"></i></button>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="mt-empty" data-mt-vide="#tFil" hidden><p>Aucune filière ne correspond à cette recherche.</p></div>
+    </section>
+    <section class="mt-card" th:if="${filieres == null or filieres.empty}">
+        <div class="mt-empty"><div class="ic"><i class="fas fa-sitemap"></i></div>
+            <h3>Aucune filière pour l'instant</h3>
+            <p>Ajoutez les filières de l'établissement (Informatique, Gestion, Droit, Série D…), puis rattachez-y vos classes.</p>
+            <a th:href="@{/dirigeant/filieres/nouvelle}" class="mt-btn"><i class="fas fa-plus"></i>Nouvelle filière</a></div>
+    </section>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

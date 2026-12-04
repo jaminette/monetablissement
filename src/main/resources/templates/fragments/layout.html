@@ -43,13 +43,14 @@
         <nav class="mt-menu" aria-label="Menu principal" th:switch="${espace}">
             <th:block th:case="'dirigeant'">
                 <a th:href="@{/dirigeant/dashboard}" th:classappend="${actif == 'dashboard'} ? 'on'"><i class="fas fa-chart-pie"></i>Tableau de bord</a>
-                <a th:href="@{/dirigeant/eleves}" th:classappend="${actif == 'eleves'} ? 'on'"><i class="fas fa-user-graduate"></i>Élèves</a>
+                <a th:href="@{/dirigeant/eleves}" th:classappend="${actif == 'eleves'} ? 'on'"><i class="fas fa-user-graduate"></i><th:block th:text="${libEleves != null} ? ${libEleves} : 'Élèves'">Élèves</th:block></a>
                 <a th:href="@{/dirigeant/enseignants}" th:classappend="${actif == 'enseignants'} ? 'on'"><i class="fas fa-chalkboard-user"></i>Enseignants</a>
                 <a th:href="@{/dirigeant/parents}" th:classappend="${actif == 'parents'} ? 'on'"><i class="fas fa-people-roof"></i>Parents</a>
-                <div class="dropdown mt-menu-dd" th:classappend="${actif == 'classes' or actif == 'matieres' or actif == 'cours' or actif == 'inscriptions'} ? 'on'">
+                <div class="dropdown mt-menu-dd" th:classappend="${actif == 'classes' or actif == 'filieres' or actif == 'matieres' or actif == 'cours' or actif == 'inscriptions'} ? 'on'">
                     <a href="#" data-bs-toggle="dropdown" aria-expanded="false" role="button"
-                       th:classappend="${actif == 'classes' or actif == 'matieres' or actif == 'cours' or actif == 'inscriptions'} ? 'on'"><i class="fas fa-school"></i>Scolarité<i class="fas fa-chevron-down dd"></i></a>
+                       th:classappend="${actif == 'classes' or actif == 'filieres' or actif == 'matieres' or actif == 'cours' or actif == 'inscriptions'} ? 'on'"><i class="fas fa-school"></i>Scolarité<i class="fas fa-chevron-down dd"></i></a>
                     <ul class="dropdown-menu">
+                        <li><a class="dropdown-item" th:href="@{/dirigeant/filieres}"><i class="fas fa-sitemap"></i>Filières</a></li>
                         <li><a class="dropdown-item" th:href="@{/dirigeant/classes}"><i class="fas fa-door-open"></i>Classes</a></li>
                         <li><a class="dropdown-item" th:href="@{/dirigeant/matieres}"><i class="fas fa-layer-group"></i>Matières et coefficients</a></li>
                         <li><a class="dropdown-item" th:href="@{/dirigeant/cours}"><i class="fas fa-book-open"></i>Cours</a></li>

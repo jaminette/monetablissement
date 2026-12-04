@@ -47,6 +47,8 @@ class PagesRenduTest {
             "admin@gmail.com, ADMIN, /dirigeant/enseignants/nouveau",
             "admin@gmail.com, ADMIN, /dirigeant/parents",
             "admin@gmail.com, ADMIN, /dirigeant/classes",
+            "admin@gmail.com, ADMIN, /dirigeant/filieres",
+            "admin@gmail.com, ADMIN, /dirigeant/filieres/nouvelle",
             "admin@gmail.com, ADMIN, /dirigeant/classes/nouvelle",
             "admin@gmail.com, ADMIN, /dirigeant/matieres",
             "admin@gmail.com, ADMIN, /dirigeant/matieres/nouvelle",

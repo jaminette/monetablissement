@@ -84,4 +84,15 @@ class PrerequisTest {
         nommerEtablissement();
         mvc.perform(get("/dirigeant/cours/nouveau")).andExpect(status().is3xxRedirection());
     }
+
+    @Test
+    void universiteSansFiliereOnNePeutPasCreerDeClasse() throws Exception {
+        var p = parametresService.get();
+        p.setNom("Université de test");
+        p.setTypeEtablissement(mon_etab.ci.projet_mon_etab_v11.enums.TypeEtablissement.SUPERIEUR);
+        parametresService.enregistrer(p);
+        mvc.perform(get("/dirigeant/classes/nouvelle"))
+                .andExpect(redirectedUrlPattern("/dirigeant/filieres/nouvelle?error=*"));
+        mvc.perform(get("/dirigeant/filieres/nouvelle")).andExpect(status().isOk());
+    }
 }

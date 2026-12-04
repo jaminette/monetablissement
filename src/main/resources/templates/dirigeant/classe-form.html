@@ -30,9 +30,19 @@
         </div>
         <section class="mt-section">
             <div class="mt-fields" style="grid-template-columns:minmax(0,1fr)">
+                <div class="mt-field"><label for="filiereId">Filière <span class="req" th:if="${filieresObligatoires}">*</span></label>
+                    <select class="form-select" id="filiereId" name="filiereId" th:required="${filieresObligatoires}">
+                        <option value="" th:text="${filieresObligatoires} ? 'Choisir une filière…' : 'Aucune (tronc commun)'">Aucune</option>
+                        <option th:each="f : ${filieres}" th:value="${f.id}" th:text="${f.nom + (f.code != null ? ' (' + f.code + ')' : '')}"
+                                th:selected="${classe != null and classe.filiereId == f.id}">Informatique</option>
+                    </select>
+                    <div class="help" th:if="${filieres == null or filieres.empty}">Aucune filière : <a th:href="@{/dirigeant/filieres/nouvelle}">en créer une</a>.</div></div>
+                <div class="mt-field"><label for="niveau">Niveau</label>
+                    <input class="form-control" id="niveau" name="niveau" list="niveaux" placeholder="L1, M2, 6ème, Terminale…" th:value="${classe?.niveau}">
+                    <datalist id="niveaux"><option value="L1"><option value="L2"><option value="L3"><option value="M1"><option value="M2"><option value="BTS 1"><option value="BTS 2"><option value="6ème"><option value="5ème"><option value="4ème"><option value="3ème"><option value="Seconde"><option value="Première"><option value="Terminale"></datalist></div>
                 <div class="mt-field"><label for="nom">Nom de la classe <span class="req">*</span></label>
-                    <input type="text" class="form-control" id="nom" name="nom" required autofocus placeholder="6ème A, Terminale D…" th:value="${classe?.nom}">
-                    <div class="help">Utilisé partout : listes d'élèves, emplois du temps, bulletins.</div></div>
+                    <input type="text" class="form-control" id="nom" name="nom" required placeholder="L1 Informatique A, 6ème A…" th:value="${classe?.nom}">
+                    <div class="help">Utilisé partout : listes, emplois du temps, bulletins.</div></div>
             </div>
         </section>
         <section class="mt-section" th:if="${classe != null and classe.eleves != null and !classe.eleves.empty}">

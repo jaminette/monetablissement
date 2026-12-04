@@ -30,6 +30,21 @@ public class CurrentUserAdvice {
         }
     }
 
+    /** Vocabulaire adapté au type d'établissement : « Élèves » ou « Étudiants ». */
+    @ModelAttribute("libEleve")
+    public String libEleve() {
+        try {
+            return parametresService.libelleEleve();
+        } catch (Exception e) {
+            return "Élève";
+        }
+    }
+
+    @ModelAttribute("libEleves")
+    public String libEleves() {
+        return libEleve() + "s";
+    }
+
     public record UtilisateurConnecte(String nomComplet, String prenom, String email, String initiales, String role) {}
 
     @ModelAttribute("moi")

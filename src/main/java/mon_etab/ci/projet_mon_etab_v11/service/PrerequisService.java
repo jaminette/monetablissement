@@ -19,6 +19,7 @@ public class PrerequisService {
     private final ClasseRepository classeRepository;
     private final MatiereRepository matiereRepository;
     private final EnseignantRepository enseignantRepository;
+    private final mon_etab.ci.projet_mon_etab_v11.repository.FiliereRepository filiereRepository;
 
     /** Ce qu'il manque, avec l'adresse où le régler. */
     public record Manque(String message, String lien) {}
@@ -30,8 +31,18 @@ public class PrerequisService {
         return null;
     }
 
-    public Manque pourEnseignants() {
+    /** Classes : établissement renseigné, et au moins une filière si elles sont obligatoires. */
+    public Manque pourClasses() {
         Manque m = pourClassesEtMatieres();
+        if (m != null) return m;
+        if (parametresService.filieresObligatoires() && filiereRepository.count() == 0) {
+            return new Manque("Créez d'abord au moins une filière : chaque classe y est rattachée.", "/dirigeant/filieres/nouvelle");
+        }
+        return null;
+    }
+
+    public Manque pourEnseignants() {
+        Manque m = pourClasses();
         if (m != null) return m;
         if (classeRepository.count() == 0) {
             return new Manque("Créez d'abord au moins une classe.", "/dirigeant/classes/nouvelle");
@@ -43,10 +54,10 @@ public class PrerequisService {
     }
 
     public Manque pourEleves() {
-        Manque m = pourClassesEtMatieres();
+        Manque m = pourClasses();
         if (m != null) return m;
         if (classeRepository.count() == 0) {
-            return new Manque("Créez d'abord au moins une classe pour y inscrire les élèves.", "/dirigeant/classes/nouvelle");
+            return new Manque("Créez d'abord au moins une classe pour y faire les inscriptions.", "/dirigeant/classes/nouvelle");
         }
         return null;
     }

@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Élèves')}"></head>
+<head th:replace="~{fragments/layout :: head(${libEleves})}"></head>
 <body class="mt">
 <header th:replace="~{fragments/layout :: appbar('dirigeant', 'eleves')}"></header>
 
 <div class="mt-control">
     <div class="in">
         <a th:href="@{/dirigeant/eleves/nouveau}" class="mt-btn"><i class="fas fa-plus"></i>Nouveau</a>
-        <div class="mt-crumbs"><span class="cur">Élèves</span></div>
+        <div class="mt-crumbs"><span class="cur" th:text="${libEleves}">Élèves</span></div>
         <label class="mt-search">
             <span class="mt-sr">Rechercher un élève</span>
             <i class="fas fa-magnifying-glass"></i>

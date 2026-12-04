@@ -36,6 +36,14 @@
                     </div>
                 </div>
                 <div class="mt-setting">
+                    <div><div class="titre">Type d'établissement</div><div class="desc">Dans le supérieur et le professionnel, chaque classe appartient à une filière et l'on parle d'étudiants.</div></div>
+                    <div class="mt-field"><label for="typeEtablissement">Type</label>
+                        <select class="form-select" id="typeEtablissement" name="typeEtablissement">
+                            <option th:each="t : ${types}" th:value="${t.name()}" th:text="${t.libelle}"
+                                    th:selected="${(p.typeEtablissement != null ? p.typeEtablissement.name() : 'SECONDAIRE') == t.name()}">Collège / lycée</option>
+                        </select></div>
+                </div>
+                <div class="mt-setting">
                     <div><div class="titre">Coordonnées</div><div class="desc">Adresse et contacts de l'établissement.</div></div>
                     <div class="mt-stack" style="gap:4px">
                         <div class="mt-field"><label for="adresse">Adresse</label><input class="form-control" id="adresse" name="adresse" th:value="${p.adresse}"></div>
@@ -81,6 +89,10 @@
 
             <section class="mt-card mt-settings-bloc" id="referentiels">
                 <h2>Référentiels</h2>
+                <div class="mt-setting">
+                    <div><div class="titre">Filières</div><div class="desc">Formations proposées (Informatique, Gestion, Série D…) et leurs classes.</div></div>
+                    <div><a th:href="@{/dirigeant/filieres}" class="mt-btn2 sm"><i class="fas fa-arrow-right"></i>Gérer les filières</a></div>
+                </div>
                 <div class="mt-setting">
                     <div><div class="titre">Classes</div><div class="desc">Niveaux et divisions de l'établissement.</div></div>
                     <div><a th:href="@{/dirigeant/classes}" class="mt-btn2 sm"><i class="fas fa-arrow-right"></i>Gérer les classes</a></div>

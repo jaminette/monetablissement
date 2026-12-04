@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${filiere.id != null} ? ${filiere.nom} : 'Nouvelle filière')}"></head>
+<body class="mt">
+<header th:replace="~{fragments/layout :: appbar('dirigeant', 'filieres')}"></header>
+<form th:action="${filiere.id != null} ? @{/dirigeant/filieres/{id}/modifier(id=${filiere.id})} : @{/dirigeant/filieres/sauvegarder}" method="post">
+<div class="mt-control"><div class="in">
+    <div class="mt-crumbs"><a th:href="@{/dirigeant/filieres}">Filières</a><span class="sep">/</span>
+        <span class="cur" th:text="${filiere.id != null} ? ${filiere.nom} : 'Nouvelle'">Nouvelle</span></div>
+    <div class="mt-actions" style="margin-left:auto">
+        <a th:href="@{/dirigeant/filieres}" class="mt-btn2">Annuler</a>
+        <button type="submit" class="mt-btn"><i class="fas fa-floppy-disk"></i><span th:text="${filiere.id != null} ? 'Enregistrer' : 'Créer la filière'">Créer la filière</span></button>
+    </div>
+</div></div>
+<main class="mt-page">
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+    <div class="mt-sheet" style="max-width:900px">
+        <div class="mt-sheet-title">
+            <span class="mt-av" style="background:#7C5CD6"><i class="fas fa-sitemap"></i></span>
+            <div><div class="mt-k">Filière</div><h1 th:text="${filiere.id != null} ? ${filiere.nom} : 'Nouvelle filière'">Nouvelle filière</h1></div>
+        </div>
+        <section class="mt-section">
+            <div class="mt-fields">
+                <div class="mt-field"><label for="nom">Intitulé <span class="req">*</span></label>
+                    <input class="form-control" id="nom" name="nom" required autofocus placeholder="Informatique, Gestion, Droit, Série D…" th:value="${filiere.nom}"></div>
+                <div class="mt-field"><label for="code">Sigle</label>
+                    <input class="form-control" id="code" name="code" maxlength="20" placeholder="INFO" th:value="${filiere.code}"></div>
+                <div class="mt-field"><label for="departement">Faculté / UFR</label>
+                    <input class="form-control" id="departement" name="departement" placeholder="UFR Sciences et technologies" th:value="${filiere.departement}"></div>
+                <div class="mt-field"><label for="cycle">Cycle</label>
+                    <input class="form-control" id="cycle" name="cycle" list="cycles" placeholder="Licence" th:value="${filiere.cycle}">
+                    <datalist id="cycles"><option value="Licence"><option value="Master"><option value="Doctorat"><option value="BTS"><option value="DUT"><option value="Cycle ingénieur"><option value="CAP"><option value="Série"></datalist></div>
+                <div class="mt-field"><label for="dureeAnnees">Durée (années)</label>
+                    <input type="number" min="1" max="10" class="form-control mt-num" id="dureeAnnees" name="dureeAnnees" th:value="${filiere.dureeAnnees}"></div>
+                <div class="mt-field full"><label for="description">Description</label>
+                    <textarea class="form-control" id="description" name="description" rows="3" maxlength="1000" placeholder="Débouchés, spécialités, conditions d'admission…" th:text="${filiere.description}"></textarea></div>
+            </div>
+        </section>
+        <section class="mt-section" th:if="${filiere.id != null}">
+            <h3><i class="fas fa-door-open"></i>Classes de la filière</h3>
+            <div class="d-flex flex-wrap gap-2" th:if="${!filiere.classes.empty}">
+                <a class="mt-pill info" th:each="c : ${filiere.classes}" th:href="@{'/dirigeant/classes/' + ${c.id} + '/modifier'}" th:text="${c.nom}">L1 Info</a>
+            </div>
+            <p class="mt-muted mb-0" th:if="${filiere.classes.empty}">Aucune classe : créez-en une depuis Scolarité › Classes en choisissant cette filière.</p>
+        </section>
+    </div>
+</main>
+</form>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

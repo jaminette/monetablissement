@@ -71,6 +71,23 @@ public class ParametresService {
         return ouDefaut(get().getBanqueNumeroCompte(), defautNumeroCompte);
     }
 
+    /** Type d'établissement (collège / lycée par défaut). */
+    public mon_etab.ci.projet_mon_etab_v11.enums.TypeEtablissement type() {
+        var t = get().getTypeEtablissement();
+        return t != null ? t : mon_etab.ci.projet_mon_etab_v11.enums.TypeEtablissement.SECONDAIRE;
+    }
+
+    /** Université ou formation professionnelle : chaque classe appartient à une filière. */
+    public boolean filieresObligatoires() {
+        return type().isFilieresObligatoires();
+    }
+
+    /** « Étudiant » dans le supérieur, « Élève » ailleurs. */
+    public String libelleEleve() {
+        return type() == mon_etab.ci.projet_mon_etab_v11.enums.TypeEtablissement.SUPERIEUR
+                || type() == mon_etab.ci.projet_mon_etab_v11.enums.TypeEtablissement.PROFESSIONNEL ? "Étudiant" : "Élève";
+    }
+
     public String devise() {
         return ouDefaut(get().getDevise(), "XOF");
     }

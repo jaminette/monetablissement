@@ -28,6 +28,23 @@ import java.util.Map;
 @Slf4j
 public class DirigeantClasseController {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private mon_etab.ci.projet_mon_etab_v11.repository.FiliereRepository filiereRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private mon_etab.ci.projet_mon_etab_v11.service.ParametresService parametres;
+
+    @ModelAttribute("filieres")
+    public List<mon_etab.ci.projet_mon_etab_v11.entity.Filiere> filieres() {
+        return filiereRepository.findAllByOrderByNomAsc();
+    }
+
+    @ModelAttribute("filieresObligatoires")
+    public boolean filieresObligatoires() {
+        return parametres.filieresObligatoires();
+    }
+
+
     private final DirigeantService dirigeantService;
     private final ClasseService classeService;
 
@@ -62,13 +79,20 @@ public class DirigeantClasseController {
     }
     
     @PostMapping("/classes/sauvegarder")
-    public String sauvegarderClasse(@RequestParam String nom, 
+    public String sauvegarderClasse(@RequestParam String nom,
+                                    @RequestParam(required = false) Long filiereId,
+                                    @RequestParam(required = false) String niveau,
                                     @RequestParam(required = false) String description,
                                     Model model) {
         try {
             // Créer le DTO classe
+            if (parametres.filieresObligatoires() && filiereId == null) {
+                throw new IllegalArgumentException("choisissez la filière de la classe");
+            }
             var classeDTO = ClasseDTO.builder()
                     .nom(nom)
+                    .filiereId(filiereId)
+                    .niveau(niveau == null || niveau.isBlank() ? null : niveau.trim())
                     .build();
                     
             classeService.addClasse(classeDTO);
@@ -102,11 +126,15 @@ public class DirigeantClasseController {
     public String modifierClasse(@PathVariable Long id,
                                  @RequestParam String nom,
                                  @RequestParam(required = false) String description,
+                                 @RequestParam(required = false) Long filiereId,
+                                 @RequestParam(required = false) String niveau,
                                  Model model) {
         try {
             // Récupérer et modifier la classe
             var classeDTO = classeService.getClasseById(id);
             classeDTO.setNom(nom);
+            classeDTO.setFiliereId(filiereId);
+            classeDTO.setNiveau(niveau == null || niveau.isBlank() ? null : niveau.trim());
             
             classeService.updateClasse(id, classeDTO);
             

@@ -21,6 +21,7 @@ public class DirigeantParametresController {
     @GetMapping
     public String afficher(Model model) {
         model.addAttribute("p", parametresService.get());
+        model.addAttribute("types", mon_etab.ci.projet_mon_etab_v11.enums.TypeEtablissement.values());
         model.addAttribute("defautEtablissementId", parametresService.etablissementId());
         model.addAttribute("defautCompteId", parametresService.compteId());
         model.addAttribute("defautNumeroCompte", parametresService.numeroCompte());

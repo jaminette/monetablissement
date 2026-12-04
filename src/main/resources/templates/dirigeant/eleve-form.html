@@ -10,7 +10,7 @@
 <div class="mt-control">
     <div class="in">
         <div class="mt-crumbs">
-            <a th:href="@{/dirigeant/eleves}">Élèves</a><span class="sep">/</span>
+            <a th:href="@{/dirigeant/eleves}" th:text="${libEleves}">Élèves</a><span class="sep">/</span>
             <span class="cur" th:text="${eleve != null} ? ${eleve.prenom + ' ' + eleve.nom} : 'Nouveau'">Nouveau</span>
         </div>
         <div class="mt-actions" style="margin-left:auto">
@@ -30,8 +30,8 @@
             <span class="mt-av" th:if="${eleve != null}" th:classappend="'c' + ${eleve.id % 6 + 1}"
                   th:text="${(eleve.prenom != null and !eleve.prenom.isEmpty() ? eleve.prenom.substring(0,1) : '') + (eleve.nom != null and !eleve.nom.isEmpty() ? eleve.nom.substring(0,1) : '')}">JD</span>
             <div>
-                <div class="mt-k">Fiche élève</div>
-                <h1 th:text="${eleve != null} ? ${eleve.prenom + ' ' + eleve.nom} : 'Nouvel élève'">Nouvel élève</h1>
+                <div class="mt-k" th:text="'Fiche ' + ${#strings.toLowerCase(libEleve)}">Fiche élève</div>
+                <h1 th:text="${eleve != null} ? ${eleve.prenom + ' ' + eleve.nom} : (${libEleve == 'Étudiant'} ? 'Nouvel étudiant' : 'Nouvel élève')">Nouvel élève</h1>
                 <div class="d-flex gap-2 mt-1" th:if="${eleve != null}">
                     <span class="mt-pill info" th:if="${eleve.classe != null}" th:text="${eleve.classe.nom}">6ème A</span>
                     <span class="mt-pill ok" th:if="${eleve.bankAccountNumber != null}"><i class="fas fa-building-columns"></i>Compte ouvert</span>

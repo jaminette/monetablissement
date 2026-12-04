@@ -25,6 +25,7 @@ public class PrerequisInterceptor implements HandlerInterceptor, WebMvcConfigure
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
         registry.addInterceptor(this).addPathPatterns(
+                "/dirigeant/filieres/nouvelle", "/dirigeant/filieres/sauvegarder",
                 "/dirigeant/classes/nouvelle", "/dirigeant/classes/sauvegarder",
                 "/dirigeant/matieres/nouvelle", "/dirigeant/matieres/sauvegarder",
                 "/dirigeant/enseignants/nouveau", "/dirigeant/enseignants/sauvegarder",
@@ -36,8 +37,10 @@ public class PrerequisInterceptor implements HandlerInterceptor, WebMvcConfigure
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
         String uri = request.getRequestURI();
         PrerequisService.Manque manque;
-        if (uri.contains("/classes/") || uri.contains("/matieres/")) {
+        if (uri.contains("/filieres/") || uri.contains("/matieres/")) {
             manque = prerequis.pourClassesEtMatieres();
+        } else if (uri.contains("/classes/")) {
+            manque = prerequis.pourClasses();
         } else if (uri.contains("/enseignants/")) {
             manque = prerequis.pourEnseignants();
         } else if (uri.contains("/eleves/")) {

@@ -28,6 +28,9 @@ public class ParametresEtablissement {
     private String email;
     private String siteWeb;
 
+    @Enumerated(EnumType.STRING)
+    private mon_etab.ci.projet_mon_etab_v11.enums.TypeEtablissement typeEtablissement;
+
     // Année scolaire
     private String anneeScolaire;
     private String devise;
