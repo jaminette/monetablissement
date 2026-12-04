@@ -1,213 +1,91 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Inscriptions (Banque) - Dirigeant</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet" />
-</head>
-<body class="container py-4">
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h4"><i class="fas fa-receipt text-primary"></i> Inscriptions (Banque)</h1>
-    <div class="btn-group">
-        <a th:href="@{/dirigeant/banque}" class="btn btn-outline-secondary btn-sm"><i class="fas fa-piggy-bank"></i> Comptes bancaires</a>
-    </div>
-</div>
+<head th:replace="~{fragments/layout :: head('Inscriptions')}"></head>
+<body class="mt">
+<header th:replace="~{fragments/layout :: appbar('dirigeant', 'inscriptions')}"></header>
 
-<div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
-<div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
-<div th:if="${warning}" class="alert alert-warning" th:text="${warning}"></div>
-
-<!-- Onglets -->
-<ul class="nav nav-tabs mb-3">
-    <li class="nav-item">
-        <a class="nav-link" th:classappend="${activeTab=='PENDING'}? 'active'" th:href="@{/dirigeant/inscriptions(tab='PENDING')}"><i class="fas fa-hourglass-half"></i> En attente</a>
-    </li>
-    <li class="nav-item">
-        <a class="nav-link" th:classappend="${activeTab=='CONFIRMED'}? 'active'" th:href="@{/dirigeant/inscriptions(tab='CONFIRMED')}"><i class="fas fa-check-circle"></i> Confirmées</a>
-    </li>
-    <li class="nav-item">
-        <a class="nav-link" th:classappend="${activeTab=='REJECTED'}? 'active'" th:href="@{/dirigeant/inscriptions(tab='REJECTED')}"><i class="fas fa-times-circle"></i> Rejetées</a>
-    </li>
-</ul>
-
-<!-- Tableau commun -->
-<div class="card">
-    <div class="card-header">
-        <strong th:switch="${activeTab}">
-            <span th:case="'PENDING'"><i class="fas fa-hourglass-half text-warning"></i> Inscriptions en attente</span>
-            <span th:case="'CONFIRMED'"><i class="fas fa-check-circle text-success"></i> Inscriptions confirmées</span>
-            <span th:case="'REJECTED'"><i class="fas fa-times-circle text-danger"></i> Inscriptions rejetées</span>
-            <span th:case="*">Inscriptions</span>
-        </strong>
-    </div>
-    <div class="card-body">
-        <div class="table-responsive" th:switch="${activeTab}">
-            <!-- En attente -->
-            <table class="table table-sm align-middle" th:case="'PENDING'">
-                <thead>
-                <tr>
-                    <th>#</th>
-                    <th>Message</th>
-                    <th>Montant</th>
-                    <th>Transaction</th>
-                    <th>Date</th>
-                    <th>Actions</th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr th:each="a,iter:${pending}">
-                    <td th:text="${a.id}">1</td>
-                    <td th:text="${a.message}">Paiement inscription pour ...</td>
-                    <td>
-                        <span th:text="${#numbers.formatDecimal(a.amount, 1, 'COMMA', 2, 'POINT')}">0</span>
-                        <span th:text="${a.currency}">XOF</span>
-                    </td>
-                    <td th:text="${a.transactionId}">tx_...</td>
-                    <td th:text="${a.createdAt != null ? #temporals.format(a.createdAt, 'dd/MM/yyyy HH:mm') : ''}">--</td>
-                    <td class="text-nowrap">
-                        <button type="button" class="btn btn-info btn-sm me-1" data-bs-toggle="modal" th:attr="data-bs-target='#details-' + ${a.id}">
-                            <i class="fas fa-eye"></i> Voir
-                        </button>
-                        <form th:action="@{'/dirigeant/inscriptions/' + ${a.id} + '/confirmer'}" method="post" class="d-inline">
-                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                            <button type="submit" class="btn btn-success btn-sm"><i class="fas fa-check"></i> Confirmer</button>
-                        </form>
-                        <form th:action="@{'/dirigeant/inscriptions/' + ${a.id} + '/rejeter'}" method="post" class="d-inline ms-1">
-                            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
-                            <button type="submit" class="btn btn-outline-danger btn-sm"><i class="fas fa-times"></i> Rejeter</button>
-                        </form>
-                    </td>
-                </tr>
-                <tr th:if="${pending == null or #lists.isEmpty(pending)}">
-                    <td colspan="6" class="text-muted">Aucune alerte en attente.</td>
-                </tr>
-                </tbody>
-            </table>
-
-            <!-- Confirmées -->
-            <table class="table table-sm align-middle" th:case="'CONFIRMED'">
-                <thead>
-                <tr>
-                    <th>#</th>
-                    <th>Message</th>
-                    <th>Montant</th>
-                    <th>Transaction</th>
-                    <th>Confirmée le</th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr th:each="a:${confirmed}">
-                    <td th:text="${a.id}">1</td>
-                    <td th:text="${a.message}">Paiement inscription ...</td>
-                    <td>
-                        <span th:text="${#numbers.formatDecimal(a.amount, 1, 'COMMA', 2, 'POINT')}">0</span>
-                        <span th:text="${a.currency}">XOF</span>
-                    </td>
-                    <td th:text="${a.transactionId}">tx_...</td>
-                    <td th:text="${a.updatedAt != null ? #temporals.format(a.updatedAt, 'dd/MM/yyyy HH:mm') : ''}">--</td>
-                </tr>
-                <tr th:if="${confirmed == null or #lists.isEmpty(confirmed)}">
-                    <td colspan="5" class="text-muted">Aucune inscription confirmée.</td>
-                </tr>
-                </tbody>
-            </table>
-
-            <!-- Rejetées -->
-            <table class="table table-sm align-middle" th:case="'REJECTED'">
-                <thead>
-                <tr>
-                    <th>#</th>
-                    <th>Message</th>
-                    <th>Montant</th>
-                    <th>Transaction</th>
-                    <th>Rejetée le</th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr th:each="a:${rejected}">
-                    <td th:text="${a.id}">1</td>
-                    <td th:text="${a.message}">Paiement inscription ...</td>
-                    <td>
-                        <span th:text="${#numbers.formatDecimal(a.amount, 1, 'COMMA', 2, 'POINT')}">0</span>
-                        <span th:text="${a.currency}">XOF</span>
-                    </td>
-                    <td th:text="${a.transactionId}">tx_...</td>
-                    <td th:text="${a.updatedAt != null ? #temporals.format(a.updatedAt, 'dd/MM/yyyy HH:mm') : ''}">--</td>
-                </tr>
-                <tr th:if="${rejected == null or #lists.isEmpty(rejected)}">
-                    <td colspan="5" class="text-muted">Aucune inscription rejetée.</td>
-                </tr>
-                </tbody>
-            </table>
+<div class="mt-control">
+    <div class="in">
+        <div class="mt-crumbs"><span class="cur">Inscriptions</span></div>
+        <nav class="mt-seg" aria-label="Statut des inscriptions">
+            <a th:href="@{/dirigeant/inscriptions(tab='PENDING')}" th:classappend="${activeTab == 'PENDING'} ? 'on'">À valider <b th:text="${pending != null ? pending.size() : 0}">0</b></a>
+            <a th:href="@{/dirigeant/inscriptions(tab='CONFIRMED')}" th:classappend="${activeTab == 'CONFIRMED'} ? 'on'">Confirmées <b th:text="${confirmed != null ? confirmed.size() : 0}">0</b></a>
+            <a th:href="@{/dirigeant/inscriptions(tab='REJECTED')}" th:classappend="${activeTab == 'REJECTED'} ? 'on'">Rejetées <b th:text="${rejected != null ? rejected.size() : 0}">0</b></a>
+        </nav>
+        <div class="mt-actions" style="margin-left:auto">
+            <a th:href="@{/dirigeant/banque}" class="mt-btn2"><i class="fas fa-building-columns"></i>Comptes bancaires</a>
         </div>
     </div>
 </div>
 
-<!-- Liste des élèves dont l'inscription est payée (confirmée) -->
-<div class="card mt-4">
-    <div class="card-header">
-        <strong><i class="fas fa-user-graduate text-success"></i> Élèves avec inscription payée</strong>
-    </div>
-    <div class="card-body">
-        <div class="table-responsive">
-            <table class="table table-sm align-middle">
-                <thead>
-                <tr>
-                    <th>Élève</th>
-                    <th>Classe</th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr th:each="e : ${paidStudents}">
-                    <td th:text="${e != null ? (e.prenom + ' ' + e.nom) : ''}">Nom Prénom</td>
-                    <td th:text="${(e != null && e.classe != null) ? e.classe.nom : '—'}">Classe</td>
-                </tr>
-                <tr th:if="${paidStudents == null or #lists.isEmpty(paidStudents)}">
-                    <td colspan="2" class="text-muted">Aucun élève payé à afficher.</td>
-                </tr>
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div>
+<main class="mt-page">
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+    <div class="mt-alert warn" th:if="${warning}"><i class="fas fa-triangle-exclamation"></i><div th:text="${warning}">Attention</div></div>
 
-<!-- Modal de détails pour chaque alerte en attente -->
-<div th:each="a:${pending}" class="modal fade" th:id="${'details-' + a.id}" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-scrollable">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title"><i class="fas fa-file-invoice-dollar text-primary"></i> Détails de l'inscription</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    <div class="mt-grid"
+         th:with="liste=${activeTab == 'CONFIRMED'} ? ${confirmed} : (${activeTab == 'REJECTED'} ? ${rejected} : ${pending})">
+        <section class="mt-card">
+            <div class="mt-card-h">
+                <div>
+                    <h2 th:switch="${activeTab}">
+                        <th:block th:case="'CONFIRMED'"><i class="fas fa-circle-check"></i>Paiements confirmés</th:block>
+                        <th:block th:case="'REJECTED'"><i class="fas fa-circle-xmark"></i>Paiements rejetés</th:block>
+                        <th:block th:case="*"><i class="fas fa-hourglass-half"></i>Paiements à valider</th:block>
+                    </h2>
+                    <p class="ds" th:if="${activeTab == 'PENDING' or activeTab == null}">Frais d'inscription payés par les parents depuis leur espace : vérifiez la transaction puis confirmez.</p>
+                </div>
             </div>
-            <div class="modal-body">
-                <dl class="row mb-0">
-                    <dt class="col-5">ID alerte</dt><dd class="col-7" th:text="${a.id}">1</dd>
-                    <dt class="col-5">Message</dt><dd class="col-7" th:text="${a.message}">—</dd>
-                    <dt class="col-5">Montant</dt>
-                    <dd class="col-7">
-                        <span th:text="${#numbers.formatDecimal(a.amount, 1, 'COMMA', 2, 'POINT')}">0</span>
-                        <span th:text="${a.currency}">XOF</span>
-                    </dd>
-                    <dt class="col-5">Transaction</dt><dd class="col-7" th:text="${a.transactionId}">—</dd>
-                    <dt class="col-5">Statut banque</dt><dd class="col-7" th:text="${a.bankStatus}">—</dd>
-                    <dt class="col-5">Année académique</dt><dd class="col-7" th:text="${a.academicYear}">—</dd>
-                    <dt class="col-5">Période</dt><dd class="col-7" th:text="${a.period}">—</dd>
-                    <dt class="col-5">Élève</dt><dd class="col-7" th:text="${a.studentId}">—</dd>
-                    <dt class="col-5">Compte parent</dt><dd class="col-7" th:text="${a.parentAccountNumber}">—</dd>
-                    <dt class="col-5">Établissement</dt><dd class="col-7" th:text="${a.establishmentId}">—</dd>
-                    <dt class="col-5">Créée le</dt>
-                    <dd class="col-7" th:text="${a.createdAt != null ? #temporals.format(a.createdAt, 'dd/MM/yyyy HH:mm') : ''}">—</dd>
-                </dl>
+            <div class="mt-scroll" th:if="${liste != null and !liste.empty}">
+                <table class="mt-table">
+                    <thead><tr><th>Paiement</th><th class="r">Montant</th><th>Transaction</th><th>Date</th><th class="act"></th></tr></thead>
+                    <tbody>
+                    <tr th:each="a : ${liste}">
+                        <td><div class="mt-t1" th:text="${a.message != null ? a.message : 'Paiement d''inscription'}">Paiement inscription</div>
+                            <div class="mt-t2" th:text="'Réf. #' + ${a.id}">Réf. #1</div></td>
+                        <td class="r mt-num"><b th:text="${a.amount != null ? #numbers.formatInteger(a.amount, 1, 'WHITESPACE') : '—'}">50 000</b>
+                            <span class="mt-muted" th:text="${a.currency != null ? a.currency : 'XOF'}">XOF</span></td>
+                        <td class="mt-num"><code th:text="${a.transactionId != null ? a.transactionId : '—'}" style="font-size:12px">tx_123</code></td>
+                        <td class="mt-num" th:with="d=${activeTab == 'PENDING' ? a.createdAt : a.updatedAt}"
+                            th:text="${d != null ? #temporals.format(d, 'dd/MM/yyyy HH:mm') : '—'}">04/12/2026 10:00</td>
+                        <td class="act">
+                            <th:block th:if="${activeTab == 'PENDING'}">
+                                <form th:action="@{'/dirigeant/inscriptions/' + ${a.id} + '/confirmer'}" method="post" class="d-inline">
+                                    <button type="submit" class="mt-btn ok sm"><i class="fas fa-check"></i>Confirmer</button>
+                                </form>
+                                <form th:action="@{'/dirigeant/inscriptions/' + ${a.id} + '/rejeter'}" method="post" class="d-inline">
+                                    <button type="submit" class="mt-btn2 danger sm">Rejeter</button>
+                                </form>
+                            </th:block>
+                            <span class="mt-pill ok" th:if="${activeTab == 'CONFIRMED'}">Confirmée</span>
+                            <span class="mt-pill late" th:if="${activeTab == 'REJECTED'}">Rejetée</span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Fermer</button>
+            <div class="mt-empty" th:if="${liste == null or liste.empty}">
+                <div class="ic"><i class="fas fa-inbox"></i></div>
+                <h3 th:text="${activeTab == 'PENDING'} ? 'Rien à valider' : 'Aucun paiement'">Rien à valider</h3>
+                <p th:if="${activeTab == 'PENDING'}">Les paiements d'inscription des parents apparaîtront ici.</p>
             </div>
-        </div>
-    </div>
-</div>
+        </section>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+        <aside class="mt-card">
+            <div class="mt-card-h"><div><h2><i class="fas fa-user-check"></i>Inscriptions payées</h2>
+                <p class="ds" th:text="${paidStudents != null ? paidStudents.size() : 0} + ' élève(s)'">0 élève</p></div></div>
+            <ul class="mt-list" th:if="${paidStudents != null and !paidStudents.empty}">
+                <li th:each="e : ${paidStudents}">
+                    <span class="mt-av sm" th:classappend="'c' + ${e.id % 6 + 1}"
+                          th:text="${(e.prenom != null and !e.prenom.isEmpty() ? e.prenom.substring(0,1) : '') + (e.nom != null and !e.nom.isEmpty() ? e.nom.substring(0,1) : '')}">JD</span>
+                    <div class="grow"><div class="mt-t1" th:text="${e.prenom + ' ' + e.nom}">Jean Dupont</div>
+                        <div class="mt-t2" th:text="${e.classe != null ? e.classe.nom : 'Sans classe'}">6ème A</div></div>
+                </li>
+            </ul>
+            <div class="mt-empty" th:if="${paidStudents == null or paidStudents.empty}" style="padding:28px 16px"><p class="mb-0">Aucune inscription confirmée pour l'instant.</p></div>
+        </aside>
+    </div>
+</main>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
 </body>
 </html>

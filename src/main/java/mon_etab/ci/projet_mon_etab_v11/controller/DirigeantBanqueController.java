@@ -36,6 +36,15 @@ public class DirigeantBanqueController {
     private String schoolAccountId;
 
     // === BANQUE: Liste des banques et création compte moral ===
+    @Value("${bank.establishment.id:}")
+    private String establishmentIdConfig;
+
+    /** Identifiant de l'établissement auprès de la banque, pré-rempli dans les formulaires. */
+    @ModelAttribute("establishmentId")
+    public String establishmentId() {
+        return establishmentIdConfig;
+    }
+
     @GetMapping("/banque")
     public String banque(Model model, Principal principal, jakarta.servlet.http.HttpSession session) {
         try {

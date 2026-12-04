@@ -12,6 +12,8 @@ import java.util.List;
 
 @Repository
 public interface NoteRepository extends JpaRepository<Note, Long> {
+    boolean existsByEleve(mon_etab.ci.projet_mon_etab_v11.entity.Eleve eleve);
+
 
     // Toutes les notes d'un élève
     List<Note> findByEleve(Eleve eleve);

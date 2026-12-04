@@ -222,7 +222,7 @@ public class DataInitializer implements CommandLineRunner {
             eleve7 = eleveRepository.save(e);
         }
 
-        // Créer des notes de test (uniquement si pas déjà présentes, ici on crée basiquement)
+        // Notes et absences de test : créées une seule fois par élève
         createTestNotes(eleve, mathematiques, francais);
         createTestNotes(eleve2, mathematiques, francais);
         createTestNotes(eleve3, mathematiques, francais);
@@ -259,6 +259,9 @@ public class DataInitializer implements CommandLineRunner {
     }
 
     private void createTestNotes(Eleve eleve, Matiere mathematiques, Matiere francais) {
+        if (noteRepository.existsByEleve(eleve)) {
+            return; // déjà créées lors d'un démarrage précédent
+        }
         // Notes Trimestre 1 - Mathématiques
         Note noteM1T1 = Note.builder()
                 .eleve(eleve)
@@ -315,6 +318,9 @@ public class DataInitializer implements CommandLineRunner {
     }
 
     private void createTestAbsences(Eleve eleve) {
+        if (absenceRepository.existsByEleve(eleve)) {
+            return; // déjà créées lors d'un démarrage précédent
+        }
         // Absence justifiée
         Absence absence1 = Absence.builder()
                 .eleve(eleve)

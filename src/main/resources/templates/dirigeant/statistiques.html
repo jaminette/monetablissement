@@ -1,296 +1,83 @@
 <!DOCTYPE html>
-<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>Statistiques - Dirigeant</title>
-    <link th:href="@{/css/style.css}" rel="stylesheet"/>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"/>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
-</head>
-<body>
-<div class="main-wrapper d-flex">
-    <!-- Sidebar (identique aux autres vues) -->
-    <div class="sidebar d-flex flex-column p-3">
-        <div class="sidebar-brand text-center mb-4">
-            <h2 class="fw-bold text-white"><i class="fas fa-graduation-cap"></i>Smart <br>Academy</h2>
-            <p class="text-light opacity-75 mb-0">Gestion Scolaire</p>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Statistiques')}"></head>
+<body class="mt">
+<header th:replace="~{fragments/layout :: appbar('dirigeant', 'statistiques')}"></header>
+
+<div class="mt-control">
+    <div class="in">
+        <div class="mt-crumbs"><span class="cur">Statistiques</span></div>
+        <span class="mt-pill" th:text="'Au ' + ${#temporals.format(#temporals.createNow(), 'd MMMM yyyy', #locale)}">Au 4 décembre 2026</span>
+        <div class="mt-actions" style="margin-left:auto">
+            <button type="button" class="mt-btn2" onclick="window.print()"><i class="fas fa-print"></i>Imprimer</button>
         </div>
-
-        <!-- Info utilisateur -->
-        <div class="user-info d-flex align-items-center mb-4 px-2">
-            <div class="avatar bg-light text-dark rounded-circle d-flex align-items-center justify-content-center me-3" style="width:40px; height:40px;">
-                <i class="fas fa-user-tie"></i>
-            </div>
-            <div>
-                <h6 class="mb-0 text-white" th:text="${dirigeant != null ? dirigeant.prenom + ' ' + dirigeant.nom : 'Dirigeant'}">M. Admin</h6>
-                <small class="text-light opacity-75">Dirigeant</small>
-            </div>
-        </div>
-
-        <!-- Menu (cohérent avec Parents / Classes / Cours / Matières) -->
-        <ul class="nav flex-column sidebar-menu">
-            <li><a th:href="@{/dirigeant/dashboard}" class="nav-link"><i class="fas fa-tachometer-alt"></i> Tableau de bord</a></li>
-            <li><a th:href="@{/dirigeant/eleves}" class="nav-link"><i class="fas fa-user-graduate"></i> Élèves</a></li>
-            <li><a th:href="@{/dirigeant/enseignants}" class="nav-link"><i class="fas fa-chalkboard-teacher"></i> Enseignants</a></li>
-            <li><a th:href="@{/dirigeant/parents}" class="nav-link"><i class="fas fa-users"></i> Parents</a></li>
-            <li><a th:href="@{/dirigeant/classes}" class="nav-link"><i class="fas fa-door-open"></i> Classes</a></li>
-            <li><a th:href="@{/dirigeant/matieres}" class="nav-link"><i class="fas fa-graduation-cap"></i> Matières</a></li>
-            <li><a th:href="@{/dirigeant/cours}" class="nav-link"><i class="fas fa-book"></i> Cours</a></li>
-            <li><a th:href="@{/dirigeant/statistiques}" class="nav-link active"><i class="fas fa-chart-bar"></i> Statistiques</a></li>
-            <li><a th:href="@{/dirigeant/banque}" class="nav-link"><i class="fas fa-bank"></i> Comptes bancaires</a></li>
-
-        </ul>
-
-        <!-- Déconnexion -->
-        <div class="mt-auto">
-            <form th:action="@{/logout}" method="post">
-                <button type="submit" class="btn btn-outline-light w-100">
-                    <i class="fas fa-sign-out-alt"></i> Déconnexion
-                </button>
-            </form>
-        </div>
-    </div>
-
-    <!-- Contenu principal -->
-    <div class="content-area flex-grow-1 p-4">
-        <!-- Header -->
-        <div class="content-header d-flex justify-content-between align-items-center mb-4">
-            <div>
-                <h1 class="h3 fw-bold">Statistiques</h1>
-                <p class="text-muted mb-0">Tableau de bord analytique de l'établissement</p>
-            </div>
-            <div class="text-muted">
-                <!-- Optionnel : date / actions -->
-                <small th:text="${#temporals.format(#temporals.createNow(), 'dd MMMM yyyy')}">Date du jour</small>
-            </div>
-        </div>
-
-        <!-- Alertes -->
-        <div th:if="${error}" class="alert alert-danger"><i class="fas fa-exclamation-circle"></i> <span th:text="${error}"></span></div>
-        <div th:if="${success}" class="alert alert-success"><i class="fas fa-check-circle"></i> <span th:text="${success}"></span></div>
-
-        <!-- Statistiques générales (cartes explicites, pas de boucle SPÉL risquée) -->
-        <div class="row mb-4">
-            <div class="col-md-3">
-                <div class="card shadow-sm border-0 text-center">
-                    <div class="card-body">
-                        <div class="avatar bg-light rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3" style="width:60px; height:60px;">
-                            <i class="fas fa-user-graduate text-primary fa-2x"></i>
-                        </div>
-                        <h2 th:text="${totalEleves}">0</h2>
-                        <p class="mb-0 text-muted">Élèves Total</p>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-md-3">
-                <div class="card shadow-sm border-0 text-center">
-                    <div class="card-body">
-                        <div class="avatar bg-light rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3" style="width:60px; height:60px;">
-                            <i class="fas fa-chalkboard-teacher text-success fa-2x"></i>
-                        </div>
-                        <h2 th:text="${totalEnseignants}">0</h2>
-                        <p class="mb-0 text-muted">Enseignants</p>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-md-3">
-                <div class="card shadow-sm border-0 text-center">
-                    <div class="card-body">
-                        <div class="avatar bg-light rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3" style="width:60px; height:60px;">
-                            <i class="fas fa-users text-warning fa-2x"></i>
-                        </div>
-                        <h2 th:text="${totalParents}">0</h2>
-                        <p class="mb-0 text-muted">Parents</p>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-md-3">
-                <div class="card shadow-sm border-0 text-center">
-                    <div class="card-body">
-                        <div class="avatar bg-light rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3" style="width:60px; height:60px;">
-                            <i class="fas fa-door-open text-info fa-2x"></i>
-                        </div>
-                        <h2 th:text="${totalClasses}">0</h2>
-                        <p class="mb-0 text-muted">Classes</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Statistiques académiques -->
-<!--        <div class="row mb-4">-->
-<!--            <div class="col-md-6">-->
-<!--                <div class="card shadow-sm border-0 text-center">-->
-<!--                    <div class="card-body">-->
-<!--                        <div class="avatar bg-light rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3" style="width:60px; height:60px;">-->
-<!--                            <i class="fas fa-clipboard-list text-secondary fa-2x"></i>-->
-<!--                        </div>-->
-<!--                        <h2 th:text="${totalNotes}">0</h2>-->
-<!--                        <p class="mb-0 text-muted">Notes Enregistrées</p>-->
-<!--                    </div>-->
-<!--                </div>-->
-<!--            </div>-->
-
-<!--            <div class="col-md-6">-->
-<!--                <div class="card shadow-sm border-0 text-center">-->
-<!--                    <div class="card-body">-->
-<!--                        <div class="avatar bg-light rounded-circle d-flex align-items-center justify-content-center mx-auto mb-3" style="width:60px; height:60px;">-->
-<!--                            <i class="fas fa-user-clock text-danger fa-2x"></i>-->
-<!--                        </div>-->
-<!--                        <h2 th:text="${totalAbsences}">0</h2>-->
-<!--                        <p class="mb-0 text-muted">Absences Enregistrées</p>-->
-<!--                    </div>-->
-<!--                </div>-->
-<!--            </div>-->
-<!--        </div>-->
-
-<!--        &lt;!&ndash; Graphiques & placeholders &ndash;&gt;-->
-<!--        <div class="row">-->
-<!--            <div class="col-md-6">-->
-<!--                <div class="card shadow-sm border-0">-->
-<!--                    <div class="card-header bg-white fw-bold">-->
-<!--                        <i class="fas fa-chart-line text-primary"></i> Évolution des effectifs-->
-<!--                    </div>-->
-<!--                    <div class="card-body">-->
-<!--                        <canvas id="evolutionChart" width="400" height="200"></canvas>-->
-<!--                    </div>-->
-<!--                </div>-->
-<!--            </div>-->
-
-<!--            <div class="col-md-6">-->
-<!--                <div class="card shadow-sm border-0">-->
-<!--                    <div class="card-header bg-white fw-bold">-->
-<!--                        <i class="fas fa-chart-pie text-success"></i> Répartition par classe-->
-<!--                    </div>-->
-<!--                    <div class="card-body">-->
-<!--                        <canvas id="repartitionChart" width="400" height="200"></canvas>-->
-<!--                    </div>-->
-<!--                </div>-->
-<!--            </div>-->
-<!--        </div>-->
-
-        <!-- Résumé du mois -->
-        <div class="card shadow-sm border-0 mt-4">
-            <div class="card-header bg-white fw-bold">
-                <i class="fas fa-calendar-alt text-info"></i> Résumé du mois en cours
-            </div>
-            <div class="card-body">
-                <div class="row text-center">
-                    <div class="col-md-3 border-end">
-                        <h4 class="text-primary" th:text="${nouveauxElevesThisMonth != null ? nouveauxElevesThisMonth : 0}">0</h4>
-                        <p class="mb-0 text-muted">Nouveaux élèves</p>
-                    </div>
-                    <div class="col-md-3 border-end">
-                        <h4 class="text-success" th:text="${coursOrganisesThisMonth != null ? coursOrganisesThisMonth : 0}">0</h4>
-                        <p class="mb-0 text-muted">Cours organisés</p>
-                    </div>
-<!--                    <div class="col-md-3 border-end">-->
-<!--                        <h4 class="text-warning" th:text="${evenementsThisMonth != null ? evenementsThisMonth : 0}">0</h4>-->
-<!--                        <p class="mb-0 text-muted">Événements</p>-->
-<!--                    </div>-->
-<!--                    <div class="col-md-3">-->
-<!--                        <h4 class="text-info" th:text="${tauxPresenceThisMonth != null ? tauxPresenceThisMonth + '%' : '0%'}">0%</h4>-->
-<!--                        <p class="mb-0 text-muted">Taux de présence</p>-->
-<!--                    </div>-->
-                </div>
-            </div>
-        </div>
-
     </div>
 </div>
 
-<!-- Scripts -->
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<main class="mt-page">
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
 
-<!-- Styles (cohérents avec le reste de l'app) -->
-<style>
-    body{font-family:'Segoe UI',sans-serif;background-color:#f8f9fc;}
-    .sidebar{width:250px;min-height:100vh;background:linear-gradient(180deg,#6f42c1 0%,#4e2a9e 100%);color:#fff;position:fixed;top:0;left:0;overflow-y:auto;z-index:1000;}
-    .content-area{margin-left:250px;}
-    .sidebar .nav-link{color:#d1d3e2;padding:10px;border-radius:6px;margin:4px 0;transition:.3s;}
-    .sidebar .nav-link:hover,.sidebar .nav-link.active{background:rgba(255,255,255,0.2);color:#fff;}
-    .icon-circle{width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;}
-    .small-icon{width:35px;height:35px;font-size:16px;}
-    .card{border-radius:12px;}
-    .avatar{width:40px;height:40px;}
-    .emploi-du-temps-table th,.emploi-du-temps-table td{text-align:center;vertical-align:middle;font-size:.9rem;}
-    .emploi-du-temps-table .time-column{width:80px;background-color:#f1f3f9;}
-    .cours-cell{padding:5px;border-radius:6px;color:#fff;font-size:.75rem;margin:2px;box-shadow:0 2px 4px rgba(0,0,0,0.1);}
-    .cours-matiere{font-weight:600;}
-    .cours-mathematiques{background-color:#6f42c1;}
-    .cours-francais{background-color:#e83e8c;}
-    .cours-sciences{background-color:#20c997;}
-    .cours-histoire{background-color:#fd7e14;}
-    .cours-autres{background-color:#6c757d;}
-    .sample{width:20px;height:20px;}
-</style>
+    <section class="mt-kpis" aria-label="Effectifs">
+        <div class="mt-kpi"><span class="ic" style="--c:#0A6FC2"><i class="fas fa-user-graduate"></i></span>
+            <span><span class="t">Élèves</span><span class="v d-block" th:text="${totalEleves}">0</span>
+                <span class="a" th:text="${elevesSansClasse > 0} ? ${elevesSansClasse} + ' sans classe' : 'Tous affectés'">Tous affectés</span></span></div>
+        <div class="mt-kpi"><span class="ic" style="--c:#1F8F5A"><i class="fas fa-chalkboard-user"></i></span>
+            <span><span class="t">Enseignants</span><span class="v d-block" th:text="${totalEnseignants}">0</span>
+                <span class="a" th:text="${#numbers.formatDecimal(elevesParEnseignant, 1, 1)} + ' élèves par enseignant'">—</span></span></div>
+        <div class="mt-kpi"><span class="ic" style="--c:#D9822B"><i class="fas fa-door-open"></i></span>
+            <span><span class="t">Classes</span><span class="v d-block" th:text="${totalClasses}">0</span>
+                <span class="a" th:text="${#numbers.formatDecimal(elevesParClasse, 1, 1)} + ' élèves en moyenne'">—</span></span></div>
+        <div class="mt-kpi"><span class="ic" style="--c:#7C5CD6"><i class="fas fa-people-roof"></i></span>
+            <span><span class="t">Parents</span><span class="v d-block" th:text="${totalParents}">0</span><span class="a">Comptes famille</span></span></div>
+    </section>
 
-<script>
-    // Exemple de données pour les graphiques
-    const evolutionData = {
-        labels: ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'],
-        datasets: [{
-            label: 'Évolution des effectifs',
-            data: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120],
-            backgroundColor: 'rgba(255, 99, 132, 0.2)',
-            borderColor: 'rgba(255, 99, 132, 1)',
-            borderWidth: 1
-        }]
-    };
+    <section class="mt-kpis" aria-label="Activité pédagogique">
+        <div class="mt-kpi"><span class="ic" style="--c:#0E7490"><i class="fas fa-calendar-week"></i></span>
+            <span><span class="t">Cours par semaine</span><span class="v d-block" th:text="${coursHebdo}">0</span>
+                <span class="a" th:text="${#numbers.formatDecimal(heuresHebdo, 1, 1)} + ' h de cours'">0 h</span></span></div>
+        <div class="mt-kpi"><span class="ic" style="--c:#0A6FC2"><i class="fas fa-star-half-stroke"></i></span>
+            <span><span class="t">Notes saisies</span><span class="v d-block" th:text="${totalNotes}">0</span><span class="a">Évaluations validées</span></span></div>
+        <div class="mt-kpi"><span class="ic" style="--c:#B42318"><i class="fas fa-user-clock"></i></span>
+            <span><span class="t">Absences</span><span class="v d-block" th:text="${totalAbsences}">0</span>
+                <span class="a" th:text="${#numbers.formatDecimal(absencesParEleve, 1, 1)} + ' par élève'">0 par élève</span></span></div>
+    </section>
 
-    const repartitionData = {
-        labels: ['Classe 1', 'Classe 2', 'Classe 3', 'Classe 4', 'Classe 5'],
-        datasets: [{
-            label: 'Répartition par classe',
-            data: [20, 30, 40, 50, 60],
-            backgroundColor: [
-                'rgba(255, 99, 132, 0.2)',
-                'rgba(54, 162, 235, 0.2)',
-                'rgba(255, 206, 86, 0.2)',
-                'rgba(75, 192, 192, 0.2)',
-                'rgba(153, 102, 255, 0.2)'
-            ],
-            borderColor: [
-                'rgba(255, 99, 132, 1)',
-                'rgba(54, 162, 235, 1)',
-                'rgba(255, 206, 86, 1)',
-                'rgba(75, 192, 192, 1)',
-                'rgba(153, 102, 255, 1)'
-            ],
-            borderWidth: 1
-        }]
-    };
+    <div class="mt-grid2">
+        <section class="mt-card">
+            <div class="mt-card-h"><div><h2><i class="fas fa-chart-bar"></i>Élèves par classe</h2><p class="ds">Effectif de chaque classe</p></div></div>
+            <div class="mt-card-b">
+                <div th:if="${repartitionParClasse != null and !repartitionParClasse.isEmpty()}"
+                     th:with="maxi=${#aggregates.sum(repartitionParClasse.values()) > 0 ? #lists.sort(#lists.toList(repartitionParClasse.values())).get(repartitionParClasse.size() - 1) : 1}">
+                    <div class="mt-bar" th:each="r : ${repartitionParClasse}">
+                        <span class="nm" th:text="${r.key}">6ème A</span>
+                        <span class="tr"><i th:style="'width:' + ${r.value * 100 / maxi} + '%'"></i></span>
+                        <span class="vv" th:text="${r.value}">0</span>
+                    </div>
+                </div>
+                <p class="mt-muted mb-0" th:if="${repartitionParClasse == null or repartitionParClasse.isEmpty()}">Aucune classe.</p>
+            </div>
+        </section>
 
-    const evolutionChart = new Chart(document.getElementById('evolutionChart'), {
-        type: 'line',
-        data: evolutionData,
-        options: {
-            scales: {
-                y: {
-                    beginAtZero: true
-                }
-            }
-        }
-    });
+        <section class="mt-card">
+            <div class="mt-card-h"><div><h2><i class="fas fa-book-open"></i>Heures de cours par matière</h2><p class="ds">Volume hebdomadaire planifié</p></div></div>
+            <div class="mt-card-b">
+                <div th:if="${heuresParMatiere != null and !heuresParMatiere.isEmpty()}"
+                     th:with="maxi=${#lists.sort(#lists.toList(heuresParMatiere.values())).get(heuresParMatiere.size() - 1)}">
+                    <div class="mt-bar" th:each="h : ${heuresParMatiere}">
+                        <span class="nm" th:text="${h.key}">Mathématiques</span>
+                        <span class="tr"><i th:style="'width:' + ${h.value * 100 / maxi} + '%;background:#1F8F5A'"></i></span>
+                        <span class="vv" th:text="${#numbers.formatDecimal(h.value, 1, 1)} + ' h'">4 h</span>
+                    </div>
+                </div>
+                <div class="mt-empty" th:if="${heuresParMatiere == null or heuresParMatiere.isEmpty()}" style="padding:24px 10px">
+                    <p>Aucun cours planifié pour l'instant.</p>
+                    <a th:href="@{/dirigeant/cours/nouveau}" class="mt-btn2 sm"><i class="fas fa-plus"></i>Planifier un cours</a>
+                </div>
+            </div>
+        </section>
+    </div>
+</main>
 
-    const repartitionChart = new Chart(document.getElementById('repartitionChart'), {
-        type: 'pie',
-        data: repartitionData,
-        options: {
-            responsive: true,
-            plugins: {
-                legend: {
-                    position: 'top'
-                }
-            }
-        }
-    });
-</script>
-
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
 </body>
 </html>

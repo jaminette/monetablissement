@@ -1,919 +1,275 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gestion bancaire - Dirigeant</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <style>
-        :root {
-            --primary-color: #2563eb;
-            --secondary-color: #64748b;
-            --success-color: #10b981;
-            --danger-color: #ef4444;
-            --warning-color: #f59e0b;
-            --info-color: #06b6d4;
-            --gradient-start: #667eea;
-            --gradient-end: #764ba2;
-        }
+<head th:replace="~{fragments/layout :: head('Banque')}"></head>
+<body class="mt">
+<header th:replace="~{fragments/layout :: appbar('dirigeant', 'banque')}"></header>
 
-        body {
-            background: linear-gradient(135deg, #f5f7fa 0%, #e9ecef 100%);
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-            min-height: 100vh;
-        }
-
-        .page-header {
-            background: linear-gradient(135deg, var(--gradient-start) 0%, var(--gradient-end) 100%);
-            color: white;
-            padding: 2rem 0;
-            margin-bottom: 2rem;
-            border-radius: 0 0 20px 20px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
-        }
-
-        .page-header h1 {
-            font-weight: 700;
-            font-size: 1.75rem;
-            margin: 0;
-        }
-
-        .card {
-            border: none;
-            border-radius: 16px;
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-            transition: transform 0.3s ease, box-shadow 0.3s ease;
-            overflow: hidden;
-        }
-
-        .card:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
-        }
-
-        .card-header {
-            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
-            border-bottom: 2px solid #e2e8f0;
-            padding: 1.25rem 1.5rem;
-            font-weight: 600;
-            font-size: 1.05rem;
-        }
-
-        .card-header i {
-            margin-right: 8px;
-        }
-
-        .card-body {
-            padding: 1.5rem;
-        }
-
-        .form-label {
-            font-weight: 600;
-            color: #475569;
-            font-size: 0.875rem;
-            margin-bottom: 0.5rem;
-        }
-
-        .form-control, .form-select {
-            border-radius: 10px;
-            border: 2px solid #e2e8f0;
-            padding: 0.625rem 0.875rem;
-            transition: all 0.3s ease;
-        }
-
-        .form-control:focus, .form-select:focus {
-            border-color: var(--primary-color);
-            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
-        }
-
-        .btn {
-            border-radius: 10px;
-            padding: 0.625rem 1.25rem;
-            font-weight: 600;
-            transition: all 0.3s ease;
-            border: none;
-        }
-
-        .btn-primary {
-            background: linear-gradient(135deg, var(--primary-color) 0%, #1d4ed8 100%);
-            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
-        }
-
-        .btn-primary:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.4);
-        }
-
-        .btn-danger {
-            background: linear-gradient(135deg, var(--danger-color) 0%, #dc2626 100%);
-            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
-        }
-
-        .btn-danger:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 16px rgba(239, 68, 68, 0.4);
-        }
-
-        .btn-success {
-            background: linear-gradient(135deg, var(--success-color) 0%, #059669 100%);
-            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
-        }
-
-        .btn-outline-primary, .btn-outline-secondary, .btn-outline-success {
-            border: 2px solid;
-            background: white;
-        }
-
-        .btn-outline-primary:hover {
-            background: var(--primary-color);
-            border-color: var(--primary-color);
-        }
-
-        .alert {
-            border-radius: 12px;
-            border: none;
-            padding: 1rem 1.25rem;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-        }
-
-        .alert-success {
-            background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
-            color: #065f46;
-        }
-
-        .alert-danger {
-            background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
-            color: #991b1b;
-        }
-
-        .alert-light {
-            background: white;
-            border: 2px solid #e5e7eb;
-        }
-
-        .table {
-            border-collapse: separate;
-            border-spacing: 0;
-        }
-
-        .table thead {
-            background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
-        }
-
-        .table thead th {
-            border: none;
-            color: #475569;
-            font-weight: 600;
-            text-transform: uppercase;
-            font-size: 0.75rem;
-            letter-spacing: 0.5px;
-            padding: 1rem;
-        }
-
-        .table tbody tr {
-            transition: all 0.2s ease;
-        }
-
-        .table tbody tr:hover {
-            background: #f8fafc;
-            transform: scale(1.01);
-        }
-
-        .table tbody td {
-            padding: 1rem;
-            vertical-align: middle;
-            border-bottom: 1px solid #f1f5f9;
-        }
-
-        .badge {
-            padding: 0.5rem 1rem;
-            border-radius: 8px;
-            font-weight: 600;
-            font-size: 0.75rem;
-        }
-
-        .stats-card {
-            background: white;
-            border-radius: 12px;
-            padding: 1.25rem;
-            border-left: 4px solid;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-            transition: all 0.3s ease;
-        }
-
-        .stats-card:hover {
-            transform: translateX(5px);
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-        }
-
-        .stats-card.primary { border-color: var(--primary-color); }
-        .stats-card.success { border-color: var(--success-color); }
-        .stats-card.warning { border-color: var(--warning-color); }
-        .stats-card.danger { border-color: var(--danger-color); }
-
-        .modal-content {
-            border-radius: 16px;
-            border: none;
-            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-        }
-
-        .modal-header {
-            background: linear-gradient(135deg, var(--gradient-start) 0%, var(--gradient-end) 100%);
-            color: white;
-            border-radius: 16px 16px 0 0;
-            padding: 1.5rem;
-        }
-
-        .modal-title {
-            font-weight: 700;
-        }
-
-        .btn-close {
-            filter: brightness(0) invert(1);
-        }
-
-        .icon-wrapper {
-            width: 48px;
-            height: 48px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            border-radius: 12px;
-            margin-bottom: 0.75rem;
-        }
-
-        .icon-wrapper.primary { background: rgba(37, 99, 235, 0.1); color: var(--primary-color); }
-        .icon-wrapper.success { background: rgba(16, 185, 129, 0.1); color: var(--success-color); }
-        .icon-wrapper.danger { background: rgba(239, 68, 68, 0.1); color: var(--danger-color); }
-        .icon-wrapper.warning { background: rgba(245, 158, 11, 0.1); color: var(--warning-color); }
-
-        .section-divider {
-            height: 2px;
-            background: linear-gradient(90deg, transparent 0%, #e5e7eb 50%, transparent 100%);
-            margin: 2rem 0;
-        }
-
-        .action-card {
-            text-align: center;
-            padding: 2rem 1.5rem;
-            cursor: pointer;
-            transition: all 0.3s ease;
-        }
-
-        .action-card:hover {
-            transform: translateY(-8px);
-            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.15);
-        }
-
-        .action-card i {
-            font-size: 2.5rem;
-            margin-bottom: 1rem;
-        }
-
-        .action-card h5 {
-            font-weight: 600;
-            margin-bottom: 0.5rem;
-        }
-
-        .action-card p {
-            color: #64748b;
-            font-size: 0.875rem;
-        }
-
-        .account-id {
-            font-family: monospace;
-            background: #f1f5f9;
-            padding: 0.5rem 1rem;
-            border-radius: 8px;
-            font-weight: 600;
-            color: #475569;
-        }
-
-        .dashboard-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-            gap: 1.5rem;
-            margin-bottom: 2rem;
-        }
-
-        @media (max-width: 768px) {
-            .card-header {
-                font-size: 0.95rem;
-            }
-
-            .dashboard-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-    </style>
-</head>
-<body>
-<div class="page-header">
-    <div class="container">
-        <div class="d-flex justify-content-between align-items-center">
-            <div>
-                <h1><i class="fas fa-university"></i> Gestion Bancaire - Dirigeant</h1>
-                <p class="mb-0 opacity-90" style="font-size: 0.9rem;">Tableau de bord de gestion des établissements</p>
-            </div>
-            <a th:href="@{/dirigeant/dashboard}" class="btn btn-light">
-                <i class="fas fa-arrow-left"></i> Retour
-            </a>
-        </div>
-    </div>
-</div>
-
-<div class="container pb-5">
-    <div th:if="${error}" class="alert alert-danger mb-4">
-        <i class="fas fa-exclamation-circle me-2"></i>
-        <strong>Erreur:</strong> <span th:text="${error}"></span>
-    </div>
-
-    <div th:if="${success}" class="alert alert-success mb-4">
-        <i class="fas fa-check-circle me-2"></i>
-        <strong>Succès:</strong> <span th:text="${success}"></span>
-    </div>
-
-    <!-- Actions rapides -->
-    <div class="dashboard-grid">
-        <div class="card action-card" data-bs-toggle="modal" data-bs-target="#creerCompteModal">
-            <div class="card-body">
-                <i class="fas fa-plus-circle text-success"></i>
-                <h5>Créer un compte établissement</h5>
-                <p>Ajouter un nouvel établissement au système bancaire</p>
-            </div>
-        </div>
-
-        <div class="card action-card" data-bs-toggle="modal" data-bs-target="#lancerPaieModal">
-            <div class="card-body">
-                <i class="fas fa-money-bill-wave text-danger"></i>
-                <h5>Gestion de paiement des Enseignants</h5>
-                <p>Exécuter le paiement des salaires des enseignants</p>
-                <span class="badge bg-danger">Débit établissement</span>
-            </div>
-        </div>
-
-        <div class="card action-card" data-bs-toggle="modal" data-bs-target="#paiementModal">
-            <div class="card-body">
-                <i class="fas fa-money-bill-transfer text-primary"></i>
-                <h5>Initier un paiement</h5>
-                <p>Effectuer un virement ou un paiement unique</p>
-            </div>
-        </div>
-
-        <div class="card action-card" data-bs-toggle="modal" data-bs-target="#historiqueModal">
-            <div class="card-body">
-                <i class="fas fa-history text-info"></i>
-                <h5>Historique des transactions</h5>
-                <p>Consulter l'historique des opérations</p>
-            </div>
-        </div>
-    </div>
-
-    <div class="row g-4">
-        <!-- Informations du compte -->
-        <div class="col-lg-6">
-            <div class="card">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <span>
-                        <i class="fas fa-wallet text-warning"></i>
-                        Compte Établissement
-                    </span>
-                    <span class="account-id" th:if="${schoolAccountId != null}" th:text="${schoolAccountId}">ACCOUNT-ID</span>
-                </div>
-                <div class="card-body">
-                    <!-- Affichage solde -->
-                    <div th:if="${balance != null}" class="stats-card success mb-4">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <div class="text-muted small mb-1">Solde disponible</div>
-                                <div class="h4 mb-0">
-                                    <strong th:text="${#numbers.formatDecimal(balance.balance, 1, 'COMMA', 2, 'POINT')}">0</strong>
-                                    <span th:text="${balance.currency}">XOF</span>
-                                </div>
-                                <small class="text-muted" th:if="${balance.updatedAt != null}">
-                                    Dernière MAJ: <span th:text="${#temporals.format(balance.updatedAt, 'dd/MM/yyyy HH:mm')}">Date</span>
-                                </small>
-                            </div>
-                            <div class="icon-wrapper success">
-                                <i class="fas fa-wallet fa-2x"></i>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Actions rapides -->
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <form th:action="@{/dirigeant/banque/solde}" method="get">
-                                <div class="input-group">
-                                    <input type="text" name="accountId" class="form-control" placeholder="ID du compte"
-                                           th:value="${schoolAccountId}">
-                                    <button class="btn btn-outline-primary" type="submit">
-                                        <i class="fas fa-eye"></i>
-                                    </button>
-                                </div>
-                            </form>
-                        </div>
-                        <div class="col-md-6">
-                            <button class="btn btn-success w-100" type="button" data-bs-toggle="modal" data-bs-target="#paiementModal">
-                                <i class="fas fa-money-bill-transfer me-2"></i> Paiement
-                            </button>
-                        </div>
-                    </div>
-
-                    <div class="card mb-4 mt-2">
-                        <div class="card-header">
-                            <i class="fas fa-graduation-cap text-success"></i>
-                            Verser une bourse
-                        </div>
-                        <div class="card-body">
-                            <form th:action="@{/dirigeant/banque/bourses/verser}" method="post" class="row g-3">
-                                <div class="col-md-6">
-                                    <label class="form-label">ID Établissement</label>
-                                    <input type="text" name="establishment_id" class="form-control" placeholder="EST-2025-001" required>
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label">ID Étudiant</label>
-                                    <input type="text" name="student_id" class="form-control" placeholder="ETU-2025-001" required>
-                                </div>
-                                <div class="col-md-12">
-                                    <label class="form-label">Mois</label>
-                                    <input type="text" name="month" class="form-control" placeholder="Janvier 2025" required>
-                                </div>
-                                <div class="col-12">
-                                    <button type="submit" class="btn btn-outline-success w-100">
-                                        <i class="fas fa-paper-plane me-2"></i> Verser la bourse
-                                    </button>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Banques disponibles -->
-            <div class="card mt-4">
-                <div class="card-header">
-                    <i class="fas fa-building-columns text-info"></i>
-                    Banques disponibles
-                </div>
-                <div class="card-body">
-                    <div th:if="${banks == null or #lists.isEmpty(banks)}" class="text-center text-muted py-4">
-                        <i class="fas fa-inbox fa-3x mb-3 opacity-25"></i>
-                        <p class="mb-0">Aucune banque disponible</p>
-                    </div>
-                    <div th:if="${banks != null and !#lists.isEmpty(banks)}" class="table-responsive">
-                        <table class="table table-hover mb-0">
-                            <thead>
-                            <tr>
-                                <th>Nom</th>
-                                <th>Pays</th>
-                                <th>BIC</th>
-                                <th>SWIFT</th>
-                            </tr>
-                            </thead>
-                            <tbody>
-                            <tr th:each="b : ${banks}">
-                                <td><strong th:text="${b.name}">Banque</strong></td>
-                                <td><span class="badge bg-secondary" th:text="${b.country}">CI</span></td>
-                                <td><code th:text="${b.bic}">BIC</code></td>
-                                <td><code th:text="${b.swift}">SWIFT</code></td>
-                            </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Récapitulatif paie -->
-        <div class="col-lg-6">
-            <div th:if="${salaryBulk != null}" class="card">
-                <div class="card-header">
-                    <i class="fas fa-file-invoice-dollar text-danger"></i>
-                    Récapitulatif de la paie - <span th:text="${salaryBulk.month}">Mois</span>
-                </div>
-                <div class="card-body">
-                    <div class="row g-3">
-                        <div class="col-md-4">
-                            <div class="stats-card primary">
-                                <div class="icon-wrapper primary">
-                                    <i class="fas fa-school fa-lg"></i>
-                                </div>
-                                <div class="text-muted small">Établissement</div>
-                                <div class="fw-bold" th:text="${salaryBulk.establishment_name}">Nom</div>
-                                <small class="text-muted" th:text="${salaryBulk.establishment_id}">EST-...</small>
-                            </div>
-                        </div>
-                        <div class="col-md-4">
-                            <div class="stats-card success">
-                                <div class="icon-wrapper success">
-                                    <i class="fas fa-users fa-lg"></i>
-                                </div>
-                                <div class="text-muted small">Enseignants payés</div>
-                                <div class="h3 mb-0" th:text="${salaryBulk.teachers_paid}">0</div>
-                            </div>
-                        </div>
-                        <div class="col-md-4">
-                            <div class="stats-card warning">
-                                <div class="icon-wrapper warning">
-                                    <i class="fas fa-coins fa-lg"></i>
-                                </div>
-                                <div class="text-muted small">Montant total</div>
-                                <div class="h5 mb-0">
-                                    <span th:text="${#numbers.formatDecimal(salaryBulk.total_amount_paid, 1, 'COMMA', 0, 'POINT')}">0</span>
-                                    <small>XOF</small>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="stats-card success mt-3">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <div>
-                                <div class="text-muted small mb-1">Nouveau solde établissement</div>
-                                <div class="h4 mb-0">
-                                    <strong th:text="${#numbers.formatDecimal(salaryBulk.establishment_new_balance, 1, 'COMMA', 0, 'POINT')}">0</strong>
-                                    <span>XOF</span>
-                                </div>
-                                <small class="text-muted" th:if="${salaryBulk.transaction_date != null}">
-                                    Transaction effectuée le <span th:text="${#temporals.format(salaryBulk.transaction_date, 'dd/MM/yyyy HH:mm')}">date</span>
-                                </small>
-                            </div>
-                            <div class="icon-wrapper success">
-                                <i class="fas fa-check-circle fa-2x"></i>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Détail paiements -->
-                    <div th:if="${salaryBulkPayments != null}" class="mt-4">
-                        <h6 class="mb-3"><i class="fas fa-list-check me-2"></i> Détail des paiements</h6>
-                        <div class="table-responsive">
-                            <table class="table table-hover">
-                                <thead>
-                                <tr>
-                                    <th>Professeur</th>
-                                    <th>Compte</th>
-                                    <th>Salaire</th>
-                                    <th>Bonus</th>
-                                    <th>Total</th>
-                                    <th>Nouveau solde</th>
-                                </tr>
-                                </thead>
-                                <tbody>
-                                <tr th:each="p : ${salaryBulkPayments}">
-                                    <td>
-                                        <div class="fw-semibold" th:text="${p.teacher_name}">Nom</div>
-                                        <small class="text-muted" th:text="${p.teacher_id}">ID</small>
-                                    </td>
-                                    <td><code th:text="${p.account_number}">N°</code></td>
-                                    <td th:text="${#numbers.formatDecimal(p.salary, 1, 'COMMA', 0, 'POINT')}">0</td>
-                                    <td th:text="${#numbers.formatDecimal(p.bonus, 1, 'COMMA', 0, 'POINT')}">0</td>
-                                    <td class="fw-bold text-success" th:text="${#numbers.formatDecimal(p.total_paid, 1, 'COMMA', 0, 'POINT')}">0</td>
-                                    <td th:text="${#numbers.formatDecimal(p.new_balance, 1, 'COMMA', 0, 'POINT')}">0</td>
-                                </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Transactions récentes -->
-            <div class="card mt-4">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <span>
-                        <i class="fas fa-history me-2"></i> Transactions récentes
-                    </span>
-                    <button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#historiqueModal">
-                        Voir tout
-                    </button>
-                </div>
-                <div class="card-body">
-                    <div th:if="${transactions != null and !#lists.isEmpty(transactions)}" class="table-responsive">
-                        <table class="table table-hover">
-                            <thead>
-                            <tr>
-                                <th>Date</th>
-                                <th>Type</th>
-                                <th>Montant</th>
-                                <th>Description</th>
-                            </tr>
-                            </thead>
-                            <tbody>
-                            <tr th:each="t : ${transactions}" th:if="${tStat.count <= 5}">
-                                <td>
-                                    <small th:text="${t.date != null ? #temporals.format(t.date, 'dd/MM/yyyy HH:mm') : ''}">date</small>
-                                </td>
-                                <td>
-                                        <span class="badge"
-                                              th:classappend="${t.type == 'DEPOT' ? 'bg-success' : (t.type == 'RETRAIT' ? 'bg-danger' : 'bg-primary')}"
-                                              th:text="${t.type}">TYPE</span>
-                                </td>
-                                <td>
-                                    <strong th:text="${#numbers.formatDecimal(t.amount, 1, 'COMMA', 0, 'POINT')}">0</strong>
-                                    <small th:text="${t.currency}">XOF</small>
-                                </td>
-                                <td>
-                                    <div th:text="${t.description}">Description</div>
-                                </td>
-                            </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                    <div th:if="${transactions == null or #lists.isEmpty(transactions)}" class="text-center text-muted py-4">
-                        <i class="fas fa-inbox fa-2x mb-2 opacity-25"></i>
-                        <p class="mb-0">Aucune transaction récente</p>
-                    </div>
-                </div>
+<div class="mt-control">
+    <div class="in">
+        <div class="mt-crumbs"><span class="cur">Banque</span></div>
+        <div class="mt-actions" style="margin-left:auto">
+            <button type="button" class="mt-btn" data-bs-toggle="modal" data-bs-target="#mPaie"><i class="fas fa-money-check-dollar"></i>Lancer la paie</button>
+            <button type="button" class="mt-btn2" data-bs-toggle="modal" data-bs-target="#mBourse"><i class="fas fa-graduation-cap"></i>Verser une bourse</button>
+            <button type="button" class="mt-btn2" data-bs-toggle="modal" data-bs-target="#mVirement"><i class="fas fa-right-left"></i>Virement</button>
+            <div class="dropdown">
+                <button type="button" class="mt-btn2" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Autres actions"><i class="fas fa-ellipsis"></i></button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#mCompte"><i class="fas fa-building-columns"></i>Ouvrir le compte de l'établissement</button></li>
+                    <li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#mAssocier"><i class="fas fa-link"></i>Associer un compte existant</button></li>
+                    <li><a class="dropdown-item" th:href="@{/dirigeant/inscriptions}"><i class="fas fa-file-signature"></i>Paiements d'inscription</a></li>
+                </ul>
             </div>
         </div>
     </div>
 </div>
 
-<!-- Modal Créer Compte -->
-<div class="modal fade" id="creerCompteModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">
-                    <i class="fas fa-plus-circle me-2"></i> Créer un compte établissement
-                </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <form th:action="@{/dirigeant/banque/creer-compte-etablissement}" method="post">
-                <div class="modal-body">
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <label class="form-label">ID Établissement</label>
-                            <input type="text" name="establishment_id" class="form-control" placeholder="EST-2025-001" required>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label">Nom de l'établissement</label>
-                            <input type="text" name="establishment_name" class="form-control" placeholder="Ex: Lycée Moderne..." required>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label">Nom du directeur</label>
-                            <input type="text" name="director_name" class="form-control" placeholder="Dr. Jean Mballa" required>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label">Email</label>
-                            <input type="email" name="email" class="form-control" placeholder="contact@ecole.ci" required>
-                        </div>
-                        <div class="col-12">
-                            <label class="form-label">Adresse complète</label>
-                            <input type="text" name="address" class="form-control" placeholder="Adresse postale complète" required>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label">Contact téléphone</label>
-                            <input type="text" name="contact" class="form-control" placeholder="+225 01 23 45 67" required>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label">Dépôt initial (XOF)</label>
-                            <input type="number" name="initial_deposit" class="form-control" min="0" step="0.01" placeholder="1000000" required>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label">Type de compte</label>
-                            <select name="account_type" class="form-select" required>
-                                <option value="" selected disabled>Sélectionner un type</option>
-                                <option th:if="${accountTypes != null and !#lists.isEmpty(accountTypes)}"
-                                        th:each="t : ${accountTypes}"
-                                        th:value="${t.id}"
-                                        th:text="${t.name != null ? t.name : ('Type #' + t.id)}"></option>
-                            </select>
-                            <small class="text-muted" th:if="${accountTypes == null or #lists.isEmpty(accountTypes)}">
-                                Aucun type disponible
-                            </small>
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label">Banque</label>
-                            <select name="bank" class="form-select" required>
-                                <option value="" selected disabled>Sélectionner une banque</option>
-                                <option th:each="b : ${banks}" th:value="${b.id}"
-                                        th:text="${b.name + ' (' + (b.country != null ? b.country : '') + ')'}"></option>
-                            </select>
-                        </div>
-                    </div>
-                </div>
-                <div class="modal-footer bg-light">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
-                        <i class="fas fa-times me-2"></i> Annuler
-                    </button>
-                    <button type="submit" class="btn btn-success">
-                        <i class="fas fa-save me-2"></i> Créer le compte
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
+<main class="mt-page">
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+    <div class="mt-alert warn" th:if="${warning}"><i class="fas fa-triangle-exclamation"></i><div th:text="${warning}">Attention</div></div>
 
-<!-- Modal Lancer Paie -->
-<div class="modal fade" id="lancerPaieModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">
-                    <i class="fas fa-money-bill-wave me-2"></i> Lancer la paie des enseignants
-                </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+    <!-- Compte de l'établissement -->
+    <section class="mt-card mb-3">
+        <div class="mt-card-b d-flex flex-wrap align-items-center gap-4">
+            <span class="mt-ico" style="--c:#0B1F5C;width:52px;height:52px;font-size:20px;border-radius:14px"><i class="fas fa-building-columns"></i></span>
+            <div style="min-width:220px">
+                <div class="mt-k">Compte de l'établissement</div>
+                <div class="mt-t1 mt-num" style="font-size:15px" th:text="${schoolAccountId != null and !schoolAccountId.isEmpty()} ? ${schoolAccountId} : 'Aucun compte associé'">BI1-20250927-F36B6F</div>
+                <div class="mt-t2" th:if="${establishmentId != null and !establishmentId.isEmpty()}" th:text="'Établissement ' + ${establishmentId}">EST-2025-010</div>
             </div>
-            <form th:action="@{/dirigeant/banque/salaires/run}" method="post">
-                <div class="modal-body">
-                    <div class="mb-3">
-                        <label class="form-label">ID Établissement</label>
-                        <input type="text" name="establishment_id" class="form-control" placeholder="EST-2025-001" required>
+            <div style="min-width:200px">
+                <div class="mt-k">Solde disponible</div>
+                <th:block th:if="${balance != null}">
+                    <div class="mt-num" style="font-size:26px;font-weight:800;color:var(--mt-ink)">
+                        <span th:text="${#numbers.formatInteger(balance.balance, 1, 'WHITESPACE')}">0</span>
+                        <small style="font-size:13px;color:var(--mt-faint)" th:text="${balance.currency}">XOF</small>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label">Mois de paie</label>
-                        <select name="month" class="form-select" required>
-                            <option value="">Sélectionner un mois</option>
-                            <option>Janvier </option>
-                            <option>Février </option>
-                            <option>Mars </option>
-                            <option>Avril </option>
-                            <option>Mai </option>
-                            <option>Juin </option>
-                            <option>Juillet </option>
-                            <option>Août </option>
-                            <option>Septembre </option>
-                            <option>Octobre </option>
-                            <option>Novembre </option>
-                            <option>Décembre </option>
-                        </select>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Devise</label>
-                        <input type="text" name="currency" class="form-control" value="XOF" readonly>
-                    </div>
-                </div>
-                <div class="modal-footer bg-light">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
-                        <i class="fas fa-times me-2"></i> Annuler
-                    </button>
-                    <button type="submit" class="btn btn-danger">
-                        <i class="fas fa-paper-plane me-2"></i> Exécuter la paie
-                    </button>
-                </div>
-            </form>
+                    <div class="mt-t2" th:if="${balance.updatedAt != null}" th:text="'Mis à jour le ' + ${#temporals.format(balance.updatedAt, 'dd/MM/yyyy à HH:mm')}">Mis à jour</div>
+                </th:block>
+                <div class="mt-t2" th:if="${balance == null}">Non consulté</div>
+            </div>
+            <div class="mt-actions ms-auto" th:if="${schoolAccountId != null and !schoolAccountId.isEmpty()}">
+                <a class="mt-btn2" th:href="@{/dirigeant/banque/solde(accountId=${schoolAccountId})}"><i class="fas fa-rotate"></i>Consulter le solde</a>
+                <a class="mt-btn2" th:href="@{/dirigeant/banque/transactions(accountId=${schoolAccountId})}"><i class="fas fa-list"></i>Relevé</a>
+            </div>
+            <div class="mt-actions ms-auto" th:if="${schoolAccountId == null or schoolAccountId.isEmpty()}">
+                <button type="button" class="mt-btn" data-bs-toggle="modal" data-bs-target="#mAssocier"><i class="fas fa-link"></i>Associer un compte</button>
+            </div>
         </div>
-    </div>
-</div>
+    </section>
 
-<!-- Modal Paiement -->
-<div class="modal fade" id="paiementModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">
-                    <i class="fas fa-money-bill-transfer me-2"></i> Initier un paiement
-                </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <form th:action="@{/dirigeant/banque/paiements/initier}" method="post">
-                <div class="modal-body">
-                    <div class="mb-3">
-                        <label class="form-label">Type de paiement</label>
-                        <select name="type" class="form-select" required>
-                            <option value="TUITION">Scolarité</option>
-                            <option value="SALARY">Salaire</option>
-                            <option value="SCHOLARSHIP">Bourse</option>
-                            <option value="TRANSFER">Transfert</option>
-                        </select>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Compte débité (source)</label>
-                        <input type="text" name="debitAccountId" class="form-control"
-                               th:value="${schoolAccountId}" placeholder="ID du compte source" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label">Compte crédité (destinataire)</label>
-                        <input type="text" name="creditAccountId" class="form-control"
-                               placeholder="ID du compte destinataire" required>
-                    </div>
-                    <div class="row g-3">
-                        <div class="col-8">
-                            <label class="form-label">Montant</label>
-                            <input type="number" step="0.01" min="0" name="amount"
-                                   class="form-control" placeholder="Ex: 50000" required>
-                        </div>
-                        <div class="col-4">
-                            <label class="form-label">Devise</label>
-                            <input type="text" name="currency" class="form-control" value="XOF" readonly>
-                        </div>
-                    </div>
-                    <div class="mt-3">
-                        <label class="form-label">Description (optionnel)</label>
-                        <input type="text" name="description" class="form-control"
-                               placeholder="Motif du paiement ou référence">
-                    </div>
-                </div>
-                <div class="modal-footer bg-light">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
-                        <i class="fas fa-times me-2"></i> Annuler
-                    </button>
-                    <button type="submit" class="btn btn-success">
-                        <i class="fas fa-paper-plane me-2"></i> Envoyer le paiement
-                    </button>
-                </div>
-            </form>
+    <!-- Récapitulatif de paie (après exécution) -->
+    <section class="mt-card mb-3" th:if="${salaryBulk != null}">
+        <div class="mt-card-h">
+            <div><h2><i class="fas fa-money-check-dollar"></i><span th:text="'Paie de ' + ${salaryBulk.month}">Paie</span></h2>
+                <p class="ds" th:if="${salaryBulk.transaction_date != null}" th:text="'Exécutée le ' + ${#temporals.format(salaryBulk.transaction_date, 'dd/MM/yyyy à HH:mm')}">Exécutée</p></div>
+            <div class="mt-actions"><span class="mt-pill ok"><i class="fas fa-check"></i>Terminée</span></div>
         </div>
-    </div>
-</div>
-
-<!-- Modal Historique -->
-<div class="modal fade" id="historiqueModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-xl">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">
-                    <i class="fas fa-history me-2"></i> Historique des transactions
-                </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        <div class="mt-card-b">
+            <div class="mt-def mb-3">
+                <div><div class="l">Établissement</div><div class="v" th:text="${salaryBulk.establishment_name}">Lycée</div></div>
+                <div><div class="l">Enseignants payés</div><div class="v mt-num" th:text="${salaryBulk.teachers_paid}">0</div></div>
+                <div><div class="l">Montant total</div><div class="v mt-num" th:text="${#numbers.formatInteger(salaryBulk.total_amount_paid, 1, 'WHITESPACE')} + ' XOF'">0</div></div>
+                <div><div class="l">Nouveau solde</div><div class="v mt-num" th:text="${#numbers.formatInteger(salaryBulk.establishment_new_balance, 1, 'WHITESPACE')} + ' XOF'">0</div></div>
             </div>
-            <div class="modal-body">
-                <form th:action="@{/dirigeant/banque/transactions}" method="get" class="row g-3 mb-4">
-                    <div class="col-md-4">
-                        <label class="form-label">Compte</label>
-                        <input type="text" name="accountId" class="form-control"
-                               placeholder="ID du compte" th:value="${schoolAccountId}">
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label">Date début</label>
-                        <input type="date" name="start" class="form-control" th:value="${txStart}">
-                    </div>
-                    <div class="col-md-3">
-                        <label class="form-label">Date fin</label>
-                        <input type="date" name="end" class="form-control" th:value="${txEnd}">
-                    </div>
-                    <div class="col-md-2">
-                        <label class="form-label">Type</label>
-                        <select name="type" class="form-select" th:value="${txType}">
+            <div class="mt-scroll" th:if="${salaryBulkPayments != null and !salaryBulkPayments.empty}">
+                <table class="mt-table">
+                    <thead><tr><th>Enseignant</th><th>Compte</th><th class="r">Salaire</th><th class="r">Prime</th><th class="r">Versé</th></tr></thead>
+                    <tbody>
+                    <tr th:each="p : ${salaryBulkPayments}">
+                        <td><div class="mt-t1" th:text="${p.teacher_name}">Nom</div><div class="mt-t2" th:text="${p.teacher_id}">ID</div></td>
+                        <td class="mt-num" th:text="${p.account_number}">N°</td>
+                        <td class="r mt-num" th:text="${#numbers.formatInteger(p.salary, 1, 'WHITESPACE')}">0</td>
+                        <td class="r mt-num" th:text="${#numbers.formatInteger(p.bonus, 1, 'WHITESPACE')}">0</td>
+                        <td class="r mt-num"><b th:text="${#numbers.formatInteger(p.total_paid, 1, 'WHITESPACE')}">0</b></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <div class="mt-grid">
+        <!-- Transactions -->
+        <section class="mt-card">
+            <div class="mt-card-h"><div><h2><i class="fas fa-list"></i>Transactions</h2>
+                <p class="ds" th:if="${transactions == null}">Choisissez une période puis cliquez sur « Afficher ».</p></div></div>
+            <div class="mt-card-b" style="border-bottom:1px solid var(--mt-line)">
+                <form th:action="@{/dirigeant/banque/transactions}" method="get" class="d-flex flex-wrap gap-2 align-items-end">
+                    <div class="mt-field" style="flex:1 1 200px"><label for="txCompte">Compte</label>
+                        <input type="text" class="form-control mt-num" id="txCompte" name="accountId" required th:value="${schoolAccountId}"></div>
+                    <div class="mt-field"><label for="txDebut">Du</label><input type="date" class="form-control" id="txDebut" name="start" th:value="${txStart}"></div>
+                    <div class="mt-field"><label for="txFin">Au</label><input type="date" class="form-control" id="txFin" name="end" th:value="${txEnd}"></div>
+                    <div class="mt-field"><label for="txType">Type</label>
+                        <select class="form-select" id="txType" name="type">
                             <option value="">Tous</option>
-                            <option value="VIREMENT">VIREMENT</option>
-                            <option value="DEPOT">DEPOT</option>
-                            <option value="RETRAIT">RETRAIT</option>
-                        </select>
-                    </div>
-                    <div class="col-12">
-                        <button class="btn btn-outline-secondary w-100" type="submit">
-                            <i class="fas fa-filter me-2"></i> Filtrer
-                        </button>
-                    </div>
+                            <option value="VIREMENT" th:selected="${txType == 'VIREMENT'}">Virements</option>
+                            <option value="DEPOT" th:selected="${txType == 'DEPOT'}">Dépôts</option>
+                            <option value="RETRAIT" th:selected="${txType == 'RETRAIT'}">Retraits</option>
+                        </select></div>
+                    <button type="submit" class="mt-btn2"><i class="fas fa-filter"></i>Afficher</button>
                 </form>
+            </div>
+            <div class="mt-scroll" th:if="${transactions != null and !transactions.empty}">
+                <table class="mt-table">
+                    <thead><tr><th>Date</th><th>Libellé</th><th>Type</th><th class="r">Montant</th></tr></thead>
+                    <tbody>
+                    <tr th:each="t : ${transactions}">
+                        <td class="mt-num" th:text="${t.date != null ? #temporals.format(t.date, 'dd/MM/yyyy HH:mm') : '—'}">04/12/2026</td>
+                        <td><div class="mt-t1" th:text="${t.description != null and !t.description.isEmpty() ? t.description : 'Transaction'}">Salaire</div>
+                            <div class="mt-t2 mt-num" th:text="${t.id}">TX-1</div></td>
+                        <td><span class="mt-pill" th:classappend="${t.type == 'DEPOT'} ? 'ok' : (${t.type == 'RETRAIT'} ? 'late' : 'info')"
+                                  th:text="${t.type == 'DEPOT'} ? 'Dépôt' : (${t.type == 'RETRAIT'} ? 'Retrait' : (${t.type == 'VIREMENT'} ? 'Virement' : ${t.type}))">Virement</span></td>
+                        <td class="r mt-num"><b th:text="${t.amount != null ? #numbers.formatInteger(t.amount, 1, 'WHITESPACE') : '—'}">0</b>
+                            <span class="mt-muted" th:text="${t.currency}">XOF</span></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="mt-empty" th:if="${transactions != null and transactions.empty}" style="padding:28px 16px"><p class="mb-0">Aucune transaction sur cette période.</p></div>
+        </section>
 
-                <div th:if="${transactions != null}" class="table-responsive">
-                    <table class="table table-hover">
-                        <thead>
-                        <tr>
-                            <th>Date</th>
-                            <th>Type</th>
-                            <th>Montant</th>
-                            <th>Description</th>
-                            <th>ID Transaction</th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        <tr th:if="${#lists.isEmpty(transactions)}">
-                            <td colspan="5" class="text-center text-muted py-4">
-                                <i class="fas fa-inbox fa-2x mb-2 opacity-25"></i>
-                                <p class="mb-0">Aucune transaction trouvée</p>
-                            </td>
-                        </tr>
-                        <tr th:each="t : ${transactions}">
-                            <td>
-                                <small th:text="${t.date != null ? #temporals.format(t.date, 'dd/MM/yyyy HH:mm') : ''}">date</small>
-                            </td>
-                            <td>
-                                    <span class="badge"
-                                          th:classappend="${t.type == 'DEPOT' ? 'bg-success' : (t.type == 'RETRAIT' ? 'bg-danger' : 'bg-primary')}"
-                                          th:text="${t.type}">TYPE</span>
-                            </td>
-                            <td>
-                                <strong th:text="${#numbers.formatDecimal(t.amount, 1, 'COMMA', 0, 'POINT')}">0</strong>
-                                <small th:text="${t.currency}">XOF</small>
-                            </td>
-                            <td>
-                                <div th:text="${t.description}">Description</div>
-                            </td>
-                            <td>
-                                <small class="text-muted" th:text="${t.id}">ID</small>
-                            </td>
-                        </tr>
-                        </tbody>
-                    </table>
-                </div>
+        <!-- Banques partenaires -->
+        <aside class="mt-card">
+            <div class="mt-card-h"><h2><i class="fas fa-landmark"></i>Banques partenaires</h2></div>
+            <ul class="mt-list" th:if="${banks != null and !banks.empty}">
+                <li th:each="b : ${banks}">
+                    <span class="mt-ico" style="--c:#0A6FC2"><i class="fas fa-landmark"></i></span>
+                    <div class="grow"><div class="mt-t1" th:text="${b.name}">Banque</div>
+                        <div class="mt-t2 mt-num" th:text="${(b.bic != null ? 'BIC ' + b.bic : '') + (b.swift != null ? ' · SWIFT ' + b.swift : '')}">BIC</div></div>
+                    <span class="mt-pill" th:if="${b.country != null}" th:text="${b.country}">CI</span>
+                </li>
+            </ul>
+            <div class="mt-empty" th:if="${banks == null or banks.empty}" style="padding:24px 16px">
+                <p class="mb-0">Liste indisponible : l'API bancaire ne répond pas.</p>
             </div>
-            <div class="modal-footer bg-light">
-                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
-                    <i class="fas fa-times me-2"></i> Fermer
-                </button>
-            </div>
-        </div>
+        </aside>
     </div>
+</main>
+
+<!-- ── Fenêtres ─────────────────────────────────────────────────────────── -->
+<div class="modal fade" id="mPaie" tabindex="-1" aria-labelledby="tPaie" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+        <form th:action="@{/dirigeant/banque/salaires/run}" method="post">
+            <div class="modal-header"><h2 class="modal-title" id="tPaie">Lancer la paie des enseignants</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button></div>
+            <div class="modal-body mt-stack" style="gap:14px">
+                <p class="mt-muted mb-0">Verse le salaire du mois à tous les enseignants ayant un compte actif, depuis le compte de l'établissement.</p>
+                <div class="mt-field"><label for="paieEtab">Établissement <span class="req">*</span></label>
+                    <input type="text" class="form-control mt-num" id="paieEtab" name="establishment_id" required placeholder="EST-2025-001" th:value="${establishmentId}"></div>
+                <div class="mt-field"><label for="paieMois">Mois <span class="req">*</span></label>
+                    <select class="form-select" id="paieMois" name="month" required>
+                        <option value="">Choisir…</option>
+                        <option th:each="m : ${ {'Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'} }"
+                                th:value="${m}" th:text="${m}">Janvier</option>
+                    </select></div>
+                <input type="hidden" name="currency" value="XOF">
+                <div class="mt-alert warn mb-0"><i class="fas fa-triangle-exclamation"></i><div>Les virements sont exécutés immédiatement et ne peuvent pas être annulés.</div></div>
+            </div>
+            <div class="modal-footer"><button type="button" class="mt-btn2" data-bs-dismiss="modal">Annuler</button>
+                <button type="submit" class="mt-btn"><i class="fas fa-paper-plane"></i>Verser les salaires</button></div>
+        </form>
+    </div></div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<div class="modal fade" id="mBourse" tabindex="-1" aria-labelledby="tBourse" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+        <form th:action="@{/dirigeant/banque/bourses/verser}" method="post">
+            <div class="modal-header"><h2 class="modal-title" id="tBourse">Verser une bourse</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button></div>
+            <div class="modal-body mt-stack" style="gap:14px">
+                <div class="mt-field"><label for="bEtab">Établissement <span class="req">*</span></label>
+                    <input type="text" class="form-control mt-num" id="bEtab" name="establishment_id" required placeholder="EST-2025-001" th:value="${establishmentId}"></div>
+                <div class="mt-field"><label for="bEleve">Identifiant bancaire de l'élève <span class="req">*</span></label>
+                    <input type="text" class="form-control mt-num" id="bEleve" name="student_id" required placeholder="ETU-2025-001">
+                    <div class="help">Identifiant attribué par la banque à l'ouverture du compte élève.</div></div>
+                <div class="mt-field"><label for="bMois">Mois <span class="req">*</span></label>
+                    <input type="text" class="form-control" id="bMois" name="month" required placeholder="Janvier 2027"></div>
+            </div>
+            <div class="modal-footer"><button type="button" class="mt-btn2" data-bs-dismiss="modal">Annuler</button>
+                <button type="submit" class="mt-btn"><i class="fas fa-paper-plane"></i>Verser</button></div>
+        </form>
+    </div></div>
+</div>
+
+<div class="modal fade" id="mVirement" tabindex="-1" aria-labelledby="tVirement" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+        <form th:action="@{/dirigeant/banque/paiements/initier}" method="post">
+            <div class="modal-header"><h2 class="modal-title" id="tVirement">Nouveau virement</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button></div>
+            <div class="modal-body mt-stack" style="gap:14px">
+                <div class="mt-field"><label for="vType">Nature <span class="req">*</span></label>
+                    <select class="form-select" id="vType" name="type" required>
+                        <option value="TRANSFER">Transfert</option><option value="SALARY">Salaire</option>
+                        <option value="SCHOLARSHIP">Bourse</option><option value="TUITION">Scolarité</option>
+                    </select></div>
+                <div class="mt-fields">
+                    <div class="mt-field"><label for="vDebit">Compte débité <span class="req">*</span></label>
+                        <input type="text" class="form-control mt-num" id="vDebit" name="debitAccountId" required th:value="${schoolAccountId}"></div>
+                    <div class="mt-field"><label for="vCredit">Compte crédité <span class="req">*</span></label>
+                        <input type="text" class="form-control mt-num" id="vCredit" name="creditAccountId" required></div>
+                </div>
+                <div class="mt-field"><label for="vMontant">Montant (XOF) <span class="req">*</span></label>
+                    <input type="number" class="form-control mt-num" id="vMontant" name="amount" required min="1" step="1"></div>
+                <input type="hidden" name="currency" value="XOF">
+                <div class="mt-field"><label for="vLibelle">Libellé</label>
+                    <input type="text" class="form-control" id="vLibelle" name="description" placeholder="Remboursement, prime…"></div>
+            </div>
+            <div class="modal-footer"><button type="button" class="mt-btn2" data-bs-dismiss="modal">Annuler</button>
+                <button type="submit" class="mt-btn"><i class="fas fa-paper-plane"></i>Effectuer le virement</button></div>
+        </form>
+    </div></div>
+</div>
+
+<div class="modal fade" id="mCompte" tabindex="-1" aria-labelledby="tCompte" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered"><div class="modal-content">
+        <form th:action="@{/dirigeant/banque/creer-compte-etablissement}" method="post">
+            <div class="modal-header"><h2 class="modal-title" id="tCompte">Ouvrir le compte de l'établissement</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button></div>
+            <div class="modal-body">
+                <div class="mt-fields">
+                    <div class="mt-field"><label for="cEtab">Identifiant établissement <span class="req">*</span></label>
+                        <input type="text" class="form-control mt-num" id="cEtab" name="establishment_id" required placeholder="EST-2025-001" th:value="${establishmentId}"></div>
+                    <div class="mt-field"><label for="cNom">Nom de l'établissement <span class="req">*</span></label>
+                        <input type="text" class="form-control" id="cNom" name="establishment_name" required placeholder="Lycée moderne de Cocody"></div>
+                    <div class="mt-field"><label for="cDir">Directeur <span class="req">*</span></label>
+                        <input type="text" class="form-control" id="cDir" name="director_name" required></div>
+                    <div class="mt-field"><label for="cMail">Adresse e-mail <span class="req">*</span></label>
+                        <input type="email" class="form-control" id="cMail" name="email" required></div>
+                    <div class="mt-field"><label for="cTel">Téléphone <span class="req">*</span></label>
+                        <input type="text" class="form-control" id="cTel" name="contact" required placeholder="+225 01 23 45 67"></div>
+                    <div class="mt-field"><label for="cAdr">Adresse <span class="req">*</span></label>
+                        <input type="text" class="form-control" id="cAdr" name="address" required></div>
+                    <div class="mt-field"><label for="cType">Type de compte <span class="req">*</span></label>
+                        <select class="form-select" id="cType" name="account_type" required>
+                            <option value="">Choisir…</option>
+                            <option th:each="t : ${accountTypes}" th:value="${t.id}" th:text="${t.name != null ? t.name : ('Type n° ' + t.id)}">Professionnel</option>
+                        </select></div>
+                    <div class="mt-field"><label for="cBanque">Banque <span class="req">*</span></label>
+                        <select class="form-select" id="cBanque" name="bank" required>
+                            <option value="">Choisir…</option>
+                            <option th:each="b : ${banks}" th:value="${b.id}" th:text="${b.name + (b.country != null ? ' (' + b.country + ')' : '')}">Banque</option>
+                        </select></div>
+                    <div class="mt-field"><label for="cDepot">Dépôt initial (XOF) <span class="req">*</span></label>
+                        <input type="number" class="form-control mt-num" id="cDepot" name="initial_deposit" required min="0" step="1"></div>
+                </div>
+            </div>
+            <div class="modal-footer"><button type="button" class="mt-btn2" data-bs-dismiss="modal">Annuler</button>
+                <button type="submit" class="mt-btn"><i class="fas fa-building-columns"></i>Ouvrir le compte</button></div>
+        </form>
+    </div></div>
+</div>
+
+<div class="modal fade" id="mAssocier" tabindex="-1" aria-labelledby="tAssocier" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+        <form th:action="@{/dirigeant/banque/config/set-account}" method="post">
+            <div class="modal-header"><h2 class="modal-title" id="tAssocier">Associer un compte existant</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button></div>
+            <div class="modal-body">
+                <div class="mt-field"><label for="aCompte">Identifiant du compte <span class="req">*</span></label>
+                    <input type="text" class="form-control mt-num" id="aCompte" name="accountId" required th:value="${schoolAccountId}">
+                    <div class="help">Le compte est vérifié auprès de la banque avant d'être associé.</div></div>
+            </div>
+            <div class="modal-footer"><button type="button" class="mt-btn2" data-bs-dismiss="modal">Annuler</button>
+                <button type="submit" class="mt-btn"><i class="fas fa-link"></i>Associer</button></div>
+        </form>
+    </div></div>
+</div>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
 </body>
 </html>

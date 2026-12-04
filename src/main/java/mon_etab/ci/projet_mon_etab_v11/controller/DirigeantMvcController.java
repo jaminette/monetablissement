@@ -100,66 +100,30 @@ public class DirigeantMvcController {
             model.addAttribute("totalNotes", totalNotes);
             model.addAttribute("totalAbsences", totalAbsences);
             
-            // Répartition par classe (données pour graphique)
-            Map<String, Integer> repartitionParClasse = new HashMap<>();
-            log.debug("=== DEBUG RÉPARTITION PAR CLASSE ===");
+            // Répartition par classe, dans l'ordre des classes
+            Map<String, Integer> repartitionParClasse = new java.util.LinkedHashMap<>();
             for (var classe : classes) {
-                var elevesClasse = eleveService.getElevesByClasse(classe.getId());
-                log.debug("Classe: " + classe.getNom() + " - Nombre d'élèves: " + elevesClasse.size());
-                elevesClasse.forEach(e -> log.debug("  - " + e.getPrenom() + " " + e.getNom()));
-                repartitionParClasse.put(classe.getNom(), elevesClasse.size());
+                repartitionParClasse.put(classe.getNom(), eleveService.getElevesByClasse(classe.getId()).size());
             }
-            log.debug("Map finale: " + repartitionParClasse);
-            log.debug("=====================================");
             model.addAttribute("repartitionParClasse", repartitionParClasse);
-            
-            // Données pour graphique d'évolution (simulation sur 6 mois)
-            Map<String, Integer> evolutionEffectifs = new HashMap<>();
-            int currentMonth = java.time.LocalDate.now().getMonthValue();
-            int baseEffectif = eleves.size();
-            
-            for (int i = 5; i >= 0; i--) {
-                int month = currentMonth - i;
-                if (month <= 0) month += 12;
-                String monthName = java.time.Month.of(month).name().substring(0, 3);
-                // Simulation d'évolution avec variation de ±10%
-                int variation = (int) (Math.random() * 20 - 10);
-                evolutionEffectifs.put(monthName, Math.max(0, baseEffectif + variation - (i * 2)));
-            }
-            model.addAttribute("evolutionEffectifs", evolutionEffectifs);
-            
-            // Statistiques mensuelles
-            java.time.LocalDate now = java.time.LocalDate.now();
-            java.time.LocalDate debutMois = now.withDayOfMonth(1);
-            
-            // Nouveaux élèves ce mois (simulation basée sur les données existantes)
-            long nouveauxEleves = eleves.stream()
-                .filter(e -> {
-                    // Simulation: considérer les élèves avec ID élevé comme récents
-                    return e.getId() != null && e.getId() > (eleves.size() - 5);
-                })
-                .count();
-            model.addAttribute("nouveauxElevesThisMonth", nouveauxEleves);
-            
-            // Cours organisés ce mois (basé sur les vraies données)
+
+            // Cours : volume hebdomadaire réel et répartition par matière
             List<CoursDTO> tousCours = coursService.getAllCours();
-            log.debug("=== DEBUG COURS ORGANISÉS ===");
-            log.debug("Nombre total de cours dans la BD: " + tousCours.size());
-            tousCours.forEach(c -> log.debug("  - Cours: " + c.getMatiere() + " (Classe: " + c.getClasse() + ")"));
-            log.debug("=============================");
-            
-            // Estimation mensuelle : nombre total de cours * 4 (semaines par mois)
-            int coursOrganises = tousCours.size() * 4;
-            model.addAttribute("coursOrganisesThisMonth", coursOrganises);
-            
-            // Événements ce mois (simulation)
-            model.addAttribute("evenementsThisMonth", 5);
-            
-            // Taux de présence (simulation basée sur absences)
-            double tauxPresence = totalAbsences > 0 ? 
-                Math.max(75, 100 - (totalAbsences * 100.0 / (eleves.size() * 20))) : 95;
-            model.addAttribute("tauxPresenceThisMonth", Math.round(tauxPresence));
-            
+            int minutesHebdo = tousCours.stream().mapToInt(CoursDTO::getDureeEnMinutes).sum();
+            model.addAttribute("coursHebdo", tousCours.size());
+            model.addAttribute("heuresHebdo", minutesHebdo / 60.0);
+            Map<String, Double> heuresParMatiere = new java.util.TreeMap<>();
+            for (CoursDTO c : tousCours) {
+                String matiere = c.getMatiere() != null && c.getMatiere().getNom() != null ? c.getMatiere().getNom() : "Sans matière";
+                heuresParMatiere.merge(matiere, c.getDureeEnMinutes() / 60.0, Double::sum);
+            }
+            model.addAttribute("heuresParMatiere", heuresParMatiere);
+
+            // Ratios d'encadrement
+            model.addAttribute("elevesParEnseignant", enseignants.isEmpty() ? 0 : (double) eleves.size() / enseignants.size());
+            model.addAttribute("elevesParClasse", classes.isEmpty() ? 0 : (double) eleves.size() / classes.size());
+            model.addAttribute("absencesParEleve", eleves.isEmpty() ? 0 : (double) totalAbsences / eleves.size());
+            model.addAttribute("elevesSansClasse", eleves.stream().filter(e -> e.getClasse() == null).count());
         } catch (Exception e) {
             model.addAttribute("error", "Erreur lors du chargement des statistiques: " + e.getMessage());
             model.addAttribute("dirigeant", null);
@@ -169,12 +133,14 @@ public class DirigeantMvcController {
             model.addAttribute("totalClasses", 0);
             model.addAttribute("totalNotes", 0);
             model.addAttribute("totalAbsences", 0);
-            model.addAttribute("repartitionParClasse", new HashMap<>());
-            model.addAttribute("evolutionEffectifs", new HashMap<>());
-            model.addAttribute("nouveauxElevesThisMonth", 0);
-            model.addAttribute("coursOrganisesThisMonth", 0);
-            model.addAttribute("evenementsThisMonth", 0);
-            model.addAttribute("tauxPresenceThisMonth", 0);
+            model.addAttribute("repartitionParClasse", Map.of());
+            model.addAttribute("coursHebdo", 0);
+            model.addAttribute("heuresHebdo", 0.0);
+            model.addAttribute("heuresParMatiere", Map.of());
+            model.addAttribute("elevesParEnseignant", 0);
+            model.addAttribute("elevesParClasse", 0);
+            model.addAttribute("absencesParEleve", 0);
+            model.addAttribute("elevesSansClasse", 0);
         }
         
         return "dirigeant/statistiques";

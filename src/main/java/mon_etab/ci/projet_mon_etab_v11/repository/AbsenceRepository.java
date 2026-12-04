@@ -13,6 +13,8 @@ import java.util.List;
 
 @Repository
 public interface AbsenceRepository extends JpaRepository<Absence, Long> {
+    boolean existsByEleve(mon_etab.ci.projet_mon_etab_v11.entity.Eleve eleve);
+
 
     // Trouver toutes les absences d'un élève
     List<Absence> findByEleve(Eleve eleve);
