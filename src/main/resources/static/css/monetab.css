@@ -346,6 +346,55 @@ a.mt-kpi:hover { box-shadow: var(--mt-shadow-h); transform: translateY(-1px); }
 .mt-legend { display: flex; flex-wrap: wrap; gap: 10px 16px; font-size: 12.5px; color: var(--mt-text2); }
 .mt-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; background: var(--c); }
 
+/* ══ Pages à logique métier conservée (classe « mt-legacy ») ═════════════════════════════════
+   Ces pages gardent leur balisage et leur JavaScript (saisie des notes, appel…) ; on leur
+   applique la charte : leurs variables de couleur sont redéfinies sur <body>, ce qui l'emporte
+   sur leurs définitions :root, puis la mise en page et les composants Bootstrap sont alignés. */
+body.mt-legacy {
+  --primary: #0A6FC2; --primary-color: #0A6FC2; --primary-dark: #0B1F5C; --secondary: #3B4763; --secondary-color: #3B4763;
+  --success: #1F8F5A; --success-color: #1F8F5A; --info: #0A84E0; --info-color: #0A84E0;
+  --warning: #D9822B; --warning-color: #D9822B; --danger: #B42318; --danger-color: #B42318;
+  --dark: #0B1F5C; --dark-color: #0B1F5C; --light: #F5F8FD; --light-color: #F5F8FD; --content-bg: #F3F6FB;
+  --gradient-primary: linear-gradient(135deg, #0A6FC2 0%, #0B1F5C 100%); --primary-gradient: var(--gradient-primary);
+  --gradient-success: linear-gradient(135deg, #1F8F5A 0%, #14633C 100%); --success-gradient: var(--gradient-success);
+  --gradient-info: linear-gradient(135deg, #13A9E8 0%, #0A6FC2 100%); --info-gradient: var(--gradient-info);
+  --gradient-warning: linear-gradient(135deg, #F2B01E 0%, #D9822B 100%); --warning-gradient: var(--gradient-warning);
+  --danger-gradient: linear-gradient(135deg, #E0533F 0%, #B42318 100%); --secondary-gradient: linear-gradient(135deg, #5B6478 0%, #3B4763 100%);
+  --dark-gradient: linear-gradient(160deg, #0B1F5C 0%, #11389A 100%);
+  --gradient-start: #0A6FC2; --gradient-end: #0B1F5C;
+  --card-shadow: 0 1px 2px rgba(16,24,40,.05), 0 1px 3px rgba(16,24,40,.06);
+  --shadow-sm: var(--card-shadow); --shadow-md: var(--card-shadow); --shadow-lg: 0 6px 18px rgba(16,24,40,.10);
+  --shadow-xl: 0 6px 18px rgba(16,24,40,.10); --shadow-2xl: 0 20px 50px -24px rgba(11,31,92,.35);
+  --gray-50: #F5F8FD; --gray-100: #EEF2F8; --gray-200: #E4E9F2; --gray-300: #B4BFD6; --gray-400: #9AA7C0;
+  --gray-500: #5B6478; --gray-600: #3B4763; --gray-700: #2B3656; --gray-800: #16254F; --gray-900: #0B1F5C;
+  background: var(--mt-page) !important; font-family: 'Montserrat', system-ui, sans-serif !important; color: var(--mt-text);
+}
+body.mt-legacy * { font-family: inherit; }
+body.mt-legacy .fa, body.mt-legacy .fas, body.mt-legacy .far, body.mt-legacy .fab, body.mt-legacy [class^="fa-"], body.mt-legacy [class*=" fa-"] { font-family: "Font Awesome 6 Free", "Font Awesome 6 Brands"; }
+body.mt-legacy .fab { font-family: "Font Awesome 6 Brands"; }
+body.mt-legacy .main-wrapper { display: block !important; min-height: 0; }
+body.mt-legacy .sidebar { display: none !important; }
+body.mt-legacy .content-area, body.mt-legacy .main-content { margin: 0 auto !important; width: auto !important; max-width: 1600px; padding: 18px 20px 40px !important; background: transparent; }
+body.mt-legacy h1, body.mt-legacy h2, body.mt-legacy h3, body.mt-legacy h4, body.mt-legacy h5, body.mt-legacy h6 { color: inherit; font-weight: 800; letter-spacing: -.01em; }
+body.mt-legacy .card, body.mt-legacy .content-card, body.mt-legacy .stat-card, body.mt-legacy .stats-card {
+  border: 0 !important; border-radius: var(--mt-radius) !important; box-shadow: var(--mt-shadow) !important; }
+body.mt-legacy .card-header { background: #fff; border-bottom: 1px solid var(--mt-line); font-weight: 700; }
+body.mt-legacy .btn { border-radius: 8px; font-weight: 700; font-size: 13px; }
+body.mt-legacy .btn-primary { background: var(--mt-pri); border-color: var(--mt-pri); }
+body.mt-legacy .btn-primary:hover { background: var(--mt-pri-h); border-color: var(--mt-pri-h); }
+body.mt-legacy .btn-outline-primary { color: var(--mt-pri); border-color: var(--mt-pri); }
+body.mt-legacy .btn-outline-primary:hover { background: var(--mt-pri); color: #fff; }
+body.mt-legacy .table > thead th, body.mt-legacy .table thead.table-light th, body.mt-legacy .table thead.table-dark th {
+  background: var(--mt-panel) !important; color: var(--mt-text2) !important; font-size: 12px; font-weight: 700; border-bottom: 1px solid var(--mt-line); }
+body.mt-legacy .table td { vertical-align: middle; border-color: var(--mt-line); }
+body.mt-legacy .badge { border-radius: 10px; font-weight: 700; padding: .35em .7em; }
+body.mt-legacy .form-control, body.mt-legacy .form-select { border: 1px solid var(--mt-line2); border-radius: 8px; min-height: 38px; font-size: 13.5px; }
+body.mt-legacy .form-control:focus, body.mt-legacy .form-select:focus { border-color: var(--mt-pri); box-shadow: 0 0 0 3px var(--mt-hover); }
+body.mt-legacy .alert { border-radius: 12px; }
+body.mt-legacy .modal-content { border: 0; border-radius: var(--mt-radius); }
+body.mt-legacy .mt-appbar a, body.mt-legacy .mt-appbar button { text-decoration: none; }
+body.mt-legacy .mt-appbar .dropdown-menu { font-size: 13.5px; }
+
 /* ── Réactivité ─────────────────────────────────────────────────────────── */
 @media (max-width: 1150px) {
   .mt-grid { grid-template-columns: minmax(0, 1fr); }

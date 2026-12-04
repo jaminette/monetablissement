@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Mon profil')}"></head>
+<body class="mt">
+<header th:replace="~{fragments/layout :: appbar('parent', '')}"></header>
+<div class="mt-control"><div class="in"><div class="mt-crumbs"><span class="cur">Mon profil</span></div></div></div>
+
+<main class="mt-page">
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+    <section class="mt-kpis" aria-label="Synthèse">
+        <div class="mt-kpi"><span class="ic" style="--c:#0A6FC2"><i class="fas fa-children"></i></span>
+            <span><span class="t">Enfants</span><span class="v d-block" th:text="${nombreEnfants}">0</span></span></div>
+        <div class="mt-kpi"><span class="ic" style="--c:#1F8F5A"><i class="fas fa-star-half-stroke"></i></span>
+            <span><span class="t">Moyenne générale</span><span class="v d-block" th:text="${totalNotes > 0} ? ${#numbers.formatDecimal(moyenneGenerale, 1, 2)} : '—'">—</span>
+                <span class="a" th:text="${totalNotes} + ' note(s)'">0 note</span></span></div>
+        <div class="mt-kpi"><span class="ic" style="--c:#B42318"><i class="fas fa-user-clock"></i></span>
+            <span><span class="t">Absences</span><span class="v d-block" th:text="${totalAbsences}">0</span>
+                <span class="a" th:text="${totalRetards} + ' retard(s)'">0 retard</span></span></div>
+    </section>
+    <div class="mt-grid">
+        <section class="mt-card"><div class="mt-card-b" th:with="p=${parent}">
+            <div class="mt-sheet-title" style="margin-bottom:16px">
+                <span class="mt-av c3" th:text="${moi != null} ? ${moi.initiales} : '?'">MD</span>
+                <div><div class="mt-k">Parent</div><h1 th:text="${p != null} ? ${p.prenom + ' ' + p.nom} : ''">Marie Dupont</h1></div>
+            </div>
+            <div class="mt-def" th:if="${p != null}">
+                <div><div class="l">Adresse e-mail</div><div class="v" th:text="${p.email}">parent@etab.ci</div></div>
+                <div><div class="l">Téléphone</div><div class="v" th:text="${p.telephone != null ? p.telephone : '—'}">—</div></div>
+                <div><div class="l">Profession</div><div class="v" th:text="${p.profession != null ? p.profession : '—'}">—</div></div>
+                <div><div class="l">Ville</div><div class="v" th:text="${p.ville != null ? p.ville : '—'}">—</div></div>
+                <div><div class="l">Compte bancaire</div><div class="v mt-num" th:text="${p.compteBancaireNumero != null ? p.compteBancaireNumero : (p.compteBancaireId != null ? p.compteBancaireId : 'Non ouvert')}">—</div></div>
+            </div>
+            <p class="mt-muted mt-3 mb-0">Une information est inexacte ? Demandez sa correction à l'établissement.</p>
+        </div></section>
+        <section th:replace="~{fragments/mot-de-passe :: carte}"></section>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>
