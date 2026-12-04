@@ -27,13 +27,16 @@ import mon_etab.ci.projet_mon_etab_v11.repository.AlertRepository;
 @Slf4j
 public class ParentBanqueAccountController {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private mon_etab.ci.projet_mon_etab_v11.service.ParametresService parametres;
+
+
     private final BankIntegrationService bankIntegrationService;
     private final ParentService parentService;
     private final AlertRepository alertRepository;
     private final EleveService eleveService;
 
-    @Value("${bank.establishment.id:EST-2025-010}")
-    private String schoolEstablishmentId;
 
     @Value("${bank.academic-year:2025}")
     private String defaultAcademicYear;
@@ -41,8 +44,6 @@ public class ParentBanqueAccountController {
     @Value("${bank.period:1}")
     private String defaultPeriod;
 
-    @Value("${bank.establishment.account-number:}")
-    private String establishmentAccountNumber;
 
     @Value("${bank.parent.account-number:}")
     private String parentAccountNumberOverride;
@@ -257,7 +258,7 @@ public class ParentBanqueAccountController {
             }
 
             // Etablissement (doit matcher la création)
-            if (schoolEstablishmentId == null || schoolEstablishmentId.isBlank()) {
+            if (parametres.etablissementId() == null || parametres.etablissementId().isBlank()) {
                 ra.addFlashAttribute("error", "Identifiant d'établissement non configuré (bank.establishment.id).");
                 return "redirect:/parent/banque";
             }
@@ -270,7 +271,7 @@ public class ParentBanqueAccountController {
 
             // 5) Debug avant appel
             log.debug("[PAY][DBG] parent=" + debitAccountNumber
-                    + " est=" + schoolEstablishmentId
+                    + " est=" + parametres.etablissementId()
                     + " student_id=" + studentExternalId
                     + " year=" + academicYear
                     + " period=" + period);
@@ -278,7 +279,7 @@ public class ParentBanqueAccountController {
             // 6) Appel API d’intégration: tuition-payment
             var result = bankIntegrationService.processTuitionPayment(
                     debitAccountNumber,                       // parent_account_number
-                    schoolEstablishmentId,                    // establishment_id (identique à la création)
+                    parametres.etablissementId(),                    // establishment_id (identique à la création)
                     studentExternalId,                        // student_id (identique à la création)
                     java.math.BigDecimal.valueOf(montant),    // amount
                     academicYear,                             // academic_year

@@ -13,10 +13,13 @@ import org.springframework.stereotype.Service;
 @Slf4j
 public class SchoolBankConfigServiceImpl implements SchoolBankConfigService {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private mon_etab.ci.projet_mon_etab_v11.service.ParametresService parametres;
+
+
     private final SchoolBankConfigRepository repo;
 
-    @Value("${bank.school.account-id:}")
-    private String schoolAccountIdProp;
 
     @Override
     public SchoolBankConfig getLatest() {
@@ -31,8 +34,8 @@ public class SchoolBankConfigServiceImpl implements SchoolBankConfigService {
     @Override
     public String getSchoolAccountIdOrNull() {
         // 1) Propriété Spring si définie
-        if (schoolAccountIdProp != null && !schoolAccountIdProp.isBlank()) {
-            return schoolAccountIdProp;
+        if (parametres.compteId() != null && !parametres.compteId().isBlank()) {
+            return parametres.compteId();
         }
         // 2) Sinon DB
         SchoolBankConfig latest = getLatest();

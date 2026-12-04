@@ -28,21 +28,22 @@ import java.util.Map;
 @Slf4j
 public class DirigeantBanqueController {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private mon_etab.ci.projet_mon_etab_v11.service.ParametresService parametres;
+
+
     private final DirigeantService dirigeantService;
     private final BankIntegrationService bankIntegrationService;
     private final AppSettingService appSettingService;
 
-    @Value("${bank.school.account-id:}")
-    private String schoolAccountId;
 
     // === BANQUE: Liste des banques et création compte moral ===
-    @Value("${bank.establishment.id:}")
-    private String establishmentIdConfig;
 
     /** Identifiant de l'établissement auprès de la banque, pré-rempli dans les formulaires. */
     @ModelAttribute("establishmentId")
     public String establishmentId() {
-        return establishmentIdConfig;
+        return parametres.etablissementId();
     }
 
     @GetMapping("/banque")
@@ -54,8 +55,8 @@ public class DirigeantBanqueController {
             var banks = bankIntegrationService.listBanks();
             model.addAttribute("banks", banks);
 
-            if (schoolAccountId != null && !schoolAccountId.isBlank()) {
-                model.addAttribute("schoolAccountId", schoolAccountId);
+            if (parametres.compteId() != null && !parametres.compteId().isBlank()) {
+                model.addAttribute("schoolAccountId", parametres.compteId());
             }
             else {
                 Object sessId = session != null ? session.getAttribute("schoolAccountId") : null;

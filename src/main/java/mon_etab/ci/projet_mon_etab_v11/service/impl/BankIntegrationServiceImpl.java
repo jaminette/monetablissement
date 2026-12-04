@@ -17,6 +17,11 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 @Slf4j
 public class BankIntegrationServiceImpl implements BankIntegrationService {
+
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private mon_etab.ci.projet_mon_etab_v11.service.ParametresService parametres;
+
     // WebClient injecté (configuré ailleurs, probablement avec une baseUrl vers la banque)
     private final WebClient bankWebClient;
 
@@ -100,8 +105,6 @@ public class BankIntegrationServiceImpl implements BankIntegrationService {
     @Value("${bank.api.auth.password:}")
     private String bankAuthPassword;
 
-    @Value("${bank.school.account-id:}")
-    private String schoolAccountIdProp;
 
     @Value("${bank.parent.account-id.override:}")
     private String parentAccountIdProp;
@@ -109,14 +112,8 @@ public class BankIntegrationServiceImpl implements BankIntegrationService {
     @Value("${bank.api.integration.tuition-payment:/integration/establishments/transactions/tuition-payment/}")
     private String integrationTuitionPaymentEndpoint;
 
-    @Value("${bank.establishment.account-number:}")
-    private String establishmentAccountNumber;
 
-    @Value("${bank.school.account-number:}")
-    private String schoolAccountNumber;
 
-    @Value("${bank.establishment.id:}")
-    private String establishmentId;
 
 
 
@@ -1060,9 +1057,9 @@ public class BankIntegrationServiceImpl implements BankIntegrationService {
                     && parentAccountIdProp.trim().matches("^\\d+$")) {
                 try { debitValue = Long.parseLong(parentAccountIdProp.trim()); } catch (NumberFormatException ignored) {}
             }
-            if (creditValue == null && schoolAccountIdProp != null && !schoolAccountIdProp.isBlank()
-                    && schoolAccountIdProp.trim().matches("^\\d+$")) {
-                try { creditValue = Long.parseLong(schoolAccountIdProp.trim()); } catch (NumberFormatException ignored) {}
+            if (creditValue == null && parametres.compteId() != null && !parametres.compteId().isBlank()
+                    && parametres.compteId().trim().matches("^\\d+$")) {
+                try { creditValue = Long.parseLong(parametres.compteId().trim()); } catch (NumberFormatException ignored) {}
             }
 
 // 2.c Lookup si encore non numérique (si votre banque expose l’endpoint)

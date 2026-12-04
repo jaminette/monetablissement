@@ -29,11 +29,13 @@ import java.util.Map;
 public class DirigeantMvcController {
 
     private final DirigeantService dirigeantService;
+    private final mon_etab.ci.projet_mon_etab_v11.service.ParametresService parametresService;
     private final EleveService eleveService;
     private final EnseignantService enseignantService;
     private final ParentService parentService;
     private final ClasseService classeService;
     private final CoursService coursService;
+    private final MatiereService matiereService;
     private final NoteService noteService;
     private final AbsenceService absenceService;
 
@@ -56,9 +58,25 @@ public class DirigeantMvcController {
             model.addAttribute("elevesRecents", eleves.stream().limit(5).toList());
             model.addAttribute("enseignants", enseignants.stream().limit(5).toList());
             model.addAttribute("classes", classes);
-            
+
+            // Guide de démarrage : étapes de configuration d'un établissement vierge
+            int nbMatieres = matiereService.getAllMatieres().size();
+            int nbCours = coursService.getAllCours().size();
+            var etapes = List.of(
+                    new EtapeDemarrage("Renseigner l'établissement", "Nom, coordonnées, année scolaire, banque",
+                            "/dirigeant/parametres", parametresService.identiteRenseignee()),
+                    new EtapeDemarrage("Créer les classes", "6ème A, 5ème B, Terminale D…", "/dirigeant/classes/nouvelle", !classes.isEmpty()),
+                    new EtapeDemarrage("Créer les matières", "Et fixer leurs coefficients par classe", "/dirigeant/matieres/nouvelle", nbMatieres > 0),
+                    new EtapeDemarrage("Ajouter les enseignants", "Avec leurs matières et leurs classes", "/dirigeant/enseignants/nouveau", !enseignants.isEmpty()),
+                    new EtapeDemarrage("Inscrire les élèves", "Le compte parent est créé en même temps", "/dirigeant/eleves/nouveau", !eleves.isEmpty()),
+                    new EtapeDemarrage("Planifier les cours", "Pour remplir les emplois du temps", "/dirigeant/cours/nouveau", nbCours > 0));
+            model.addAttribute("etapes", etapes);
+            model.addAttribute("etapesFaites", etapes.stream().filter(EtapeDemarrage::fait).count());
+
         } catch (Exception e) {
             model.addAttribute("error", "Erreur lors du chargement du tableau de bord: " + e.getMessage());
+            model.addAttribute("etapes", List.of());
+            model.addAttribute("etapesFaites", 0L);
             model.addAttribute("dirigeant", null);
             model.addAttribute("totalEleves", 0);
             model.addAttribute("totalEnseignants", 0);
@@ -158,4 +176,7 @@ public class DirigeantMvcController {
         
         return "dirigeant/profil";
     }
+
+    /** Étape du guide de démarrage affiché sur le tableau de bord. */
+    public record EtapeDemarrage(String titre, String detail, String lien, boolean fait) {}
 }

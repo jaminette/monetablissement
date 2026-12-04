@@ -25,6 +25,25 @@
         </div>
     </div>
 
+    <!-- Guide de démarrage -->
+    <section class="mt-card mb-3" th:if="${etapes != null and !etapes.empty and etapesFaites < etapes.size()}">
+        <div class="mt-card-h">
+            <div><h2><i class="fas fa-flag-checkered"></i>Mise en service</h2>
+                <p class="ds" th:text="${etapesFaites} + ' étape(s) sur ' + ${etapes.size()} + ' : configurez l\'établissement selon vos besoins.'">0 étape sur 6</p></div>
+            <div class="mt-actions" style="min-width:160px">
+                <div class="mt-bar" style="grid-template-columns:1fr;padding:0"><span class="tr"><i th:style="'width:' + ${etapesFaites * 100 / etapes.size()} + '%;background:#1F8F5A'"></i></span></div>
+            </div>
+        </div>
+        <ol class="mt-steps">
+            <li th:each="e, it : ${etapes}" th:classappend="${e.fait} ? 'fait'">
+                <span class="n"><i class="fas fa-check" th:if="${e.fait}"></i><th:block th:unless="${e.fait}" th:text="${it.count}">1</th:block></span>
+                <div class="grow"><div class="mt-t1" th:text="${e.titre}">Étape</div><div class="mt-t2" th:text="${e.detail}">Détail</div></div>
+                <a class="mt-btn2 sm" th:unless="${e.fait}" th:href="@{${e.lien}}">Commencer</a>
+                <span class="mt-pill ok" th:if="${e.fait}">Fait</span>
+            </li>
+        </ol>
+    </section>
+
     <!-- Indicateurs -->
     <section class="mt-kpis" aria-label="Indicateurs">
         <a th:href="@{/dirigeant/eleves}" class="mt-kpi">

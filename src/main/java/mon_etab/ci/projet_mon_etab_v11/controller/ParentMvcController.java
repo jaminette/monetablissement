@@ -34,6 +34,11 @@ import java.util.stream.Collectors;
 @Slf4j
 public class ParentMvcController {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private mon_etab.ci.projet_mon_etab_v11.service.ParametresService parametres;
+
+
     private final ParentService parentService;
     private final EleveService eleveService;
     private final NoteService noteService;
@@ -44,14 +49,10 @@ public class ParentMvcController {
     private final BankIntegrationService bankIntegrationService;
     private final AlertRepository alertRepository;
 
-    @Value("${bank.school.account-id:}")
-    private String schoolAccountId;
 
     @Value("${bank.parent.account-number:}")
     private String parentAccountNumberOverride;
 
-    @Value("${bank.school.account-number:}")
-    private String schoolAccountNumber;
 
     @Value("${school.establishment-id:EST-2025-010}")
     private String schoolEstablishmentId;

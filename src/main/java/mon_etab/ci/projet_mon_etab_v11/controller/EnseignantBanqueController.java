@@ -40,13 +40,16 @@ import mon_etab.ci.projet_mon_etab_v11.dto.AccountInfo;
 @Slf4j
 public class EnseignantBanqueController {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private mon_etab.ci.projet_mon_etab_v11.service.ParametresService parametres;
+
+
     private final EnseignantService enseignantService;
     private final BankIntegrationService bankIntegrationService;
     private final AppSettingService appSettingService;
     private final SalaryPayoutService salaryPayoutService;
 
-    @Value("${bank.school.account-id:}")
-    private String schoolAccountId;
 
     // Types de comptes (IDs fournis par la banque)
     @Value("${bank.account-type.courant.id:1}")
@@ -80,13 +83,11 @@ public class EnseignantBanqueController {
     @Value("${bank.api.auth.password:}")
     private String authPassword;
 
-    @org.springframework.beans.factory.annotation.Value("${bank.establishment.id:}")
-    private String establishmentIdConfig;
 
     /** Identifiant de l'établissement auprès de la banque, pré-rempli dans le formulaire d'ouverture. */
     @org.springframework.web.bind.annotation.ModelAttribute("establishmentId")
     public String establishmentId() {
-        return establishmentIdConfig;
+        return parametres.etablissementId();
     }
 
     @GetMapping("/banque")
@@ -100,7 +101,7 @@ public class EnseignantBanqueController {
             String teacherAccountId = null;
             try { teacherAccountId = (enseignant != null ? enseignant.getCompteBancaireId() : null); } catch (Exception ignored) {}
             model.addAttribute("teacherAccountId", teacherAccountId);
-            model.addAttribute("schoolAccountId", schoolAccountId);
+            model.addAttribute("schoolAccountId", parametres.compteId());
 
             log.info("[BANK] teacherAccountId={} (enseignantId={})", teacherAccountId, (enseignant!=null?enseignant.getId():null));
 
@@ -289,7 +290,7 @@ public class EnseignantBanqueController {
                 ra.addFlashAttribute("error", "Aucun compte bancaire enseignant n'est lié.");
                 return "redirect:/enseignant/banque";
             }
-            if (schoolAccountId == null || schoolAccountId.isBlank()) {
+            if (parametres.compteId() == null || parametres.compteId().isBlank()) {
                 ra.addFlashAttribute("error", "Compte établissement non configuré.");
                 return "redirect:/enseignant/banque";
             }
@@ -300,7 +301,7 @@ public class EnseignantBanqueController {
 
             var req = PaymentRequest.builder()
                     .type("SALARY")
-                    .debitAccountId(schoolAccountId)
+                    .debitAccountId(parametres.compteId())
                     .creditAccountId(creditAccountId)
                     .amount(amount)
                     .currency(currency)

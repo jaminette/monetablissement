@@ -26,6 +26,11 @@ import java.util.UUID;
 @Slf4j
 public class EleveBanqueController {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private mon_etab.ci.projet_mon_etab_v11.service.ParametresService parametres;
+
+
     private final EleveService eleveService;
     private final BankIntegrationService bankIntegrationService;
     private final AppSettingService appSettingService;
@@ -34,15 +39,9 @@ public class EleveBanqueController {
     @Value("${bank.parent.account-number:}")
     private String parentAccountNumberOverride;
 
-    @Value("${bank.school.account-id:}")
-    private String schoolAccountId;
 
 
-    @Value("${bank.establishment.id:EST-2025-010}")
-    private String establishmentId;
 
-    @Value("${bank.establishment.account-number:}")
-    private String establishmentAccountNumber;
 
 
     @GetMapping("/banque")
@@ -89,17 +88,17 @@ public class EleveBanqueController {
             } catch (Exception ignored) {}
 
             // 2) Données de contexte
-            model.addAttribute("schoolAccountId", schoolAccountId);
-            model.addAttribute("establishmentId", establishmentId);
+            model.addAttribute("schoolAccountId", parametres.compteId());
+            model.addAttribute("establishmentId", parametres.etablissementId());
             model.addAttribute("parentAccountNumber", parentAccountNumberOverride);
-            model.addAttribute("establishmentAccountNumber", establishmentAccountNumber);
+            model.addAttribute("establishmentAccountNumber", parametres.numeroCompte());
 
             // 2.a) Solde et transactions établissement (inchangé)
-            if (establishmentAccountNumber == null || establishmentAccountNumber.isBlank()) {
+            if (parametres.numeroCompte() == null || parametres.numeroCompte().isBlank()) {
                 model.addAttribute("establishmentNotConfigured", true);
             } else {
                 try {
-                    var etabBalance = bankIntegrationService.getIntegrationBalanceByAccountNumber(establishmentAccountNumber);
+                    var etabBalance = bankIntegrationService.getIntegrationBalanceByAccountNumber(parametres.numeroCompte());
                     model.addAttribute("establishmentBalance", etabBalance);
                 } catch (Exception ex) {
                     model.addAttribute("establishmentBalance", null);
@@ -107,7 +106,7 @@ public class EleveBanqueController {
                 }
                 try {
                     var etabTx = bankIntegrationService.getIntegrationTransactionsByAccountNumber(
-                            establishmentAccountNumber, null, null, null, 20);
+                            parametres.numeroCompte(), null, null, null, 20);
                     model.addAttribute("establishmentTransactions", etabTx);
                 } catch (Exception ex) {
                     model.addAttribute("establishmentTransactions", java.util.Collections.emptyList());
@@ -197,13 +196,13 @@ public class EleveBanqueController {
                 ra.addFlashAttribute("error", "Aucun compte bancaire élève n'est lié.");
                 return "redirect:/eleve/banque";
             }
-            if (schoolAccountId == null || schoolAccountId.isBlank()) {
+            if (parametres.compteId() == null || parametres.compteId().isBlank()) {
                 ra.addFlashAttribute("error", "Compte établissement non configuré.");
                 return "redirect:/eleve/banque";
             }
             var req = PaymentRequest.builder()
                     .type("SCHOLARSHIP")
-                    .debitAccountId(schoolAccountId)
+                    .debitAccountId(parametres.compteId())
                     .creditAccountId(creditAccountId)
                     .amount(amount)
                     .currency(currency)
@@ -332,7 +331,7 @@ public class EleveBanqueController {
                     .email(email != null ? email.trim().toLowerCase() : null)
                     .class_level(classLevel)
                     .scholarship_amount(scholarshipAmount)
-                    .establishment_id(establishmentId)
+                    .establishment_id(parametres.etablissementId())
                     .account_type(accountType)
                     .initial_balance(initialBalance)
                     .parent_account_number(parentAccountNumberSanitized)  // valeur nettoyée et validée

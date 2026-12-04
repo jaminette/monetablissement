@@ -42,8 +42,8 @@ public class AdminBootstrap implements CommandLineRunner {
             return;
         }
         dirigeantRepository.save(Dirigeant.builder()
-                .nom("Admin")
-                .prenom("Dirigeant")
+                .nom("")
+                .prenom("Administrateur")
                 .email(adminEmail)
                 .motDePasse(passwordEncoder.encode(adminPassword))
                 .role(UserRole.ADMIN)

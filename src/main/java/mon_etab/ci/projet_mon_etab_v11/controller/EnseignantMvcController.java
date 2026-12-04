@@ -21,6 +21,11 @@ import org.springframework.beans.factory.annotation.Value;
 @RequiredArgsConstructor
 public class EnseignantMvcController {
 
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private mon_etab.ci.projet_mon_etab_v11.service.ParametresService parametres;
+
+
     private final EnseignantService enseignantService;
     private final ClasseService classeService;
     private final CoursService coursService;
@@ -32,10 +37,6 @@ public class EnseignantMvcController {
     private final BankIntegrationService bankIntegrationService;
     private final AppSettingService appSettingService;
 
-    @Value("${bank.school.account-id:}")
-    private String schoolAccountId;
-    @Value("${bank.establishment.id:}")
-    private String establishmentId;
 
 
     @GetMapping("/dashboard")

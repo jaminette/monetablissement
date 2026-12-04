@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<!-- Liste des absences (élève et parent). justifiable : affiche le bouton « Justifier » (parent). -->
+<section th:fragment="liste(absences, justifiable, enfantId)" class="mt-card">
+    <div class="mt-card-h"><h2><i class="fas fa-list"></i>Historique</h2></div>
+    <div class="mt-scroll" th:if="${absences != null and !absences.empty}">
+        <table class="mt-table">
+            <thead><tr><th>Date</th><th>Type</th><th>Cours</th><th>Motif</th><th>Statut</th><th class="act" th:if="${justifiable}"></th></tr></thead>
+            <tbody>
+            <tr th:each="a : ${absences}">
+                <td class="mt-num" th:text="${a.date != null ? #temporals.format(a.date, 'EEE d MMM yyyy', #locale) : '—'}">lun. 6 oct. 2025</td>
+                <td><span class="mt-pill" th:classappend="${a.type != null and a.type.name() == 'LATE'} ? 'warn' : 'late'"
+                          th:text="${a.type != null ? a.type.displayName : '—'}">Absence</span></td>
+                <td th:text="${a.cours != null and a.cours.matiere != null ? a.cours.matiere.nom : '—'}">—</td>
+                <td class="mt-muted" th:text="${a.motif != null and !a.motif.isEmpty() ? a.motif : '—'}">—</td>
+                <td><span class="mt-pill" th:if="${a.statut != null}"
+                          th:classappend="${a.statut.name() == 'JUSTIFIED'} ? 'ok' : (${a.statut.name() == 'PENDING'} ? 'warn' : 'late')"
+                          th:text="${a.statut.displayName}">Non justifiée</span></td>
+                <td class="act" th:if="${justifiable}">
+                    <button type="button" class="mt-btn2 sm" th:if="${a.statut == null or a.statut.name() == 'UNJUSTIFIED'}"
+                            data-bs-toggle="modal" data-bs-target="#mJustifier"
+                            th:attr="data-absence=${a.id},data-date=${a.date != null ? #temporals.format(a.date, 'd MMMM yyyy', #locale) : ''}">Justifier</button>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="mt-empty" th:if="${absences == null or absences.empty}">
+        <div class="ic"><i class="fas fa-circle-check"></i></div>
+        <h3>Aucune absence</h3>
+        <p>Aucune absence ni aucun retard enregistré.</p>
+    </div>
+
+    <div class="modal fade" id="mJustifier" tabindex="-1" aria-labelledby="tJustifier" aria-hidden="true" th:if="${justifiable}">
+        <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+            <form th:action="@{/parent/absences/justifier}" method="post">
+                <div class="modal-header"><h2 class="modal-title" id="tJustifier">Justifier l'absence</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button></div>
+                <div class="modal-body">
+                    <p class="mt-muted" id="jDate"></p>
+                    <input type="hidden" name="absenceId" id="jAbsence">
+                    <input type="hidden" name="enfantId" th:value="${enfantId}">
+                    <div class="mt-field"><label for="jMotif">Motif</label>
+                        <input class="form-control" id="jMotif" name="motif" required maxlength="250" placeholder="Maladie, rendez-vous médical…"></div>
+                    <p class="mt-t2 mt-2 mb-0">L'établissement validera le justificatif.</p>
+                </div>
+                <div class="modal-footer"><button type="button" class="mt-btn2" data-bs-dismiss="modal">Annuler</button>
+                    <button type="submit" class="mt-btn">Envoyer</button></div>
+            </form>
+        </div></div>
+        <script>
+            document.getElementById('mJustifier').addEventListener('show.bs.modal', function (e) {
+                var b = e.relatedTarget;
+                document.getElementById('jAbsence').value = b.getAttribute('data-absence');
+                document.getElementById('jDate').textContent = 'Absence du ' + b.getAttribute('data-date');
+            });
+        </script>
+    </div>
+</section>
+</html>

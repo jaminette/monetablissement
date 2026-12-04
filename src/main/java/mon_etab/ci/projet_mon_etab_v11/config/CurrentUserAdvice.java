@@ -18,6 +18,17 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 public class CurrentUserAdvice {
 
     private final UtilisateurRepository utilisateurRepository;
+    private final mon_etab.ci.projet_mon_etab_v11.service.ParametresService parametresService;
+
+    /** Nom de l'établissement affiché dans la barre d'application. */
+    @ModelAttribute("nomEtablissement")
+    public String nomEtablissement() {
+        try {
+            return parametresService.nomEtablissement();
+        } catch (Exception e) {
+            return "Smart Academy";
+        }
+    }
 
     public record UtilisateurConnecte(String nomComplet, String prenom, String email, String initiales, String role) {}
 

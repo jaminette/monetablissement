@@ -43,6 +43,7 @@ body.mt { margin: 0; min-height: 100vh; background: var(--mt-page); color: var(-
 .mt-appbar .in { display: flex; align-items: center; gap: 6px; height: 56px; padding: 0 20px; }
 .mt-launcher { width: 38px; height: 38px; border: 0; border-radius: 10px; background: transparent; color: var(--mt-text2);
   display: inline-flex; align-items: center; justify-content: center; font-size: 16px; }
+.mt-launcher.on { background: var(--mt-hover); color: var(--mt-pri); }
 .mt-launcher:hover { background: var(--mt-hover); color: var(--mt-ink); }
 .mt-brand { display: flex; align-items: center; gap: 10px; margin-right: 14px; color: var(--mt-ink) !important; font-weight: 800; font-size: 16px; white-space: nowrap; }
 .mt-brand .ic { width: 32px; height: 32px; border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 14px;
@@ -394,6 +395,110 @@ body.mt-legacy .alert { border-radius: 12px; }
 body.mt-legacy .modal-content { border: 0; border-radius: var(--mt-radius); }
 body.mt-legacy .mt-appbar a, body.mt-legacy .mt-appbar button { text-decoration: none; }
 body.mt-legacy .mt-appbar .dropdown-menu { font-size: 13.5px; }
+
+/* ══ Ajustements « façon Odoo » ═══════════════════════════════════════════════════════════
+   Typographie système et graisses modérées, champs soulignés avec libellé à gauche,
+   listes et cartes plates bordées, panneau de contrôle collant. */
+:root {
+  --mt-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Ubuntu, "Noto Sans", "Liberation Sans", Arial, sans-serif;
+  --mt-radius: 8px;
+  --mt-shadow: 0 1px 2px rgba(16,24,40,.04);
+  --bs-body-font-family: var(--mt-font);
+}
+body.mt, body.mt-legacy { font-family: var(--mt-font) !important; font-size: 14px; color: #1F2A44; }
+.mt h1, .mt h2, .mt h3, .mt h4 { font-weight: 600; }
+.mt-h1 { font-size: 22px; font-weight: 600; }
+.mt-brand { font-weight: 700; }
+.mt-menu a { font-weight: 500; }
+.mt-menu a.on { font-weight: 600; }
+
+/* Panneau de contrôle collant sous la barre d'application */
+.mt-control { position: sticky; top: 56px; z-index: 1020; }
+.mt-control .in { padding: 10px 20px; }
+.mt-crumbs { font-size: 17px; font-weight: 500; }
+.mt-crumbs a { font-weight: 500; }
+
+/* Boutons Odoo : compacts, coins 4 px */
+.mt-btn, .mt-btn2 { border-radius: 4px; padding: 6px 12px; font-weight: 500; font-size: 13.5px; }
+.mt-btn.sm, .mt-btn2.sm { padding: 4px 9px; font-size: 13px; }
+.mt-seg { border-radius: 6px; }
+.mt-seg button, .mt-seg a, .mt-seg label { border-radius: 4px; font-weight: 500; }
+.mt-seg .on { font-weight: 600; }
+
+/* Cartes et tuiles : plates et bordées */
+.mt-card, .mt-kpi, .mt-kcard, .mt-sheet { border: 1px solid var(--mt-line) !important; box-shadow: var(--mt-shadow); border-radius: var(--mt-radius); }
+.mt-card-h h2 { font-size: 15px; font-weight: 600; }
+.mt-card-f { border-radius: 0 0 var(--mt-radius) var(--mt-radius); }
+.mt-kpi .v { font-weight: 600; font-size: 24px; }
+.mt-kpi .t { font-weight: 600; letter-spacing: .02em; }
+.mt-t1 { font-weight: 600; }
+.mt-pill { border-radius: 999px; font-weight: 500; }
+.mt-pill.ok, .mt-pill.warn, .mt-pill.late, .mt-pill.info, .mt-pill.violet { font-weight: 600; }
+
+/* Vue liste Odoo */
+.mt-table th { background: #fff; color: #374151; font-weight: 600; font-size: 13px; border-bottom: 1px solid #D8DDE6; }
+.mt-table th:first-child, .mt-table th:last-child { border-radius: 0; }
+.mt-table td { padding: 8px 12px; font-size: 13.5px; }
+.mt-table tbody tr:hover td { background: #F7F9FC; }
+.mt-table tbody tr:hover td:first-child { box-shadow: none; }
+
+/* Vue formulaire Odoo : feuille centrée, libellés à gauche, champs soulignés */
+.mt-sheet { padding: 24px 32px 32px; border-radius: 4px; box-shadow: 0 5px 20px -15px rgba(0,0,0,.25); }
+.mt-sheet-title h1 { font-size: 28px; font-weight: 600; }
+.mt-section > h3 { font-size: 12.5px; font-weight: 700; letter-spacing: .05em; color: #374151; border-bottom: 1px solid #D8DDE6; }
+.mt-sheet .mt-fields, .mt-settings .mt-fields, .modal .mt-fields { gap: 6px 40px; }
+.mt-sheet .mt-field, .mt-settings .mt-field, .modal .mt-field {
+  display: grid; grid-template-columns: minmax(130px, 36%) minmax(0, 1fr); align-items: center; column-gap: 12px; min-height: 36px; }
+.mt-sheet .mt-field > label, .mt-settings .mt-field > label, .modal .mt-field > label {
+  margin: 0; font-size: 14px; font-weight: 500; color: #1F2A44; }
+.mt-sheet .mt-field > .help, .mt-settings .mt-field > .help, .modal .mt-field > .help { grid-column: 2; margin-top: 0; }
+.mt-sheet .mt-field.full, .mt-settings .mt-field.full { align-items: start; }
+.mt-sheet .mt-field.full > label { padding-top: 6px; }
+.mt-sheet .form-control, .mt-sheet .form-select,
+.mt-settings .form-control, .mt-settings .form-select,
+.modal .mt-field .form-control, .modal .mt-field .form-select {
+  min-height: 32px; padding: 3px 4px; border: 0; border-bottom: 1px solid #D8DDE6; border-radius: 0; background-color: transparent; box-shadow: none; }
+.mt-sheet .form-select, .mt-settings .form-select, .modal .mt-field .form-select { padding-right: 28px; background-position: right 4px center; }
+.mt-sheet .form-control:hover, .mt-sheet .form-select:hover, .mt-settings .form-control:hover, .mt-settings .form-select:hover,
+.modal .mt-field .form-control:hover, .modal .mt-field .form-select:hover { border-bottom-color: #9AA7C0; }
+.mt-sheet .form-control:focus, .mt-sheet .form-select:focus, .mt-settings .form-control:focus, .mt-settings .form-select:focus,
+.modal .mt-field .form-control:focus, .modal .mt-field .form-select:focus { border-bottom: 2px solid var(--mt-pri); box-shadow: none; outline: 0; padding-bottom: 2px; }
+.mt-sheet input[type="file"].form-control { border-bottom-style: dashed; }
+.mt-sheet .req, .mt-settings .req { color: var(--mt-latefg); }
+
+.mt ::placeholder { color: #B4BCC9; opacity: 1; }
+
+/* Page Paramètres (modèle « Paramètres » d'Odoo) */
+.mt-settings { max-width: 1140px; margin: 0 auto; }
+.mt-settings-nav { position: sticky; top: 118px; display: grid; gap: 2px; align-self: start; align-content: start; }
+.mt-settings-nav a { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 4px; color: #374151 !important; font-weight: 500; }
+.mt-settings-nav a:hover { background: var(--mt-hover); }
+.mt-settings-nav i { width: 16px; color: var(--mt-faint); }
+.mt-settings-bloc { scroll-margin-top: 130px; }
+.mt-settings-bloc > h2 { margin: 0; padding: 10px 18px; background: #F2F4F7; border-bottom: 1px solid var(--mt-line); font-size: 15px; font-weight: 600;
+  border-radius: var(--mt-radius) var(--mt-radius) 0 0; }
+.mt-setting { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 8px 32px; padding: 16px 18px; border-top: 1px solid var(--mt-line); }
+.mt-setting:first-of-type { border-top: 0; }
+.mt-setting .titre { font-weight: 600; color: #1F2A44; }
+.mt-setting .desc { margin-top: 2px; font-size: 13px; color: var(--mt-muted); }
+
+/* Guide de démarrage */
+.mt-steps { list-style: none; margin: 0; padding: 0; counter-reset: etape; }
+.mt-steps li { display: flex; align-items: center; gap: 12px; padding: 10px 18px; border-top: 1px solid var(--mt-line); }
+.mt-steps li:first-child { border-top: 0; }
+.mt-steps .n { width: 26px; height: 26px; flex: none; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
+  border: 2px solid var(--mt-line2); color: var(--mt-muted); font-size: 12px; font-weight: 700; }
+.mt-steps li.fait .n { background: var(--mt-ok); border-color: var(--mt-ok); color: #fff; }
+.mt-steps li.fait .mt-t1 { color: var(--mt-muted); text-decoration: line-through; text-decoration-color: rgba(0,0,0,.25); }
+.mt-steps .grow { flex: 1; min-width: 0; }
+
+@media (max-width: 900px) {
+  .mt-settings { grid-template-columns: minmax(0, 1fr) !important; }
+  .mt-settings-nav { display: none; }
+  .mt-sheet .mt-field, .mt-settings .mt-field, .modal .mt-field, .mt-setting { grid-template-columns: minmax(0, 1fr); }
+  .mt-sheet .mt-field > .help { grid-column: 1; }
+  .mt-control { position: static; }
+}
 
 /* ── Réactivité ─────────────────────────────────────────────────────────── */
 @media (max-width: 1150px) {

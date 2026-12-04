@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Paramètres')}"></head>
+<body class="mt">
+<header th:replace="~{fragments/layout :: appbar('dirigeant', 'parametres')}"></header>
+
+<form th:action="@{/dirigeant/parametres}" method="post">
+<div class="mt-control">
+    <div class="in">
+        <div class="mt-crumbs"><span class="cur">Paramètres</span></div>
+        <div class="mt-actions" style="margin-left:auto">
+            <a th:href="@{/dirigeant/parametres}" class="mt-btn2">Annuler</a>
+            <button type="submit" class="mt-btn"><i class="fas fa-floppy-disk"></i>Enregistrer</button>
+        </div>
+    </div>
+</div>
+
+<main class="mt-page">
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+    <div class="mt-settings d-grid gap-3" style="grid-template-columns: 220px minmax(0,1fr)">
+        <nav class="mt-settings-nav" aria-label="Rubriques">
+            <a href="#identite"><i class="fas fa-school"></i>Établissement</a>
+            <a href="#annee"><i class="fas fa-calendar"></i>Année scolaire</a>
+            <a href="#banque"><i class="fas fa-building-columns"></i>Banque</a>
+            <a href="#referentiels"><i class="fas fa-list-check"></i>Référentiels</a>
+        </nav>
+
+        <div class="mt-stack">
+            <section class="mt-card mt-settings-bloc" id="identite">
+                <h2>Établissement</h2>
+                <div class="mt-setting">
+                    <div><div class="titre">Identité</div><div class="desc">Nom affiché dans la barre d'application et sur les documents.</div></div>
+                    <div class="mt-stack" style="gap:4px">
+                        <div class="mt-field"><label for="nom">Nom</label><input class="form-control" id="nom" name="nom" placeholder="Lycée moderne de Cocody" th:value="${p.nom}"></div>
+                        <div class="mt-field"><label for="sigle">Sigle</label><input class="form-control" id="sigle" name="sigle" placeholder="LMC" th:value="${p.sigle}"></div>
+                    </div>
+                </div>
+                <div class="mt-setting">
+                    <div><div class="titre">Coordonnées</div><div class="desc">Adresse et contacts de l'établissement.</div></div>
+                    <div class="mt-stack" style="gap:4px">
+                        <div class="mt-field"><label for="adresse">Adresse</label><input class="form-control" id="adresse" name="adresse" th:value="${p.adresse}"></div>
+                        <div class="mt-field"><label for="ville">Ville</label><input class="form-control" id="ville" name="ville" th:value="${p.ville}"></div>
+                        <div class="mt-field"><label for="pays">Pays</label><input class="form-control" id="pays" name="pays" th:value="${p.pays}"></div>
+                        <div class="mt-field"><label for="telephone">Téléphone</label><input class="form-control" id="telephone" name="telephone" placeholder="+225 27 22 00 00 00" th:value="${p.telephone}"></div>
+                        <div class="mt-field"><label for="email">E-mail</label><input type="email" class="form-control" id="email" name="email" th:value="${p.email}"></div>
+                        <div class="mt-field"><label for="siteWeb">Site web</label><input class="form-control" id="siteWeb" name="siteWeb" placeholder="https://" th:value="${p.siteWeb}"></div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="mt-card mt-settings-bloc" id="annee">
+                <h2>Année scolaire</h2>
+                <div class="mt-setting">
+                    <div><div class="titre">Année en cours</div><div class="desc">Trimestres : septembre–décembre, janvier–mars, avril–juin.</div></div>
+                    <div class="mt-field"><label for="anneeScolaire">Année</label><input class="form-control" id="anneeScolaire" name="anneeScolaire" placeholder="2026-2027" pattern="\d{4}-\d{4}" th:value="${p.anneeScolaire}"></div>
+                </div>
+                <div class="mt-setting">
+                    <div><div class="titre">Frais d'inscription</div><div class="desc">Montant demandé aux parents lors du paiement en ligne.</div></div>
+                    <div class="mt-stack" style="gap:4px">
+                        <div class="mt-field"><label for="fraisInscription">Montant</label><input type="number" min="0" step="1" class="form-control mt-num" id="fraisInscription" name="fraisInscription" th:value="${p.fraisInscription != null ? #numbers.formatDecimal(p.fraisInscription, 1, 0) : ''}"></div>
+                        <div class="mt-field"><label for="devise">Devise</label><input class="form-control" id="devise" name="devise" maxlength="3" placeholder="XOF" th:value="${p.devise}"></div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="mt-card mt-settings-bloc" id="banque">
+                <h2>Banque</h2>
+                <div class="mt-setting">
+                    <div><div class="titre">Établissement auprès de la banque</div>
+                        <div class="desc">Identifiants fournis par la banque partenaire. Laissés vides, les valeurs du fichier de configuration s'appliquent.</div></div>
+                    <div class="mt-stack" style="gap:4px">
+                        <div class="mt-field"><label for="banqueEtablissementId">Identifiant établissement</label>
+                            <input class="form-control mt-num" id="banqueEtablissementId" name="banqueEtablissementId" th:value="${p.banqueEtablissementId}" th:placeholder="${defautEtablissementId}"></div>
+                        <div class="mt-field"><label for="banqueCompteId">Identifiant du compte</label>
+                            <input class="form-control mt-num" id="banqueCompteId" name="banqueCompteId" th:value="${p.banqueCompteId}" th:placeholder="${defautCompteId}"></div>
+                        <div class="mt-field"><label for="banqueNumeroCompte">Numéro du compte</label>
+                            <input class="form-control mt-num" id="banqueNumeroCompte" name="banqueNumeroCompte" th:value="${p.banqueNumeroCompte}" th:placeholder="${defautNumeroCompte}"></div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="mt-card mt-settings-bloc" id="referentiels">
+                <h2>Référentiels</h2>
+                <div class="mt-setting">
+                    <div><div class="titre">Classes</div><div class="desc">Niveaux et divisions de l'établissement.</div></div>
+                    <div><a th:href="@{/dirigeant/classes}" class="mt-btn2 sm"><i class="fas fa-arrow-right"></i>Gérer les classes</a></div>
+                </div>
+                <div class="mt-setting">
+                    <div><div class="titre">Matières et coefficients</div><div class="desc">Disciplines enseignées et leur poids dans chaque classe.</div></div>
+                    <div><a th:href="@{/dirigeant/matieres}" class="mt-btn2 sm"><i class="fas fa-arrow-right"></i>Gérer les matières</a></div>
+                </div>
+                <div class="mt-setting">
+                    <div><div class="titre">Utilisateurs</div><div class="desc">Enseignants, élèves et parents ayant accès à l'application.</div></div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <a th:href="@{/dirigeant/enseignants}" class="mt-btn2 sm">Enseignants</a>
+                        <a th:href="@{/dirigeant/eleves}" class="mt-btn2 sm">Élèves</a>
+                        <a th:href="@{/dirigeant/parents}" class="mt-btn2 sm">Parents</a>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+</main>
+</form>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>
