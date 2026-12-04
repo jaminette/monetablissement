@@ -2,6 +2,7 @@ package mon_etab.ci.projet_mon_etab_v11.service.impl;
 
 import lombok.RequiredArgsConstructor;
 import mon_etab.ci.projet_mon_etab_v11.dto.ParentDTO;
+import mon_etab.ci.projet_mon_etab_v11.dto.ClasseDTO;
 import mon_etab.ci.projet_mon_etab_v11.dto.EleveDTO;
 import mon_etab.ci.projet_mon_etab_v11.entity.Parent;
 import mon_etab.ci.projet_mon_etab_v11.entity.Eleve;
@@ -222,7 +223,8 @@ public class ParentServiceImpl implements ParentService {
                             .nom(e.getNom())
                             .prenom(e.getPrenom())
                             .email(e.getEmail())
-                            .classe(null) // ou mapToDTO(e.getClasse()) si tu veux inclure la classe
+                            .classe(e.getClasse() == null ? null : ClasseDTO.builder()
+                                    .id(e.getClasse().getId()).nom(e.getClasse().getNom()).build())
                             .photoPath(e.getPhotoPath())
                             .sexe(e.getSexe())
                             .telephone(e.getTelephone())

@@ -43,8 +43,17 @@ public class DirigeantMatiereController {
             model.addAttribute("dirigeant", dirigeant);
             model.addAttribute("matieres", matiereService.getAllMatieres());
             model.addAttribute("classes", classeService.getAllClasses());
+            // Tous les coefficients en une fois, clé "matiereId-classeId" (1 par défaut à l'affichage)
+            Map<String, Double> coefficients = new HashMap<>();
+            for (MatiereClasseDTO mc : matiereClasseService.getAllMatiereClasses()) {
+                if (mc.getMatiere() != null && mc.getClasse() != null && mc.getCoefficient() != null) {
+                    coefficients.put(mc.getMatiere().getId() + "-" + mc.getClasse().getId(), mc.getCoefficient());
+                }
+            }
+            model.addAttribute("coefficients", coefficients);
         } catch (Exception e) {
             model.addAttribute("error", "Erreur lors du chargement des matières: " + e.getMessage());
+            model.addAttribute("coefficients", Map.of());
             model.addAttribute("dirigeant", null);
             model.addAttribute("matieres", List.of());
             model.addAttribute("classes", List.of());

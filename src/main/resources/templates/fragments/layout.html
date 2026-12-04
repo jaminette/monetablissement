@@ -107,14 +107,16 @@
 
 <!-- ── Messages flash (succès / erreur) ─────────────────────────────────────────── -->
 <th:block th:fragment="flash">
-    <div class="mt-alert ok" th:if="${success != null or message != null}" role="status">
-        <i class="fas fa-circle-check"></i>
-        <div th:text="${success != null} ? ${success} : ${message}">Enregistré.</div>
-    </div>
-    <div class="mt-alert late" th:if="${error != null}" role="alert">
-        <i class="fas fa-triangle-exclamation"></i>
-        <div th:text="${error}">Une erreur est survenue.</div>
-    </div>
+    <th:block th:with="okTxt=${success != null ? success : (message != null ? message : param.success)}, koTxt=${error != null ? error : param.error}">
+        <div class="mt-alert ok" role="status" th:if="${okTxt != null}">
+            <i class="fas fa-circle-check"></i>
+            <div th:text="${okTxt}">Enregistré.</div>
+        </div>
+        <div class="mt-alert late" role="alert" th:if="${koTxt != null}">
+            <i class="fas fa-triangle-exclamation"></i>
+            <div th:text="${koTxt}">Une erreur est survenue.</div>
+        </div>
+    </th:block>
 </th:block>
 
 <!-- ── Scripts communs + fenêtre de confirmation de suppression ─────────────────────── -->

@@ -1,114 +1,134 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title th:text="${parent != null ? 'Modifier Parent' : 'Parent'}">Modifier Parent</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-</head>
-<body>
-<div class="container py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h1 class="h4"><i class="fas fa-user"></i> Modifier Parent</h1>
-        <a th:href="@{/dirigeant/parents}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left"></i> Retour</a>
-    </div>
+<head th:replace="~{fragments/layout :: head(${parent != null} ? ${parent.prenom + ' ' + parent.nom} : 'Parent')}"></head>
+<body class="mt">
+<header th:replace="~{fragments/layout :: appbar('dirigeant', 'parents')}"></header>
 
-    <div class="card shadow-sm">
-        <div class="card-body">
-            <form th:action="${parent != null} ? @{/dirigeant/parents/{id}/modifier(id=${parent.id})} : @{/dirigeant/parents/sauvegarder}" method="post" class="row g-3">
-                <input type="hidden" name="id" th:if="${parent != null}" th:value="${parent.id}">
+<form th:if="${parent != null}" th:action="@{/dirigeant/parents/{id}/modifier(id=${parent.id})}" method="post">
 
-                <div class="col-md-6">
-                    <label class="form-label">Prénom *</label>
-                    <input type="text" name="prenom" class="form-control" th:value="${parent.prenom}" required>
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label">Nom *</label>
-                    <input type="text" name="nom" class="form-control" th:value="${parent.nom}" required>
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label">Email *</label>
-                    <input type="email" name="email" class="form-control" th:value="${parent.email}" required>
-                </div>
-
-                <div class="col-md-6">
-                    <label class="form-label">Téléphone</label>
-                    <input type="tel" name="telephone" class="form-control" th:value="${parent.telephone}">
-                </div>
-
-                <div class="col-md-3">
-                    <label class="form-label">Sexe</label>
-                    <select name="sexe" class="form-control">
-                        <option value="" th:selected="${parent == null || parent.sexe == null}">-- Sélectionner --</option>
-                        <option value="HOMME" th:selected="${parent != null and (parent.sexe == 'M' or parent.sexe == 'HOMME')}">Homme</option>
-                        <option value="FEMME" th:selected="${parent != null and (parent.sexe == 'F' or parent.sexe == 'FEMME')}">Femme</option>
-                    </select>
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">Date de naissance</label>
-                    <input type="date" name="dateNaissance" class="form-control" th:value="${parent.dateNaissance}">
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label">Lieu de naissance</label>
-                    <input type="text" name="lieuNaissance" class="form-control" th:value="${parent.lieuNaissance}">
-                </div>
-
-                <div class="col-md-6">
-                    <label class="form-label">Adresse</label>
-                    <input type="text" name="adresse" class="form-control" th:value="${parent.adresse}">
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">Ville</label>
-                    <input type="text" name="ville" class="form-control" th:value="${parent.ville}">
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">Pays</label>
-                    <input type="text" name="pays" class="form-control" th:value="${parent.pays}">
-                </div>
-
-                <div class="col-md-6">
-                    <label class="form-label">Profession</label>
-                    <input type="text" name="profession" class="form-control" th:value="${parent.profession}">
-                </div>
-
-                <div class="col-12 mt-3">
-                    <h6><i class="fas fa-id-card"></i> Identité & Banque</h6>
-                    <hr>
-                </div>
-
-                <div class="col-md-6">
-                    <label class="form-label">Type de pièce</label>
-                    <input type="text" name="typeDocumentIdentite" class="form-control" th:value="${parent.typeDocumentIdentite}" placeholder="CNI, Passeport...">
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label">Numéro de pièce</label>
-                    <input type="text" name="numeroDocumentIdentite" class="form-control" th:value="${parent.numeroDocumentIdentite}">
-                </div>
-                <div class="col-md-6">
-                    <label class="form-label">ID compte bancaire</label>
-                    <input type="text" name="compteBancaireId" class="form-control" th:value="${parent.compteBancaireId}">
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">Compte actif</label>
-                    <select name="compteBancaireActif" class="form-control">
-                        <option value="" th:selected="${parent.compteBancaireActif == null}">-- Indiquer --</option>
-                        <option value="true" th:selected="${parent.compteBancaireActif}">Oui</option>
-                        <option value="false" th:selected="${parent.compteBancaireActif == false}">Non</option>
-                    </select>
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">Date création compte</label>
-                    <input type="date" name="dateCreationCompteBancaire" class="form-control" th:value="${parent.dateCreationCompteBancaire}">
-                </div>
-
-                <div class="col-12 d-flex justify-content-between mt-4">
-                    <a th:href="@{/dirigeant/parents}" class="btn btn-outline-secondary"><i class="fas fa-times"></i> Annuler</a>
-                    <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i> Enregistrer</button>
-                </div>
-            </form>
+<div class="mt-control">
+    <div class="in">
+        <div class="mt-crumbs">
+            <a th:href="@{/dirigeant/parents}">Parents</a><span class="sep">/</span>
+            <span class="cur" th:text="${parent.prenom + ' ' + parent.nom}">Marie Dupont</span>
+        </div>
+        <div class="mt-actions" style="margin-left:auto">
+            <a th:href="@{/dirigeant/parents}" class="mt-btn2">Annuler</a>
+            <button type="submit" class="mt-btn"><i class="fas fa-floppy-disk"></i>Enregistrer</button>
         </div>
     </div>
 </div>
+
+<main class="mt-page">
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+    <input type="hidden" name="id" th:value="${parent.id}">
+
+    <div class="mt-sheet">
+        <div class="mt-sheet-title">
+            <span class="mt-av" th:classappend="'c' + ${parent.id % 6 + 1}"
+                  th:text="${(parent.prenom != null and !parent.prenom.isEmpty() ? parent.prenom.substring(0,1) : '') + (parent.nom != null and !parent.nom.isEmpty() ? parent.nom.substring(0,1) : '')}">MD</span>
+            <div>
+                <div class="mt-k">Fiche parent</div>
+                <h1 th:text="${parent.prenom + ' ' + parent.nom}">Marie Dupont</h1>
+                <div class="d-flex gap-2 mt-1">
+                    <span class="mt-pill info" th:text="${parent.enfants != null ? parent.enfants.size() : 0} + (${parent.enfants != null and parent.enfants.size() > 1} ? ' enfants' : ' enfant')">1 enfant</span>
+                    <span class="mt-pill ok" th:if="${parent.compteBancaireActif != null and parent.compteBancaireActif}"><i class="fas fa-building-columns"></i>Compte actif</span>
+                </div>
+            </div>
+        </div>
+
+        <section class="mt-section">
+            <h3><i class="fas fa-children"></i>Enfants</h3>
+            <div class="mt-scroll" th:if="${parent.enfants != null and !parent.enfants.empty}">
+                <table class="mt-table">
+                    <thead><tr><th>Élève</th><th>Classe</th><th>Matricule</th><th class="act"></th></tr></thead>
+                    <tbody>
+                    <tr th:each="enfant : ${parent.enfants}" class="click" th:attr="data-href=@{'/dirigeant/eleves/' + ${enfant.id} + '/modifier'}">
+                        <td><div class="mt-t1" th:text="${enfant.prenom + ' ' + enfant.nom}">Jean Dupont</div><div class="mt-t2" th:text="${enfant.email}">eleve@etab.ci</div></td>
+                        <td><span class="mt-pill info" th:if="${enfant.classe != null}" th:text="${enfant.classe.nom}">6ème A</span>
+                            <span class="mt-pill warn" th:if="${enfant.classe == null}">Sans classe</span></td>
+                        <td class="mt-num" th:text="${enfant.matricule != null ? enfant.matricule : '—'}">—</td>
+                        <td class="act"><a class="mt-ib" th:href="@{'/dirigeant/eleves/' + ${enfant.id} + '/modifier'}" title="Ouvrir la fiche"><i class="fas fa-chevron-right"></i></a></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="mt-muted mb-0" th:if="${parent.enfants == null or parent.enfants.empty}">Aucun enfant rattaché à ce parent.</p>
+        </section>
+
+        <section class="mt-section">
+            <h3><i class="fas fa-id-card"></i>Identité</h3>
+            <div class="mt-fields">
+                <div class="mt-field"><label for="prenom">Prénom <span class="req">*</span></label>
+                    <input type="text" class="form-control" id="prenom" name="prenom" required th:value="${parent.prenom}"></div>
+                <div class="mt-field"><label for="nom">Nom <span class="req">*</span></label>
+                    <input type="text" class="form-control" id="nom" name="nom" required th:value="${parent.nom}"></div>
+                <div class="mt-field"><label for="sexe">Sexe</label>
+                    <select class="form-select" id="sexe" name="sexe">
+                        <option value="" th:selected="${parent.sexe == null}">Non renseigné</option>
+                        <option value="HOMME" th:selected="${parent.sexe == 'M' or parent.sexe == 'HOMME'}">Masculin</option>
+                        <option value="FEMME" th:selected="${parent.sexe == 'F' or parent.sexe == 'FEMME'}">Féminin</option>
+                    </select></div>
+                <div class="mt-field"><label for="profession">Profession</label>
+                    <input type="text" class="form-control" id="profession" name="profession" th:value="${parent.profession}"></div>
+                <div class="mt-field"><label for="dateNaissance">Date de naissance</label>
+                    <input type="date" class="form-control" id="dateNaissance" name="dateNaissance" th:value="${parent.dateNaissance}"></div>
+                <div class="mt-field"><label for="lieuNaissance">Lieu de naissance</label>
+                    <input type="text" class="form-control" id="lieuNaissance" name="lieuNaissance" th:value="${parent.lieuNaissance}"></div>
+                <div class="mt-field"><label for="typeDocumentIdentite">Pièce d'identité</label>
+                    <input type="text" class="form-control" id="typeDocumentIdentite" name="typeDocumentIdentite" placeholder="CNI, passeport…" th:value="${parent.typeDocumentIdentite}"></div>
+                <div class="mt-field"><label for="numeroDocumentIdentite">Numéro de la pièce</label>
+                    <input type="text" class="form-control" id="numeroDocumentIdentite" name="numeroDocumentIdentite" th:value="${parent.numeroDocumentIdentite}"></div>
+            </div>
+        </section>
+
+        <section class="mt-section">
+            <h3><i class="fas fa-address-book"></i>Coordonnées</h3>
+            <div class="mt-fields">
+                <div class="mt-field"><label for="email">Adresse e-mail <span class="req">*</span></label>
+                    <input type="email" class="form-control" id="email" name="email" required th:value="${parent.email}">
+                    <div class="help">Sert d'identifiant de connexion.</div></div>
+                <div class="mt-field"><label for="telephone">Téléphone</label>
+                    <input type="tel" class="form-control" id="telephone" name="telephone" th:value="${parent.telephone}"></div>
+                <div class="mt-field"><label for="adresse">Adresse</label>
+                    <input type="text" class="form-control" id="adresse" name="adresse" th:value="${parent.adresse}"></div>
+                <div class="mt-field"><label for="ville">Ville</label>
+                    <input type="text" class="form-control" id="ville" name="ville" th:value="${parent.ville}"></div>
+                <div class="mt-field"><label for="pays">Pays</label>
+                    <input type="text" class="form-control" id="pays" name="pays" th:value="${parent.pays}"></div>
+            </div>
+        </section>
+
+        <section class="mt-section">
+            <h3><i class="fas fa-building-columns"></i>Compte bancaire</h3>
+            <div class="mt-fields">
+                <div class="mt-field"><label for="compteBancaireId">Identifiant du compte</label>
+                    <input type="text" class="form-control" id="compteBancaireId" name="compteBancaireId" th:value="${parent.compteBancaireId}">
+                    <div class="help" th:if="${parent.compteBancaireNumero != null}" th:text="'Numéro de compte : ' + ${parent.compteBancaireNumero}">Numéro</div></div>
+                <div class="mt-field"><label for="compteBancaireActif">Compte actif</label>
+                    <select class="form-select" id="compteBancaireActif" name="compteBancaireActif">
+                        <option value="" th:selected="${parent.compteBancaireActif == null}">Non renseigné</option>
+                        <option value="true" th:selected="${parent.compteBancaireActif == true}">Oui</option>
+                        <option value="false" th:selected="${parent.compteBancaireActif == false}">Non</option>
+                    </select></div>
+                <div class="mt-field"><label for="dateCreationCompteBancaire">Date d'ouverture</label>
+                    <input type="date" class="form-control" id="dateCreationCompteBancaire" name="dateCreationCompteBancaire" th:value="${parent.dateCreationCompteBancaire}"></div>
+            </div>
+        </section>
+    </div>
+</main>
+</form>
+
+<main class="mt-page" th:if="${parent == null}">
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+    <section class="mt-card"><div class="mt-empty">
+        <div class="ic"><i class="fas fa-people-roof"></i></div>
+        <h3>Parent introuvable</h3>
+        <p>Cette fiche n'existe pas ou a été supprimée.</p>
+        <a th:href="@{/dirigeant/parents}" class="mt-btn2">Retour à la liste</a>
+    </div></section>
+</main>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
 </body>
 </html>

@@ -1,237 +1,153 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title th:text="${enseignant == null ? 'Nouvel Enseignant' : 'Modifier Enseignant'}">Nouvel Enseignant</title>
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
-<body>
-<div class="main-wrapper d-flex">
-    <!-- Sidebar -->
-    <div class="sidebar d-flex flex-column p-3">
-        <div class="sidebar-brand text-center mb-4">
-            <h2 class="fw-bold text-white"><i class="fas fa-graduation-cap"></i>Smart <br>Academy</h2>
-            <p class="text-light opacity-75 mb-0">Gestion Scolaire</p>
+<head th:replace="~{fragments/layout :: head(${enseignant != null} ? ${enseignant.prenom + ' ' + enseignant.nom} : 'Nouvel enseignant')}"></head>
+<body class="mt">
+<header th:replace="~{fragments/layout :: appbar('dirigeant', 'enseignants')}"></header>
+
+<form th:action="${enseignant != null} ? @{/dirigeant/enseignants/{id}/modifier(id=${enseignant.id})} : @{/dirigeant/enseignants/sauvegarder}"
+      method="post" enctype="multipart/form-data">
+
+<div class="mt-control">
+    <div class="in">
+        <div class="mt-crumbs">
+            <a th:href="@{/dirigeant/enseignants}">Enseignants</a><span class="sep">/</span>
+            <span class="cur" th:text="${enseignant != null} ? ${enseignant.prenom + ' ' + enseignant.nom} : 'Nouveau'">Nouveau</span>
         </div>
-        <!-- Menu Dirigeant -->
-        <ul class="sidebar-menu nav flex-column gap-1">
-            <li><a th:href="@{/dirigeant/dashboard}" class="nav-link"><i class="fas fa-tachometer-alt me-2"></i> Tableau de bord</a></li>
-            <li><a th:href="@{/dirigeant/eleves}" class="nav-link "><i class="fas fa-user-graduate me-2"></i> Élèves</a></li>
-            <li><a th:href="@{/dirigeant/enseignants}" class="nav-link active"><i class="fas fa-chalkboard-teacher me-2"></i> Enseignants</a></li>
-            <li><a th:href="@{/dirigeant/parents}" class="nav-link  bg-primary text-white rounded"><i class="fas fa-users me-2"></i> Parents</a></li>
-            <li><a th:href="@{/dirigeant/classes}" class="nav-link"><i class="fas fa-door-open me-2"></i> Classes</a></li>
-            <li><a th:href="@{/dirigeant/matieres}" class="nav-link"><i class="fas fa-layer-group"></i> Matières</a></li>
-
-            <li><a th:href="@{/dirigeant/cours}" class="nav-link"><i class="fas fa-book me-2"></i> Cours</a></li>
-            <li><a th:href="@{/dirigeant/statistiques}" class="nav-link"><i class="fas fa-chart-bar me-2"></i> Statistiques</a></li>
-            <li><a th:href="@{/dirigeant/banque}" class="nav-link"><i class="fas fa-bank"></i> Comptes bancaires</a></li>
-
-        </ul>
-    </div>
-
-    <!-- Contenu -->
-    <div class="content-area flex-grow-1 p-4">
-        <!-- Header -->
-        <div class="d-flex justify-content-between align-items-center mb-4 bg-white p-3 rounded shadow-sm">
-            <h1 class="h4 fw-bold text-primary mb-0">
-                <i class="fas fa-chalkboard-teacher"></i>
-                <span th:if="${enseignant == null}">Nouvel Enseignant</span>
-                <span th:if="${enseignant != null}">Modifier Enseignant</span>
-            </h1>
-            <a th:href="@{/dirigeant/enseignants}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left"></i> Retour</a>
-        </div>
-
-        <!-- Formulaire -->
-        <div class="card shadow-sm border-0">
-            <div class="card-body">
-                <form th:action="${enseignant != null} ? @{/dirigeant/enseignants/{id}/modifier(id=${enseignant.id})} : @{/dirigeant/enseignants/sauvegarder}" method="post" enctype="multipart/form-data" class="row g-4">
-                    <!-- Colonne gauche -->
-                    <div class="col-md-6">
-                        <h6 class="text-primary border-bottom pb-2"><i class="fas fa-user"></i> Informations personnelles</h6>
-                        <input type="hidden" name="id" th:value="${enseignant != null ? enseignant.id : ''}">
-
-                        <label class="form-label mt-2">Nom *</label>
-                        <input type="text" class="form-control" name="nom" th:value="${enseignant != null ? enseignant.nom : ''}" required>
-
-                        <label class="form-label mt-2">Prénom *</label>
-                        <input type="text" class="form-control" name="prenom" th:value="${enseignant != null ? enseignant.prenom : ''}" required>
-
-                        <label class="form-label mt-2">Email *</label>
-                        <input type="email" class="form-control" name="email" th:value="${enseignant != null ? enseignant.email : ''}" required>
-
-                        <div th:if="${enseignant == null}">
-                            <label class="form-label mt-2">Mot de passe *</label>
-                            <input type="password" class="form-control" id="motDePasse" name="motDePasse" required>
-                            <small class="text-muted">Min. 6 caractères</small>
-                        </div>
-
-                        <label class="form-label mt-2">Téléphone</label>
-                        <input type="tel" class="form-control" name="telephone" th:value="${enseignant != null ? enseignant.telephone : ''}">
-
-                        <label class="form-label mt-2">Sexe</label>
-                        <select class="form-control" name="sexe">
-                            <option value="" th:selected="${enseignant == null || enseignant.sexe == null}">-- Sélectionner --</option>
-                            <option value="HOMME" th:selected="${enseignant != null && enseignant.sexe == 'HOMME'}">Homme</option>
-                            <option value="FEMME" th:selected="${enseignant != null && enseignant.sexe == 'FEMME'}">Femme</option>
-                        </select>
-
-                        <div class="row">
-                            <div class="col-md-6">
-                                <label class="form-label mt-2">Date de naissance</label>
-                                <input type="date" class="form-control" name="dateNaissance" th:value="${enseignant != null && enseignant.dateNaissance != null ? enseignant.dateNaissance : ''}">
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label mt-2">Lieu de naissance</label>
-                                <input type="text" class="form-control" name="lieuNaissance" th:value="${enseignant != null ? enseignant.lieuNaissance : ''}">
-                            </div>
-                        </div>
-
-                        <label class="form-label mt-2">Adresse</label>
-                        <input type="text" class="form-control" name="adresse" th:value="${enseignant != null ? enseignant.adresse : ''}">
-                        <div class="row">
-                            <div class="col-md-6">
-                                <label class="form-label mt-2">Ville</label>
-                                <input type="text" class="form-control" name="ville" th:value="${enseignant != null ? enseignant.ville : ''}">
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label mt-2">Pays</label>
-                                <input type="text" class="form-control" name="pays" th:value="${enseignant != null ? enseignant.pays : ''}">
-                            </div>
-                        </div>
-
-                        <label class="form-label mt-2">Profession</label>
-                        <input type="text" class="form-control" name="profession" th:value="${enseignant != null ? enseignant.profession : ''}">
-
-                        <label class="form-label mt-2">Spécialité</label>
-                        <input type="text" class="form-control" name="specialite" th:value="${enseignant != null ? enseignant.specialite : ''}" placeholder="Mathématiques, Français...">
-
-                        <label class="form-label mt-2">Photo</label>
-                        <input type="file" class="form-control" name="photo" accept="image/*">
-
-                        <div class="row mt-3">
-                            <div class="col-md-6">
-                                <label class="form-label">Années d'expérience</label>
-                                <input type="number" class="form-control" name="anneesExperience" min="0" th:value="${enseignant != null ? enseignant.anneesExperience : ''}">
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Salaire</label>
-                                <input type="number" step="0.01" class="form-control" name="salaire" th:value="${enseignant != null ? enseignant.salaire : ''}">
-                            </div>
-                        </div>
-                        <div class="row mt-2">
-                            <div class="col-md-6">
-                                <label class="form-label">Date d'embauche</label>
-                                <input type="date" class="form-control" name="dateEmbauche" th:value="${enseignant != null && enseignant.dateEmbauche != null ? enseignant.dateEmbauche : ''}">
-                            </div>
-                            <div class="col-md-6">
-                                <label class="form-label">Numéro matricule</label>
-                                <input type="text" class="form-control" name="numeroMatricule" th:value="${enseignant != null ? enseignant.numeroMatricule : ''}">
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Colonne droite -->
-                    <div class="col-md-6">
-                        <h6 class="text-primary border-bottom pb-2"><i class="fas fa-tasks"></i> Assignations</h6>
-
-                        <label class="form-label mt-2">Matières enseignées</label>
-                        <div class="border rounded p-2 bg-light" style="max-height:200px;overflow-y:auto;">
-                            <div th:each="matiere : ${matieres}" class="form-check">
-                                <input class="form-check-input" type="checkbox" th:id="${'matiere_'+matiere.id}" name="matiereIds" th:value="${matiere.id}"
-                                       th:checked="${enseignant != null and enseignant.matieres.contains(matiere)}">
-                                <label class="form-check-label" th:for="${'matiere_'+matiere.id}" th:text="${matiere.nom}"></label>
-                            </div>
-                        </div>
-
-                        <label class="form-label mt-3">Classes assignées</label>
-                        <div class="border rounded p-2 bg-light" style="max-height:200px;overflow-y:auto;">
-                            <div th:each="classe : ${classes}" class="form-check">
-                                <input class="form-check-input" type="checkbox" th:id="${'classe_'+classe.id}" name="classeIds" th:value="${classe.id}"
-                                       th:checked="${enseignant != null and enseignant.classes.contains(classe)}">
-                                <label class="form-check-label" th:for="${'classe_'+classe.id}" th:text="${classe.nom}"></label>
-                            </div>
-                        </div>
-
-                        <div class="alert alert-info mt-3"><i class="fas fa-info-circle"></i> L'enseignant se connectera avec son email et mot de passe.</div>
-
-                        <div class="border rounded p-3 mb-3">
-                            <h6 class="text-secondary"><i class="fas fa-id-card"></i> Identité et Banque</h6>
-                            <div class="row g-2">
-                                <div class="col-md-6">
-                                    <label class="form-label">Type de pièce</label>
-                                    <input type="text" class="form-control" name="typeDocumentIdentite" th:value="${enseignant != null ? enseignant.typeDocumentIdentite : ''}" placeholder="CNI, Passeport...">
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label">Numéro de pièce</label>
-                                    <input type="text" class="form-control" name="numeroDocumentIdentite" th:value="${enseignant != null ? enseignant.numeroDocumentIdentite : ''}">
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label">ID Compte bancaire</label>
-                                    <input type="text" class="form-control" name="compteBancaireId" th:value="${enseignant != null ? enseignant.compteBancaireId : ''}">
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label">Compte actif</label>
-                                    <select class="form-control" name="compteBancaireActif">
-                                        <option value="" th:selected="${enseignant == null || enseignant.compteBancaireActif == null}">-- Indiquer --</option>
-                                        <option value="true" th:selected="${enseignant != null && enseignant.compteBancaireActif == true}">Oui</option>
-                                        <option value="false" th:selected="${enseignant != null && enseignant.compteBancaireActif == false}">Non</option>
-                                    </select>
-                                </div>
-                                <div class="col-md-6">
-                                    <label class="form-label">Date création compte</label>
-                                    <input type="date" class="form-control" name="dateCreationCompteBancaire" th:value="${enseignant != null && enseignant.dateCreationCompteBancaire != null ? enseignant.dateCreationCompteBancaire : ''}">
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Boutons -->
-                    <div class="col-12 d-flex justify-content-between">
-                        <a th:href="@{/dirigeant/enseignants}" class="btn btn-secondary"><i class="fas fa-times"></i> Annuler</a>
-                        <button type="submit" class="btn btn-primary"><i class="fas fa-save"></i>
-                            <span th:if="${enseignant == null}">Créer</span>
-                            <span th:if="${enseignant != null}">Modifier</span>
-                        </button>
-                    </div>
-                </form>
-            </div>
+        <div class="mt-actions" style="margin-left:auto">
+            <a th:href="@{/dirigeant/enseignants}" class="mt-btn2">Annuler</a>
+            <button type="submit" class="mt-btn"><i class="fas fa-floppy-disk"></i><span th:text="${enseignant != null} ? 'Enregistrer' : 'Créer la fiche'">Créer la fiche</span></button>
         </div>
     </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
-<script>
-    document.addEventListener('DOMContentLoaded',function(){
-        const mdp=document.getElementById('motDePasse');
-        if(mdp){
-            document.querySelector('form').addEventListener('submit',function(e){
-                if(mdp.value.length<6){ e.preventDefault(); alert('Mot de passe min 6 caractères'); mdp.focus();}
-            });
-        }
-    });
-</script>
-<style>
-    body{font-family:'Segoe UI',sans-serif;background-color:#f8f9fc;}
-    .sidebar{width:250px;min-height:100vh;background:linear-gradient(180deg,#6f42c1 0%,#4e2a9e 100%);color:#fff;position:fixed;top:0;left:0;overflow-y:auto;z-index:1000;}
-    .content-area{margin-left:250px;}
-    .sidebar .nav-link{color:#d1d3e2;padding:10px;border-radius:6px;margin:4px 0;transition:.3s;}
-    .sidebar .nav-link:hover,.sidebar .nav-link.active{background:rgba(255,255,255,0.2);color:#fff;}
-    .icon-circle{width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;}
-    .small-icon{width:35px;height:35px;font-size:16px;}
-    .card{border-radius:12px;}
-    .avatar{width:40px;height:40px;}
-    .emploi-du-temps-table th,.emploi-du-temps-table td{text-align:center;vertical-align:middle;font-size:.9rem;}
-    .emploi-du-temps-table .time-column{width:80px;background-color:#f1f3f9;}
-    .cours-cell{padding:5px;border-radius:6px;color:#fff;font-size:.75rem;margin:2px;box-shadow:0 2px 4px rgba(0,0,0,0.1);}
-    .cours-matiere{font-weight:600;}
-    .cours-mathematiques{background-color:#6f42c1;}
-    .cours-francais{background-color:#e83e8c;}
-    .cours-sciences{background-color:#20c997;}
-    .cours-histoire{background-color:#fd7e14;}
-    .cours-autres{background-color:#6c757d;}
-    .sample{width:20px;height:20px;}
-</style>
+<main class="mt-page">
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+    <input type="hidden" name="id" th:if="${enseignant != null}" th:value="${enseignant.id}">
+
+    <div class="mt-sheet">
+        <div class="mt-sheet-title">
+            <span class="mt-av c2" th:if="${enseignant == null}"><i class="fas fa-chalkboard-user"></i></span>
+            <span class="mt-av" th:if="${enseignant != null}" th:classappend="'c' + ${enseignant.id % 6 + 1}"
+                  th:text="${(enseignant.prenom != null and !enseignant.prenom.isEmpty() ? enseignant.prenom.substring(0,1) : '') + (enseignant.nom != null and !enseignant.nom.isEmpty() ? enseignant.nom.substring(0,1) : '')}">PM</span>
+            <div>
+                <div class="mt-k">Fiche enseignant</div>
+                <h1 th:text="${enseignant != null} ? ${enseignant.prenom + ' ' + enseignant.nom} : 'Nouvel enseignant'">Nouvel enseignant</h1>
+                <div class="d-flex gap-2 mt-1" th:if="${enseignant != null}">
+                    <span class="mt-pill violet" th:if="${enseignant.specialite != null and !enseignant.specialite.isEmpty()}" th:text="${enseignant.specialite}">Maths</span>
+                    <span class="mt-pill ok" th:if="${enseignant.compteBancaireActif != null and enseignant.compteBancaireActif}"><i class="fas fa-building-columns"></i>Compte salaire actif</span>
+                </div>
+            </div>
+        </div>
+
+        <section class="mt-section">
+            <h3><i class="fas fa-id-card"></i>Identité</h3>
+            <div class="mt-fields">
+                <div class="mt-field"><label for="prenom">Prénom <span class="req">*</span></label>
+                    <input type="text" class="form-control" id="prenom" name="prenom" required th:value="${enseignant != null ? enseignant.prenom : ''}"></div>
+                <div class="mt-field"><label for="nom">Nom <span class="req">*</span></label>
+                    <input type="text" class="form-control" id="nom" name="nom" required th:value="${enseignant != null ? enseignant.nom : ''}"></div>
+                <div class="mt-field"><label for="sexe">Sexe</label>
+                    <select class="form-select" id="sexe" name="sexe">
+                        <option value="" th:selected="${enseignant == null || enseignant.sexe == null}">Non renseigné</option>
+                        <option value="HOMME" th:selected="${enseignant != null && enseignant.sexe == 'HOMME'}">Masculin</option>
+                        <option value="FEMME" th:selected="${enseignant != null && enseignant.sexe == 'FEMME'}">Féminin</option>
+                    </select></div>
+                <div class="mt-field"><label for="dateNaissance">Date de naissance</label>
+                    <input type="date" class="form-control" id="dateNaissance" name="dateNaissance"
+                           th:value="${enseignant != null && enseignant.dateNaissance != null ? enseignant.dateNaissance : ''}"></div>
+                <div class="mt-field"><label for="lieuNaissance">Lieu de naissance</label>
+                    <input type="text" class="form-control" id="lieuNaissance" name="lieuNaissance" th:value="${enseignant != null ? enseignant.lieuNaissance : ''}"></div>
+                <div class="mt-field"><label for="photo">Photo</label>
+                    <input type="file" class="form-control" id="photo" name="photo" accept="image/*"></div>
+                <div class="mt-field"><label for="typeDocumentIdentite">Pièce d'identité</label>
+                    <input type="text" class="form-control" id="typeDocumentIdentite" name="typeDocumentIdentite" placeholder="CNI, passeport…"
+                           th:value="${enseignant != null ? enseignant.typeDocumentIdentite : ''}"></div>
+                <div class="mt-field"><label for="numeroDocumentIdentite">Numéro de la pièce</label>
+                    <input type="text" class="form-control" id="numeroDocumentIdentite" name="numeroDocumentIdentite"
+                           th:value="${enseignant != null ? enseignant.numeroDocumentIdentite : ''}"></div>
+            </div>
+        </section>
+
+        <section class="mt-section">
+            <h3><i class="fas fa-chalkboard"></i>Enseignement</h3>
+            <div class="mt-fields">
+                <div class="mt-field"><label for="specialite">Spécialité</label>
+                    <input type="text" class="form-control" id="specialite" name="specialite" placeholder="Mathématiques, Physique-Chimie…"
+                           th:value="${enseignant != null ? enseignant.specialite : ''}"></div>
+                <div class="mt-field"><label for="anneesExperience">Années d'expérience</label>
+                    <input type="number" min="0" class="form-control" id="anneesExperience" name="anneesExperience"
+                           th:value="${enseignant != null ? enseignant.anneesExperience : ''}"></div>
+                <div class="mt-field full"><label>Matières enseignées</label>
+                    <div class="mt-checks" th:if="${matieres != null and !matieres.empty}">
+                        <label class="mt-check" th:each="matiere : ${matieres}">
+                            <input type="checkbox" name="matiereIds" th:value="${matiere.id}"
+                                   th:checked="${enseignant != null and enseignant.matieres != null and #lists.contains(enseignant.matieres.![id], matiere.id)}">
+                            <span th:text="${matiere.nom}">Mathématiques</span>
+                        </label>
+                    </div>
+                    <div class="help" th:if="${matieres == null or matieres.empty}">Aucune matière : créez-les d'abord dans Scolarité › Matières.</div></div>
+                <div class="mt-field full"><label>Classes</label>
+                    <div class="mt-checks" th:if="${classes != null and !classes.empty}">
+                        <label class="mt-check" th:each="classe : ${classes}">
+                            <input type="checkbox" name="classeIds" th:value="${classe.id}"
+                                   th:checked="${enseignant != null and enseignant.classes != null and #lists.contains(enseignant.classes.![id], classe.id)}">
+                            <span th:text="${classe.nom}">6ème A</span>
+                        </label>
+                    </div>
+                    <div class="help" th:if="${classes == null or classes.empty}">Aucune classe : créez-les d'abord dans Scolarité › Classes.</div></div>
+            </div>
+        </section>
+
+        <section class="mt-section">
+            <h3><i class="fas fa-file-contract"></i>Contrat et rémunération</h3>
+            <div class="mt-fields">
+                <div class="mt-field"><label for="numeroMatricule">Matricule</label>
+                    <input type="text" class="form-control" id="numeroMatricule" name="numeroMatricule" th:value="${enseignant != null ? enseignant.numeroMatricule : ''}"></div>
+                <div class="mt-field"><label for="dateEmbauche">Date d'embauche</label>
+                    <input type="date" class="form-control" id="dateEmbauche" name="dateEmbauche"
+                           th:value="${enseignant != null && enseignant.dateEmbauche != null ? enseignant.dateEmbauche : ''}"></div>
+                <div class="mt-field"><label for="salaire">Salaire mensuel (FCFA)</label>
+                    <input type="number" step="1" min="0" class="form-control" id="salaire" name="salaire" th:value="${enseignant != null ? enseignant.salaire : ''}">
+                    <div class="help">Montant versé lors de la paie mensuelle.</div></div>
+                <div class="mt-field"><label for="profession">Profession</label>
+                    <input type="text" class="form-control" id="profession" name="profession" th:value="${enseignant != null ? enseignant.profession : ''}"></div>
+                <div class="mt-field"><label for="compteBancaireId">Identifiant du compte bancaire</label>
+                    <input type="text" class="form-control" id="compteBancaireId" name="compteBancaireId" th:value="${enseignant != null ? enseignant.compteBancaireId : ''}"></div>
+                <div class="mt-field"><label for="compteBancaireActif">Compte actif</label>
+                    <select class="form-select" id="compteBancaireActif" name="compteBancaireActif">
+                        <option value="" th:selected="${enseignant == null || enseignant.compteBancaireActif == null}">Non renseigné</option>
+                        <option value="true" th:selected="${enseignant != null && enseignant.compteBancaireActif == true}">Oui</option>
+                        <option value="false" th:selected="${enseignant != null && enseignant.compteBancaireActif == false}">Non</option>
+                    </select></div>
+                <div class="mt-field"><label for="dateCreationCompteBancaire">Date d'ouverture du compte</label>
+                    <input type="date" class="form-control" id="dateCreationCompteBancaire" name="dateCreationCompteBancaire"
+                           th:value="${enseignant != null && enseignant.dateCreationCompteBancaire != null ? enseignant.dateCreationCompteBancaire : ''}"></div>
+            </div>
+        </section>
+
+        <section class="mt-section">
+            <h3><i class="fas fa-address-book"></i>Coordonnées et accès</h3>
+            <div class="mt-fields">
+                <div class="mt-field"><label for="email">Adresse e-mail <span class="req">*</span></label>
+                    <input type="email" class="form-control" id="email" name="email" required th:value="${enseignant != null ? enseignant.email : ''}">
+                    <div class="help">Sert d'identifiant de connexion.</div></div>
+                <div class="mt-field" th:if="${enseignant == null}"><label for="motDePasse">Mot de passe <span class="req">*</span></label>
+                    <input type="password" class="form-control" id="motDePasse" name="motDePasse" required minlength="6" autocomplete="new-password">
+                    <div class="help">6 caractères minimum, à communiquer à l'enseignant.</div></div>
+                <div class="mt-field"><label for="telephone">Téléphone</label>
+                    <input type="tel" class="form-control" id="telephone" name="telephone" placeholder="+225 07 00 00 00 00" th:value="${enseignant != null ? enseignant.telephone : ''}"></div>
+                <div class="mt-field"><label for="adresse">Adresse</label>
+                    <input type="text" class="form-control" id="adresse" name="adresse" th:value="${enseignant != null ? enseignant.adresse : ''}"></div>
+                <div class="mt-field"><label for="ville">Ville</label>
+                    <input type="text" class="form-control" id="ville" name="ville" th:value="${enseignant != null ? enseignant.ville : ''}"></div>
+                <div class="mt-field"><label for="pays">Pays</label>
+                    <input type="text" class="form-control" id="pays" name="pays" placeholder="Côte d'Ivoire" th:value="${enseignant != null ? enseignant.pays : ''}"></div>
+            </div>
+        </section>
+    </div>
+</main>
+</form>
+
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
 </body>
 </html>

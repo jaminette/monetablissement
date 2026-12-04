@@ -201,6 +201,20 @@ a.mt-kpi:hover { box-shadow: var(--mt-shadow-h); transform: translateY(-1px); }
 .mt-t2 { font-size: 12px; color: var(--mt-muted); line-height: 1.35; }
 .mt-scroll { overflow-x: auto; }
 
+/* Vue kanban (cartes) */
+.mt-kanban { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.mt-kcard { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; background: #fff; border-radius: var(--mt-radius);
+  box-shadow: var(--mt-shadow); color: var(--mt-ink); transition: box-shadow .15s, transform .15s; min-width: 0; }
+.mt-kcard:hover { box-shadow: var(--mt-shadow-h); transform: translateY(-1px); }
+.mt-kcard .top { display: flex; align-items: center; gap: 12px; }
+.mt-kcard h3 { margin: 0; font-size: 16px; font-weight: 800; }
+.mt-kcard .menu { position: absolute; top: 10px; right: 10px; display: flex; gap: 2px; opacity: 0; transition: opacity .15s; }
+.mt-kcard:hover .menu, .mt-kcard:focus-within .menu { opacity: 1; }
+.mt-kcard .foot { display: flex; align-items: center; gap: 8px; padding-top: 10px; border-top: 1px solid var(--mt-line); font-size: 12.5px; color: var(--mt-muted); }
+.mt-avs { display: flex; }
+.mt-avs .mt-av { width: 26px; height: 26px; font-size: 10.5px; border: 2px solid #fff; margin-left: -6px; }
+.mt-avs .mt-av:first-child { margin-left: 0; }
+
 /* État vide */
 .mt-empty { text-align: center; padding: 48px 20px; color: var(--mt-muted); }
 .mt-empty .ic { width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 18px; display: flex; align-items: center; justify-content: center;
@@ -231,6 +245,17 @@ a.mt-kpi:hover { box-shadow: var(--mt-shadow-h); transform: translateY(-1px); }
 .mt-def { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px 20px; }
 .mt-def .l { font-size: 12px; font-weight: 600; color: var(--mt-muted); }
 .mt-def .v { margin-top: 2px; font-size: 14px; font-weight: 700; color: var(--mt-ink); word-break: break-word; }
+
+/* Cases à cocher en étiquettes (champs « plusieurs valeurs ») */
+.mt-checks { display: flex; flex-wrap: wrap; gap: 8px; }
+.mt-check { position: relative; margin: 0; }
+.mt-check input { position: absolute; opacity: 0; pointer-events: none; }
+.mt-check span { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--mt-line2); border-radius: 999px;
+  background: #fff; color: var(--mt-text2); font-size: 13px; font-weight: 600; cursor: pointer; user-select: none; }
+.mt-check span::before { content: "\f067"; font-family: "Font Awesome 6 Free"; font-weight: 900; font-size: 10px; color: var(--mt-faint); }
+.mt-check input:checked + span { background: var(--mt-infobg); border-color: var(--mt-pri); color: var(--mt-infofg); }
+.mt-check input:checked + span::before { content: "\f00c"; color: var(--mt-pri); }
+.mt-check input:focus-visible + span { outline: 3px solid var(--mt-sky); outline-offset: 2px; }
 
 /* Listes simples (activité, échéances) */
 .mt-list { list-style: none; margin: 0; padding: 0; }
