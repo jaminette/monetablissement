@@ -33,6 +33,10 @@ public class SecurityJwtConfiguration {
 
     private SecretKey getSecretKey() {
         byte[] keyBytes = Base64.from(jwtKey).decode();
+        if (keyBytes.length < 64) {
+            throw new IllegalStateException("JWT_BASE64_SECRET trop courte (" + keyBytes.length
+                    + " octets, 64 requis pour HS512). Générez-la avec : openssl rand -base64 64");
+        }
         return new SecretKeySpec(keyBytes, 0, keyBytes.length, JWT_ALGORITHM.getName());
     }
 

@@ -1,0 +1,39 @@
+# Déploiement Render (https://render.com) : New > Blueprint > choisir ce dépôt GitHub.
+# Les valeurs marquées "sync: false" sont demandées lors de la création.
+databases:
+  - name: monetab-db
+    databaseName: monetablissement
+    plan: free
+
+services:
+  - type: web
+    name: monetab
+    runtime: docker
+    plan: free
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: DB_HOST
+        fromDatabase: { name: monetab-db, property: host }
+      - key: DB_PORT
+        fromDatabase: { name: monetab-db, property: port }
+      - key: DB_NAME
+        fromDatabase: { name: monetab-db, property: database }
+      - key: DB_USERNAME
+        fromDatabase: { name: monetab-db, property: user }
+      - key: DB_PASSWORD
+        fromDatabase: { name: monetab-db, property: password }
+      # 64 octets minimum (HS512) : openssl rand -base64 64 | tr -d '\n'
+      - key: JWT_BASE64_SECRET
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: BANK_API_EMAIL
+        sync: false
+      - key: BANK_API_PASSWORD
+        sync: false
+      - key: SWAGGER_ENABLED
+        value: "false"
+      - key: CORS_ALLOWED_ORIGINS
+        value: "https://example.vercel.app"
