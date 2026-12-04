@@ -11,7 +11,6 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/absences")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
 public class AbsenceController {
 
     private final AbsenceService absenceService;

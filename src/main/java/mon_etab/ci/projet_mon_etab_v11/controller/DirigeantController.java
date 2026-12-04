@@ -15,7 +15,6 @@ import java.util.HashMap;
 @RestController
 @RequestMapping("/api/dirigeants")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
 public class DirigeantController {
 
     private final DirigeantService dirigeantService;

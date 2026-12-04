@@ -128,7 +128,7 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
-                <form id="formSuppression" method="post" class="d-inline">
+                <form id="formSuppression" method="post" class="d-inline"><input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                     <button type="submit" class="btn btn-danger"><i class="fas fa-trash"></i> Supprimer</button>
                 </form>
             </div>

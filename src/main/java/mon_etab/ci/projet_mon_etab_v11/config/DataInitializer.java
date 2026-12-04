@@ -8,7 +8,9 @@ import mon_etab.ci.projet_mon_etab_v11.enums.GradeType;
 import mon_etab.ci.projet_mon_etab_v11.enums.AbsenceStatus;
 import mon_etab.ci.projet_mon_etab_v11.enums.AbsenceType;
 import mon_etab.ci.projet_mon_etab_v11.repository.*;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
@@ -16,7 +18,13 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
+/**
+ * Jeu de données de démonstration (comptes avec mot de passe "123456").
+ * Actif uniquement si app.demo-data.enabled=true : ne jamais l'activer en production.
+ */
+@Slf4j
 @Component
+@ConditionalOnProperty(name = "app.demo-data.enabled", havingValue = "true")
 @RequiredArgsConstructor
 public class DataInitializer implements CommandLineRunner {
 

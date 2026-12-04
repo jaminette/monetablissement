@@ -1,5 +1,9 @@
 package mon_etab.ci.projet_mon_etab_v11.controller;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.AuthenticationException;
+
 import lombok.RequiredArgsConstructor;
 import mon_etab.ci.projet_mon_etab_v11.config.SecurityUtils;
 import mon_etab.ci.projet_mon_etab_v11.dto.JWTTokenDTO;
@@ -7,10 +11,8 @@ import mon_etab.ci.projet_mon_etab_v11.dto.LoginDTO;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
@@ -22,10 +24,9 @@ import java.time.temporal.ChronoUnit;
 import java.util.stream.Collectors;
 
 @RestController
-@RequestMapping("/api/Authencicate")
+@RequestMapping("/api")
 @RequiredArgsConstructor
 public class AuthenticateRessource {
-    private final AuthenticationManagerBuilder authenticationManagerBuilder;
     private final AuthenticationManager authenticationManager;
 
     @Value("${security.authentication.jwt.token-validity-in-seconds}")
@@ -36,20 +37,6 @@ public class AuthenticateRessource {
 
     private final JwtEncoder jwtEncoder;
 
-//    @PostMapping("/authenticate")
-//    public JWTTokenDTO authorize(@RequestBody LoginDTO login) {
-//        UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(
-//                login.getUsername(),
-//                login.getPassword()
-//        );
-//
-//        Authentication authentication = authenticationManagerBuilder.getObject().authenticate(authenticationToken);
-//        SecurityContextHolder.getContext().setAuthentication(authentication);
-//        String jwt = createToken(authentication, true);
-//        return new JWTTokenDTO(jwt);
-//
-//
-//    }
 
     private JWTTokenDTO createToken(Authentication authentication, Boolean rememberMe) {
         String authorities = authentication
@@ -74,19 +61,17 @@ public class AuthenticateRessource {
 
 
 
-    @PostMapping("/authentication")
-    public JWTTokenDTO authorize(@RequestBody LoginDTO loginDTO){
+    /** Renvoie un jeton JWT. "/api/Authencicate/authentication" est conservé pour compatibilité. */
+    @PostMapping({"/authenticate", "/Authencicate/authentication"})
+    public ResponseEntity<JWTTokenDTO> authorize(@RequestBody LoginDTO loginDTO) {
         UsernamePasswordAuthenticationToken authenticationToken =
-                new UsernamePasswordAuthenticationToken(
-                        loginDTO.getUsername(),
-                        loginDTO.getPassword()
-                );
-
-        Authentication authentication = authenticationManagerBuilder
-                .getObject().authenticate(authenticationToken);
-        SecurityContextHolder.getContext().setAuthentication(authentication);
-        JWTTokenDTO jwt = createToken(authentication, loginDTO.isRememberMe());
-        return new JWTTokenDTO(jwt.getToken());
+                new UsernamePasswordAuthenticationToken(loginDTO.getUsername(), loginDTO.getPassword());
+        try {
+            Authentication authentication = authenticationManager.authenticate(authenticationToken);
+            return ResponseEntity.ok(createToken(authentication, loginDTO.isRememberMe()));
+        } catch (AuthenticationException e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+        }
     }
 
 }

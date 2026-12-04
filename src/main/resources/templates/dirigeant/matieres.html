@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
     <title>Gestion des Matières - Dirigeant</title>
     <link th:href="@{/css/style.css}" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
@@ -163,7 +165,7 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
-                <form id="formSuppression" method="post" style="display:inline;">
+                <form id="formSuppression" method="post" style="display:inline;"><input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
                     <button type="submit" class="btn btn-danger">
                         <i class="fas fa-trash"></i> Supprimer définitivement
                     </button>
@@ -204,7 +206,7 @@
         formData.append('classeId', classeId);
         formData.append('coefficient', coefficient);
 
-        fetch('/dirigeant/matieres/coefficient', { method: 'POST', body: formData })
+        fetch('/dirigeant/matieres/coefficient', { method: 'POST', body: formData, headers: { [document.querySelector('meta[name="_csrf_header"]').content]: document.querySelector('meta[name="_csrf"]').content } })
             .then(res => res.text())
             .then(result => {
                 if (result === 'success') {

@@ -28,7 +28,6 @@ jobs:
       DB_URL: jdbc:postgresql://localhost:5432/monetablissement
       DB_USERNAME: ci
       DB_PASSWORD: ci
-      JWT_SECRET: ci-only-jwt-secret-not-used-in-production-0123456789
       JWT_BASE64_SECRET: Y2ktb25seS1qd3Qtc2VjcmV0LW5vdC11c2VkLWluLXByb2R1Y3Rpb24tMDEyMzQ1Njc4OWFiY2RlZg==
 
     steps:

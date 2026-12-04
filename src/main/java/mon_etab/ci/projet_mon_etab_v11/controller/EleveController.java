@@ -16,7 +16,6 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/eleves")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
 public class EleveController {
 
     private final EleveService eleveService;

@@ -18,7 +18,6 @@ import org.springframework.web.bind.annotation.*;
 @Controller
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
 public class AuthController {
 
     private final UtilisateurRepository utilisateurRepository;

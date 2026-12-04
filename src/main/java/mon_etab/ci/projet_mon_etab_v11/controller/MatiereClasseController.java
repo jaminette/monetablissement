@@ -11,7 +11,6 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/matiere-classe")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
 public class MatiereClasseController {
 
     private final MatiereClasseService matiereClasseService;

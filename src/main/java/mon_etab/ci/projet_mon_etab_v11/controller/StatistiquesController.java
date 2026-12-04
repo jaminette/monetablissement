@@ -13,7 +13,6 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/statistiques")
 @RequiredArgsConstructor
-@CrossOrigin(origins = "*")
 public class StatistiquesController {
 
     private final EleveService eleveService;

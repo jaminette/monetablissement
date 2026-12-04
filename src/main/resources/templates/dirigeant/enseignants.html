@@ -131,7 +131,7 @@
         <div class="modal-header"><h5 class="modal-title text-danger"><i class="fas fa-exclamation-triangle"></i> Suppression</h5></div>
         <div class="modal-body"><p>Supprimer <strong id="nomEnsASupprimer"></strong> ?</p></div>
         <div class="modal-footer"><button class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
-            <form id="formSuppression" method="post"><button type="submit" class="btn btn-danger"><i class="fas fa-trash"></i> Supprimer</button></form>
+            <form id="formSuppression" method="post"><input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" /><button type="submit" class="btn btn-danger"><i class="fas fa-trash"></i> Supprimer</button></form>
         </div>
     </div></div>
 </div>
