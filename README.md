@@ -22,8 +22,13 @@ cp .env.example .env   # puis remplir les valeurs
 | `JWT_SECRET`, `JWT_BASE64_SECRET` | Signature des jetons JWT |
 | `BANK_API_EMAIL`, `BANK_API_PASSWORD` | Identifiants de l'API bancaire |
 | `BANK_TRUSTSTORE_PASSWORD` | Mot de passe de `bank-truststore.jks` |
+| `BANK_API_BASE_URL` | URL de l'API bancaire |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Compte dirigeant créé au premier démarrage (10 caractères min.) |
+| `DEMO_DATA` | `true` pour créer les comptes de démo (mot de passe `123456`) : **local uniquement** |
 | `PORT` | Port HTTP (défaut 8080) |
 | `CORS_ALLOWED_ORIGINS` | Origines front autorisées, séparées par des virgules |
+| `SWAGGER_ENABLED` | `false` pour masquer Swagger en production |
+| `COOKIE_SECURE` | `true` derrière HTTPS (déjà le cas dans l'image Docker) |
 
 ## Lancer en local
 
@@ -31,9 +36,49 @@ cp .env.example .env   # puis remplir les valeurs
 ./mvnw spring-boot:run
 ```
 
-L'application démarre sur http://localhost:8080.
+L'application démarre sur http://localhost:8080 (Swagger : http://localhost:8080/swagger-ui.html).
+
+## Sécurité
+
+- **Application web** (`/dirigeant`, `/enseignant`, `/parent`, `/eleve`) : connexion par formulaire,
+  accès par rôle, protection CSRF.
+- **API REST** (`/api/**`) : jeton JWT obligatoire.
+
+```bash
+TOKEN=$(curl -s -X POST localhost:8080/api/authenticate \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"admin@gmail.com","password":"123456"}' | jq -r .token)
+curl -H "Authorization: Bearer $TOKEN" localhost:8080/api/eleves
+```
+
+`/api/utilisateurs/**` et `/api/dirigeants/**` sont réservés au rôle ADMIN.
+
+## Tests
+
+```bash
+./mvnw test
+```
+
+Les tests utilisent une base H2 en mémoire (profil `test`) : PostgreSQL n'est pas nécessaire.
+
+## Déploiement
+
+L'application est une API Java qui tourne en continu : elle ne peut pas être hébergée sur Vercel
+(réservé aux sites front et fonctions serverless). Elle est prête pour **Render**, Railway, Fly.io
+ou tout hébergeur Docker.
+
+**Render** : *New → Blueprint* → choisir ce dépôt. `render.yaml` crée la base PostgreSQL et le
+service web ; renseigner ensuite `JWT_BASE64_SECRET` (`openssl rand -base64 64 | tr -d '\n'`),
+`ADMIN_EMAIL`, `ADMIN_PASSWORD` et les identifiants bancaires.
+
+**Docker** :
+
+```bash
+docker build -t monetab .
+docker run -p 8080:8080 --env-file .env monetab
+```
 
 ## Intégration continue
 
-GitHub Actions (`.github/workflows/ci.yml`) compile et lance les tests sur chaque push
-vers `main`/`dev` et sur chaque pull request, avec une base PostgreSQL éphémère.
+GitHub Actions (`.github/workflows/ci.yml`) compile, lance les tests et construit l'image Docker
+sur chaque push vers `main`/`dev` et sur chaque pull request.
