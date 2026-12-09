@@ -29,7 +29,7 @@
     return (t || '').toString().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   }
 
-  // ── Vues liste : <input data-mt-filtre="#tableau"> + boutons [data-mt-seg] + compteur [data-mt-compte="#tableau"].
+  // ── Vues liste (lignes [data-mt-ligne], dans un tableau ou une liste) : <input data-mt-filtre="#tableau"> + boutons [data-mt-seg] + compteur [data-mt-compte="#tableau"].
   function appliquerFiltres(selecteur) {
     var tableau = document.querySelector(selecteur);
     if (!tableau) return;
@@ -42,7 +42,7 @@
       document.querySelectorAll('select[data-mt-choix-pour="' + selecteur + '"]'),
       function (sel) { return { cle: sel.getAttribute('data-mt-choix-cle'), val: sel.value }; });
     var visibles = 0;
-    tableau.querySelectorAll('tbody tr[data-mt-ligne]').forEach(function (tr) {
+    tableau.querySelectorAll('[data-mt-ligne]').forEach(function (tr) {
       var okTexte = !texte || normaliser(tr.textContent).indexOf(texte) !== -1;
       var okSeg = !segVal || !segCle || tr.getAttribute('data-' + segCle) === segVal;
       var okChoix = choix.every(function (c) { return !c.val || tr.getAttribute('data-' + c.cle) === c.val; });
@@ -53,7 +53,7 @@
     var vide = document.querySelector('[data-mt-vide="' + selecteur + '"]');
     if (vide) vide.hidden = visibles !== 0;
     document.querySelectorAll('[data-mt-compte="' + selecteur + '"]').forEach(function (el) {
-      var total = tableau.querySelectorAll('tbody tr[data-mt-ligne]').length;
+      var total = tableau.querySelectorAll('[data-mt-ligne]').length;
       el.textContent = visibles === total ? total + ' au total' : visibles + ' sur ' + total;
     });
   }
@@ -74,6 +74,7 @@
       });
       appliquerFiltres(cible);
     });
+    appliquerFiltres(cible); // filtre initial (segment actif au chargement)
   });
 
   document.querySelectorAll('select[data-mt-choix-pour]').forEach(function (sel) {

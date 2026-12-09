@@ -4,90 +4,120 @@
 <body class="mt">
 <header th:replace="~{fragments/layout :: appbar('eleve', 'dashboard')}"></header>
 
-<div class="mt-control">
-    <div class="in">
-        <div class="mt-crumbs"><span class="cur">Tableau de bord</span></div>
-        <span class="mt-pill" th:text="${#temporals.format(#temporals.createNow(), 'EEEE d MMMM yyyy', #locale)}">jeudi 4 décembre 2026</span>
-        <div class="mt-actions" style="margin-left:auto">
-            <a th:href="@{/eleve/emploi-du-temps}" class="mt-btn2"><i class="fas fa-calendar-week"></i>Emploi du temps</a>
+<main class="mt-home">
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+
+    <div class="mt-acc-tete">
+        <div class="mt-profil-mini">
+            <span class="mt-av" th:if="${eleve != null}" th:with="photo=${@photoService.url(eleve.photoPath)}">
+                <img th:if="${photo != null}" th:src="@{${photo}}" alt="">
+                <th:block th:if="${photo == null}" th:text="${moi != null} ? ${moi.initiales} : ''">AN</th:block>
+            </span>
+            <div>
+                <div class="date" th:text="${#strings.capitalize(#temporals.format(#temporals.createNow(), 'EEEE d MMMM', #locale))} + (${eleve != null and eleve.classe != null} ? ' · ' + ${eleve.classe.nom} : '')">Mercredi 9 décembre · 4e B</div>
+                <h1 th:text="'Salut, ' + (${moi != null} ? ${moi.prenom} : '')">Salut</h1>
+            </div>
+        </div>
+        <div class="mt-actions">
+            <a th:href="@{/eleve/emploi-du-temps}" class="mt-btn2"><i class="fas fa-calendar-week"></i>Ma semaine</a>
             <a th:href="@{/eleve/notes}" class="mt-btn"><i class="fas fa-star-half-stroke"></i>Mes notes</a>
         </div>
     </div>
-</div>
 
-<main class="mt-page">
-    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
-    <div class="mt-head"><div>
-        <h1 class="mt-h1" th:text="'Bonjour ' + (${moi != null} ? ${moi.prenom} : '') + ','">Bonjour,</h1>
-        <p class="mt-sub" th:text="${eleve != null and eleve.classe != null} ? 'Classe de ' + ${eleve.classe.nom} : 'Classe non encore attribuée'">Classe</p>
-    </div></div>
-
-    <section class="mt-kpis" aria-label="Indicateurs">
-        <a th:href="@{/eleve/notes}" class="mt-kpi"><span class="ic" style="--c:#1F8F5A"><i class="fas fa-star-half-stroke"></i></span>
-            <span><span class="t">Notes récentes</span><span class="v d-block" th:text="${notesRecentes != null ? notesRecentes.size() : 0}">0</span><span class="a">Voir le relevé</span></span></a>
-        <a th:href="@{/eleve/notes}" class="mt-kpi"><span class="ic" style="--c:#D9822B"><i class="fas fa-clipboard-list"></i></span>
-            <span><span class="t">Évaluations à venir</span><span class="v d-block" th:text="${evaluationsAVenir != null ? evaluationsAVenir.size() : 0}">0</span><span class="a">Contrôles annoncés</span></span></a>
-        <a th:href="@{/eleve/absences}" class="mt-kpi"><span class="ic" style="--c:#B42318"><i class="fas fa-user-clock"></i></span>
-            <span><span class="t">Absences récentes</span><span class="v d-block" th:text="${absencesRecentes != null ? absencesRecentes.size() : 0}">0</span><span class="a">Voir le détail</span></span></a>
+    <!-- Prochain cours -->
+    <section class="mt-acc-hero" th:if="${hero != null}">
+        <div style="min-width:0">
+            <div class="etat" th:text="${hero.etat}">Prochain cours à 10:00</div>
+            <div class="titre" th:text="${hero.titre}">Mathématiques</div>
+            <div class="det" th:text="${hero.detail}">10:00–12:00 · Salle S12 · M. Diallo</div>
+        </div>
     </section>
 
-    <div class="mt-grid">
-        <div class="mt-stack">
+    <section class="mt-acc-kpis" aria-label="Indicateurs">
+        <a class="mt-acc-kpi" th:href="@{/eleve/notes}">
+            <div class="tx"><div class="t" th:text="'Moyenne · ' + ${trimestre != null ? trimestre : 'trimestre'}">Moyenne</div>
+                <div class="v" th:text="${moyenne != null} ? ${#numbers.formatDecimal(moyenne, 1, 'COMMA', 2, 'COMMA')} : '—'">14,2</div>
+                <div class="a" th:text="${moyenne != null} ? 'sur 20' : 'Pas encore de note'">sur 20</div></div>
+        </a>
+        <a class="mt-acc-kpi" th:href="@{/eleve/notes}">
+            <div class="tx"><div class="t">Évaluations à venir</div>
+                <div class="v" th:text="${evaluationsAVenir != null ? evaluationsAVenir.size() : 0}">2</div>
+                <div class="a">Annoncées par vos enseignants</div></div>
+        </a>
+        <a class="mt-acc-kpi" th:href="@{/eleve/absences}">
+            <div class="tx"><div class="t">Absences et retards</div>
+                <div class="v" th:text="${absencesRecentes != null ? absencesRecentes.size() : 0}">2</div>
+                <div class="a" th:text="${aJustifier} + ' non justifiée(s)'">0 non justifiée</div></div>
+        </a>
+    </section>
+
+    <div class="mt-acc-grille">
+        <div class="mt-acc-col">
             <section class="mt-card">
-                <div class="mt-card-h"><div><h2><i class="fas fa-clipboard-list"></i>Évaluations à venir</h2><p class="ds">Annoncées par vos enseignants</p></div></div>
-                <ul class="mt-list" th:if="${evaluationsAVenir != null and !evaluationsAVenir.empty}">
-                    <li th:each="ev, it : ${evaluationsAVenir}" th:if="${it.index < 6}">
-                        <div class="mt-num text-center" style="width:56px">
-                            <div class="mt-t1" style="font-size:18px" th:text="${#temporals.format(ev.dateEvaluation, 'dd')}">15</div>
-                            <div class="mt-t2" th:text="${#temporals.format(ev.dateEvaluation, 'MMM', #locale)}">déc.</div>
-                        </div>
-                        <div class="grow">
-                            <div class="mt-t1" th:text="${(ev.matiere != null ? ev.matiere.nom : 'Matière') + ' · ' + ev.typeNote}">Mathématiques · Contrôle</div>
-                            <div class="mt-t2" th:text="${ev.description != null and !ev.description.isEmpty() ? ev.description : (ev.dureeAffichage != null ? ev.dureeAffichage : ev.dureeMinutes + ' min')}">Chapitre 3</div>
-                        </div>
-                    </li>
-                </ul>
-                <div class="mt-empty" th:if="${evaluationsAVenir == null or evaluationsAVenir.empty}" style="padding:28px 16px"><p class="mb-0">Aucune évaluation annoncée pour l'instant.</p></div>
+                <div class="mt-card-h"><h2>Aujourd'hui</h2>
+                    <a class="ms-auto" style="font-weight:600" th:href="@{/eleve/emploi-du-temps}">Semaine</a></div>
+                <div class="mt-card-b">
+                    <ol class="mt-frise-jour" th:if="${!coursDuJour.empty}">
+                        <li th:each="c : ${coursDuJour}" th:with="fin=${c.heureDebut.plusMinutes(c.dureeEnMinutes)}"
+                            th:class="${fin.isBefore(maintenant)} ? 'passe' : (${c.heureDebut.isAfter(maintenant)} ? 'avenir' : 'encours')">
+                            <span class="h" th:text="${#temporals.format(c.heureDebut, 'HH:mm')}">08:00</span>
+                            <span class="pt"></span>
+                            <span class="tx"><b th:text="${c.matiere != null ? c.matiere.nom : 'Cours'}">Français</b>
+                                <span th:text="${(c.salle != null and !c.salle.isEmpty() ? 'Salle ' + c.salle + ' · ' : '') + (c.enseignant != null ? c.enseignant.prenom + ' ' + c.enseignant.nom : '') + (fin.isBefore(maintenant) ? ' · terminé' : '')}">S12 · M. Diallo</span></span>
+                            <span></span>
+                        </li>
+                    </ol>
+                    <div class="mt-acc-calme" th:if="${coursDuJour.empty}"><b>Pas de cours aujourd'hui</b><span>Profitez-en pour réviser.</span></div>
+                </div>
             </section>
 
             <section class="mt-card">
-                <div class="mt-card-h"><h2><i class="fas fa-star-half-stroke"></i>Dernières notes</h2>
-                    <div class="mt-actions"><a th:href="@{/eleve/notes}" class="mt-btn2 sm">Toutes les notes</a></div></div>
-                <div class="mt-scroll" th:if="${notesRecentes != null and !notesRecentes.empty}">
-                    <table class="mt-table">
-                        <thead><tr><th>Matière</th><th>Évaluation</th><th>Appréciation</th><th class="r">Note</th></tr></thead>
-                        <tbody>
-                        <tr th:each="note, it : ${notesRecentes}" th:if="${it.index < 5}">
-                            <td class="mt-t1" th:text="${note.matiere != null ? note.matiere.nom : '—'}">Mathématiques</td>
-                            <td th:text="${note.type != null ? note.type : 'Contrôle'}">Contrôle</td>
-                            <td class="mt-muted" th:text="${note.appreciation != null ? note.appreciation : '—'}">—</td>
-                            <td class="r"><span class="mt-pill mt-num" th:classappend="${note.valeur >= 14} ? 'ok' : (${note.valeur >= 10} ? 'info' : 'late')"
-                                                th:text="${#numbers.formatDecimal(note.valeur, 1, 1)} + ' / 20'">15 / 20</span></td>
-                        </tr>
-                        </tbody>
-                    </table>
-                </div>
-                <div class="mt-empty" th:if="${notesRecentes == null or notesRecentes.empty}" style="padding:28px 16px"><p class="mb-0">Aucune note publiée pour l'instant.</p></div>
+                <div class="mt-card-h"><h2>Mes dernières notes</h2>
+                    <a class="ms-auto" style="font-weight:600" th:href="@{/eleve/notes}">Toutes les notes</a></div>
+                <ul class="mt-acc-notes list-unstyled m-0" th:if="${notesRecentes != null and !notesRecentes.empty}">
+                    <li th:each="n, it : ${notesRecentes}" th:if="${it.index < 5}">
+                        <div class="tx"><b th:text="${n.matiere != null ? n.matiere.nom : 'Matière'}">Mathématiques</b>
+                            <span th:text="${(n.type != null ? n.type.displayName : 'Évaluation') + (n.appreciation != null and !n.appreciation.isEmpty() ? ' · ' + n.appreciation : '')}">Devoir · Bien</span></div>
+                        <div class="v" th:classappend="${n.valeur != null and n.valeur < 10} ? 'bas'">
+                            <th:block th:text="${n.valeur != null ? #numbers.formatDecimal(n.valeur, 1, 'COMMA', 1, 'COMMA') : '—'}">15</th:block><small> / 20</small></div>
+                    </li>
+                </ul>
+                <div class="mt-acc-calme" th:if="${notesRecentes == null or notesRecentes.empty}"><span>Aucune note publiée pour l'instant.</span></div>
             </section>
         </div>
 
-        <aside class="mt-card">
-            <div class="mt-card-h"><h2><i class="fas fa-user-clock"></i>Absences et retards</h2>
-                <div class="mt-actions"><a th:href="@{/eleve/absences}" class="mt-btn2 sm">Voir tout</a></div></div>
-            <ul class="mt-list" th:if="${absencesRecentes != null and !absencesRecentes.empty}">
-                <li th:each="a, it : ${absencesRecentes}" th:if="${it.index < 6}">
-                    <span class="mt-ico" th:style="${a.type != null and a.type.name() == 'LATE'} ? '--c:#D9822B' : '--c:#B42318'">
-                        <i th:class="${a.type != null and a.type.name() == 'LATE'} ? 'fas fa-clock' : 'fas fa-user-xmark'"></i></span>
-                    <div class="grow">
-                        <div class="mt-t1" th:text="${a.date != null ? #temporals.format(a.date, 'EEEE d MMMM', #locale) : '—'}">lundi 1 décembre</div>
-                        <div class="mt-t2" th:text="${a.type != null ? a.type.displayName : ''}">Absence</div>
-                    </div>
-                    <span class="mt-pill" th:if="${a.statut != null}"
-                          th:classappend="${a.statut.name() == 'JUSTIFIED'} ? 'ok' : (${a.statut.name() == 'PENDING'} ? 'warn' : 'late')"
-                          th:text="${a.statut.displayName}">Justifiée</span>
-                </li>
-            </ul>
-            <div class="mt-empty" th:if="${absencesRecentes == null or absencesRecentes.empty}" style="padding:28px 16px"><p class="mb-0">Aucune absence. Bravo !</p></div>
+        <aside class="mt-acc-col">
+            <section class="mt-card">
+                <div class="mt-card-h"><h2>Évaluations à venir</h2></div>
+                <ul class="mt-acc-dates list-unstyled m-0" th:if="${evaluationsAVenir != null and !evaluationsAVenir.empty}">
+                    <li th:each="ev, it : ${evaluationsAVenir}" th:if="${it.index < 5}">
+                        <span class="cal"><small th:text="${#temporals.format(ev.dateEvaluation, 'MMM', #locale)}">déc.</small><b th:text="${#temporals.format(ev.dateEvaluation, 'd')}">15</b></span>
+                        <span class="tx"><b th:text="${(ev.matiere != null ? ev.matiere.nom + ' · ' : '') + ev.typeNote}">Maths · Contrôle</b>
+                            <span th:text="${ev.description != null and !ev.description.isEmpty() ? ev.description : (ev.dureeMinutes != null ? ev.dureeMinutes + ' min' : '')}">Chapitre 5</span></span>
+                    </li>
+                </ul>
+                <div class="mt-acc-calme" th:if="${evaluationsAVenir == null or evaluationsAVenir.empty}"><span>Aucune évaluation annoncée.</span></div>
+            </section>
+
+            <section class="mt-card">
+                <div class="mt-card-h"><h2>Absences et retards</h2>
+                    <a class="ms-auto" style="font-weight:600" th:href="@{/eleve/absences}">Tout voir</a></div>
+                <ul class="mt-acc-dates list-unstyled m-0" th:if="${absencesRecentes != null and !absencesRecentes.empty}">
+                    <li th:each="a, it : ${absencesRecentes}" th:if="${it.index < 4}">
+                        <span class="cal" th:if="${a.date != null}"><small th:text="${#temporals.format(a.date, 'MMM', #locale)}">déc.</small><b th:text="${#temporals.format(a.date, 'd')}">1</b></span>
+                        <span class="tx"><b th:text="${a.type != null ? a.type.displayName : 'Absence'}">Absence</b>
+                            <span th:text="${a.statut != null ? a.statut.displayName : ''}">Justifiée</span></span>
+                    </li>
+                </ul>
+                <div class="mt-acc-calme" th:if="${absencesRecentes == null or absencesRecentes.empty}"><b>Aucune absence</b><span>Bravo, continuez ainsi.</span></div>
+            </section>
+
+            <section class="mt-card">
+                <div class="mt-card-b mt-acc-raccourcis">
+                    <a th:href="@{/eleve/carte}"><i class="fas fa-id-card"></i><span>Ma carte</span></a>
+                    <a th:href="@{/eleve/banque}"><i class="fas fa-building-columns"></i><span>Banque</span></a>
+                </div>
+            </section>
         </aside>
     </div>
 </main>

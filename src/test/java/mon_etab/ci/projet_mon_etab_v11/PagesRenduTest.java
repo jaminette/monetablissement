@@ -103,6 +103,6 @@ class PagesRenduTest {
         Files.writeString(sortie, html, StandardCharsets.UTF_8);
 
         assertThat(res.getResponse().getStatus()).as(url).isEqualTo(200);
-        assertThat(html).as(url + " rendu complet").contains("</html>").containsAnyOf("mt-appbar", "mt-acc-bandeau");
+        assertThat(html).as(url + " rendu complet").contains("</html>").contains("mt-side");
     }
 }

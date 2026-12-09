@@ -14,7 +14,7 @@
         <div class="mt-kpi"><span class="ic" style="--c:#7C5CD6"><i class="fas fa-circle-exclamation"></i></span>
             <span><span class="t">Non justifiées</span><span class="v d-block" th:text="${nbAbsencesNonJustifiees != null ? nbAbsencesNonJustifiees : 0}">0</span>
                 <span class="a">À régulariser auprès de l'établissement</span></span></div>
-        <div class="mt-kpi"><span class="ic" style="--c:#0A6FC2"><i class="fas fa-percent"></i></span>
+        <div class="mt-kpi"><span class="ic" style="--c:var(--mt-pri)"><i class="fas fa-percent"></i></span>
             <span><span class="t">Taux d'absence</span><span class="v d-block" th:text="${tauxAbsence != null ? tauxAbsence + ' %' : '—'}">0 %</span></span></div>
     </section>
     <section th:replace="~{fragments/absences :: liste(${absences}, false, null)}"></section>

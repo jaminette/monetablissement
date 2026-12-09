@@ -30,7 +30,7 @@
     <!-- Compte de l'établissement -->
     <section class="mt-card mb-3">
         <div class="mt-card-b d-flex flex-wrap align-items-center gap-4">
-            <span class="mt-ico" style="--c:#0B1F5C;width:52px;height:52px;font-size:20px;border-radius:14px"><i class="fas fa-building-columns"></i></span>
+            <span class="mt-ico" style="--c:var(--mt-pri);width:52px;height:52px;font-size:20px;border-radius:14px"><i class="fas fa-building-columns"></i></span>
             <div style="min-width:220px">
                 <div class="mt-k">Compte de l'établissement</div>
                 <div class="mt-t1 mt-num" style="font-size:15px" th:text="${schoolAccountId != null and !schoolAccountId.isEmpty()} ? ${schoolAccountId} : 'Aucun compte associé'">BI1-20250927-F36B6F</div>
@@ -133,7 +133,7 @@
             <div class="mt-card-h"><h2><i class="fas fa-landmark"></i>Banques partenaires</h2></div>
             <ul class="mt-list" th:if="${banks != null and !banks.empty}">
                 <li th:each="b : ${banks}">
-                    <span class="mt-ico" style="--c:#0A6FC2"><i class="fas fa-landmark"></i></span>
+                    <span class="mt-ico" style="--c:var(--mt-pri)"><i class="fas fa-landmark"></i></span>
                     <div class="grow"><div class="mt-t1" th:text="${b.name}">Banque</div>
                         <div class="mt-t2 mt-num" th:text="${(b.bic != null ? 'BIC ' + b.bic : '') + (b.swift != null ? ' · SWIFT ' + b.swift : '')}">BIC</div></div>
                     <span class="mt-pill" th:if="${b.country != null}" th:text="${b.country}">CI</span>

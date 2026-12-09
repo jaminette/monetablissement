@@ -40,6 +40,36 @@ public class EleveMvcController {
             List<AbsenceDTO> absencesRecentes = absenceService.getAbsencesByEleve(eleve.getId());
             model.addAttribute("absencesRecentes", absencesRecentes);
             
+            // Journée de cours, prochain cours et moyenne du trimestre
+            var auj = java.time.LocalDate.now();
+            List<CoursDTO> coursDuJour = List.of();
+            if (eleve.getClasse() != null) {
+                try {
+                    coursDuJour = coursService.getCoursByClasse(eleve.getClasse().getId()).stream()
+                            .filter(c -> c.getJour() == auj.getDayOfWeek() && c.getHeureDebut() != null)
+                            .sorted(java.util.Comparator.comparing(CoursDTO::getHeureDebut)).toList();
+                } catch (Exception ignore) {
+                    // facultatif
+                }
+            }
+            model.addAttribute("coursDuJour", coursDuJour);
+            model.addAttribute("hero", AccueilController.hero(coursDuJour, false));
+            model.addAttribute("maintenant", java.time.LocalTime.now());
+            var courant = mon_etab.ci.projet_mon_etab_v11.enums.Trimestre.fromDate(auj);
+            model.addAttribute("trimestre", switch (courant.ordinal()) { case 0 -> "1er trimestre"; case 1 -> "2e trimestre"; default -> "3e trimestre"; });
+            Double moyenne = null;
+            try {
+                moyenne = noteService.calculerMoyenneTrimestrielle(eleve.getId(), courant);
+            } catch (Exception ignore) {
+                // pas encore de note
+            }
+            model.addAttribute("moyenne", moyenne != null && moyenne > 0 ? moyenne : null);
+            var tri = new java.util.ArrayList<>(notesRecentes);
+            tri.sort(java.util.Comparator.comparing(NoteDTO::getId, java.util.Comparator.nullsFirst(java.util.Comparator.naturalOrder())).reversed());
+            model.addAttribute("notesRecentes", tri);
+            model.addAttribute("aJustifier", absencesRecentes.stream()
+                    .filter(a -> a.getStatut() == mon_etab.ci.projet_mon_etab_v11.enums.AbsenceStatus.UNJUSTIFIED).count());
+
             // Récupérer les évaluations à venir pour la classe de l'élève
             if (eleve.getClasse() != null) {
                 List<EvaluationDTO> evaluationsAVenir = evaluationService.getEvaluationsAVenirPourClasse(eleve.getClasse().getId());
@@ -54,6 +84,9 @@ public class EleveMvcController {
             model.addAttribute("notesRecentes", List.of());
             model.addAttribute("absencesRecentes", List.of());
             model.addAttribute("evaluationsAVenir", List.of());
+            model.addAttribute("coursDuJour", List.of());
+            model.addAttribute("maintenant", java.time.LocalTime.now());
+            model.addAttribute("aJustifier", 0L);
         }
         
         return "eleve/dashboard";

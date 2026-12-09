@@ -48,6 +48,9 @@ public class ParentMvcController {
     private final RendezVousService rendezVousService;
     private final BankIntegrationService bankIntegrationService;
     private final AlertRepository alertRepository;
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private EvaluationService evaluationService;
 
 
     @Value("${bank.parent.account-number:}")
@@ -61,7 +64,7 @@ public class ParentMvcController {
     private String defaultAcademicYear;
 
     @GetMapping("/dashboard")
-    public String dashboard(Model model, Principal principal) {
+    public String dashboard(Model model, Principal principal, @RequestParam(name = "enfant", required = false) Long enfantChoisi) {
         try {
             // Récupérer le parent connecté
             var parent = parentService.getParentByEmail(principal.getName());
@@ -93,6 +96,7 @@ public class ParentMvcController {
             model.addAttribute("totalNotes", totalNotes);
             model.addAttribute("totalAbsences", totalAbsences);
             model.addAttribute("totalRetards", totalRetards);
+            suiviEnfant(model, enfantsComplets, enfantChoisi);
 
 
         } catch (Exception e) {
@@ -105,6 +109,59 @@ public class ParentMvcController {
         }
         
         return "parent/dashboard";
+    }
+
+    /** Suivi détaillé de l'enfant choisi (onglets du tableau de bord). */
+    private void suiviEnfant(Model model, List<EleveDTO> enfants, Long enfantChoisi) {
+        if (enfants.isEmpty()) {
+            return;
+        }
+        EleveDTO enfant = enfants.stream().filter(e -> e.getId().equals(enfantChoisi)).findFirst().orElse(enfants.get(0));
+        model.addAttribute("enfant", enfant);
+        LocalDate auj = LocalDate.now();
+        Trimestre courant = Trimestre.fromDate(auj);
+        LocalDate[] periode = courant.periode(Trimestre.anneeScolaire(auj));
+        model.addAttribute("trimestre", switch (courant.ordinal()) { case 0 -> "1er trimestre"; case 1 -> "2e trimestre"; default -> "3e trimestre"; });
+
+        Double moyenne = null;
+        try {
+            moyenne = noteService.calculerMoyenneTrimestrielle(enfant.getId(), courant);
+        } catch (Exception ignore) {
+            // pas encore de note
+        }
+        model.addAttribute("moyenne", moyenne != null && moyenne > 0 ? moyenne : null);
+
+        List<NoteDTO> notes = new java.util.ArrayList<>(noteService.getNotesByEleve(enfant.getId()));
+        notes.sort(Comparator.comparing(NoteDTO::getId, Comparator.nullsFirst(Comparator.naturalOrder())).reversed());
+        model.addAttribute("dernieresNotes", notes.stream().limit(5).toList());
+
+        var absences = absenceService.getAbsencesByEleve(enfant.getId());
+        var duTrimestre = absences.stream()
+                .filter(a -> a.getDate() != null && !a.getDate().isBefore(periode[0]) && !a.getDate().isAfter(periode[1])).toList();
+        model.addAttribute("absTrimestre", duTrimestre.stream().filter(a -> a.getType() == AbsenceType.ABSENCE).count());
+        model.addAttribute("retardsTrimestre", duTrimestre.stream().filter(a -> a.getType() == AbsenceType.LATE).count());
+        model.addAttribute("aJustifier", absences.stream().filter(a -> a.getStatut() == AbsenceStatus.UNJUSTIFIED).count());
+        var aujourdhui = absences.stream().filter(a -> auj.equals(a.getDate())).toList();
+        model.addAttribute("absentAujourdhui", aujourdhui.stream().anyMatch(a -> a.getType() == AbsenceType.ABSENCE));
+        model.addAttribute("retardAujourdhui", aujourdhui.stream().anyMatch(a -> a.getType() == AbsenceType.LATE));
+
+        List<EvaluationDTO> aVenir = List.of();
+        try {
+            if (enfant.getClasse() != null) {
+                aVenir = evaluationService.getEvaluationsAVenirPourClasse(enfant.getClasse().getId());
+            }
+        } catch (Exception ignore) {
+            // facultatif
+        }
+        model.addAttribute("evaluationsAVenir", aVenir.stream().limit(4).toList());
+
+        // Paiement d'inscription envoyé, en attente de validation par la direction
+        try {
+            model.addAttribute("paiementEnAttente", alertRepository.findByTypeAndStatus(AlertType.TUITION_PAYMENT, AlertStatus.PENDING).stream()
+                    .filter(a -> enfant.getId().equals(a.getStudentId())).findFirst().orElse(null));
+        } catch (Exception ignore) {
+            // facultatif
+        }
     }
 
     @GetMapping("/enfants")

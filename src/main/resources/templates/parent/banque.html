@@ -17,7 +17,7 @@
         <div class="mt-stack">
             <section class="mt-card">
                 <div class="mt-card-b d-flex flex-wrap align-items-center gap-4">
-                    <span class="mt-ico" style="--c:#0A6FC2;width:52px;height:52px;font-size:20px;border-radius:14px"><i class="fas fa-wallet"></i></span>
+                    <span class="mt-ico" style="--c:var(--mt-pri);width:52px;height:52px;font-size:20px;border-radius:14px"><i class="fas fa-wallet"></i></span>
                     <div><div class="mt-k">Mon compte</div>
                         <div class="mt-t1 mt-num" style="font-size:15px" th:text="${aCompte} ? ${parentAccountNumber} : 'Pas encore ouvert'">BI1-…</div></div>
                     <div th:if="${balance != null}"><div class="mt-k">Solde</div>

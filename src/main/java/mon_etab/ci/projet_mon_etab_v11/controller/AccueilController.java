@@ -55,6 +55,12 @@ public class AccueilController {
     /** Bouton d'action rapide de la carte d'accueil. */
     public record Action(String libelle, String lien, String icone, boolean primaire) {}
 
+    /** Effectif d'une classe (barres de la page d'accueil de la direction). */
+    public record Effectif(String nom, long nombre, int pct) {}
+
+    /** Bandeau « cours en cours / prochain cours » (enseignant, élève). */
+    public record Hero(String etat, String titre, String detail, Long coursId, boolean enCours) {}
+
     /** Un élément des blocs « en attente ». */
     public record Attente(String titre, String detail, String lien, String icone) {}
 
@@ -105,6 +111,13 @@ public class AccueilController {
                 long nbClasses = compter(classeRepository::count);
                 sousTitre = pluriel(nbEleves, parametres.libelleEleve().toLowerCase()) + " · " + pluriel(nbEns, "enseignant")
                         + " · " + pluriel(nbClasses, "classe");
+                List<Effectif> parClasse = new ArrayList<>(liste(() -> classeRepository.findAll().stream()
+                        .map(c -> new Effectif(c.getNom(), c.getEleves() == null ? 0 : c.getEleves().size(), 0)).toList()));
+                long maxi = parClasse.stream().mapToLong(Effectif::nombre).max().orElse(0);
+                model.addAttribute("effectifs", parClasse.stream()
+                        .sorted(Comparator.comparing(Effectif::nom, String.CASE_INSENSITIVE_ORDER))
+                        .map(e -> new Effectif(e.nom(), e.nombre(), maxi == 0 ? 0 : (int) Math.round(100.0 * e.nombre() / maxi)))
+                        .toList());
                 List<Long> effectifs = liste(() -> classeRepository.findAll().stream()
                         .map(c -> (long) (c.getEleves() == null ? 0 : c.getEleves().size())).toList());
                 long absentsJour = compter(() -> absenceService.getStatistiquesAbsences().getOrDefault("absencesAujourdhui", 0L));
@@ -136,6 +149,7 @@ public class AccueilController {
                 if (aSaisir > 0) {
                     validations.add(new Attente(aSaisir + " évaluation(s) à noter", "Saisir puis valider les notes", "/enseignant/notes", "fa-pen-to-square"));
                 }
+                model.addAttribute("hero", hero(duJour, true));
                 sousTitre = duJour.isEmpty() ? "Pas de cours aujourd'hui" : duJour.size() + " cours aujourd'hui, le premier à "
                         + duJour.get(0).getHeureDebut().toString().substring(0, 5);
                 var mesCours = liste(() -> coursService.getCoursByEnseignant(ens.getId()));
@@ -217,6 +231,9 @@ public class AccueilController {
                 }
                 long totalAbs = compter(() -> (long) absenceService.getAbsencesByEleve(eleve.getId()).size());
                 var coursClasse = liste(() -> eleve.getClasse() == null ? List.<CoursDTO>of() : coursService.getCoursByClasse(eleve.getClasse().getId()));
+                model.addAttribute("hero", hero(coursClasse.stream()
+                        .filter(c -> c.getJour() == LocalDate.now().getDayOfWeek() && c.getHeureDebut() != null)
+                        .sorted(Comparator.comparing(CoursDTO::getHeureDebut)).toList(), false));
                 List<Long> parJour = new ArrayList<>();
                 for (var j : List.of(java.time.DayOfWeek.MONDAY, java.time.DayOfWeek.TUESDAY, java.time.DayOfWeek.WEDNESDAY,
                         java.time.DayOfWeek.THURSDAY, java.time.DayOfWeek.FRIDAY, java.time.DayOfWeek.SATURDAY)) {
@@ -304,6 +321,31 @@ public class AccueilController {
         model.addAttribute("configFaites", faites);
         model.addAttribute("configSuivante", suivante == null ? null : suivante[0]);
         model.addAttribute("configLien", suivante == null ? null : suivante[2]);
+    }
+
+    /** Cours en cours, sinon prochain cours de la journée ; null s'il n'y en a plus. */
+    static Hero hero(List<CoursDTO> duJour, boolean pourEnseignant) {
+        java.time.LocalTime maintenant = java.time.LocalTime.now();
+        for (CoursDTO c : duJour) {
+            java.time.LocalTime fin = c.getHeureDebut().plusMinutes(c.getDureeEnMinutes());
+            if (maintenant.isBefore(fin)) {
+                boolean enCours = !maintenant.isBefore(c.getHeureDebut());
+                String etat = enCours ? "En cours · se termine à " + hhmm(fin)
+                        : "Prochain cours à " + hhmm(c.getHeureDebut());
+                String titre = (c.getMatiere() != null ? c.getMatiere().getNom() : "Cours")
+                        + (pourEnseignant && c.getClasse() != null ? " · " + c.getClasse().getNom() : "");
+                List<String> det = new ArrayList<>();
+                det.add(hhmm(c.getHeureDebut()) + "–" + hhmm(fin));
+                if (c.getSalle() != null && !c.getSalle().isBlank()) det.add("Salle " + c.getSalle());
+                if (!pourEnseignant && c.getEnseignant() != null) det.add(c.getEnseignant().getPrenom() + " " + c.getEnseignant().getNom());
+                return new Hero(etat, titre, String.join(" · ", det), c.getId(), enCours);
+            }
+        }
+        return null;
+    }
+
+    private static String hhmm(java.time.LocalTime t) {
+        return t.toString().substring(0, 5);
     }
 
     private static String pluriel(long n, String mot) {

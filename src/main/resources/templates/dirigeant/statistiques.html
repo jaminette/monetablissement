@@ -18,7 +18,7 @@
     <th:block th:replace="~{fragments/layout :: flash}"></th:block>
 
     <section class="mt-kpis" aria-label="Effectifs">
-        <div class="mt-kpi"><span class="ic" style="--c:#0A6FC2"><i class="fas fa-user-graduate"></i></span>
+        <div class="mt-kpi"><span class="ic" style="--c:var(--mt-pri)"><i class="fas fa-user-graduate"></i></span>
             <span><span class="t">Élèves</span><span class="v d-block" th:text="${totalEleves}">0</span>
                 <span class="a" th:text="${elevesSansClasse > 0} ? ${elevesSansClasse} + ' sans classe' : 'Tous affectés'">Tous affectés</span></span></div>
         <div class="mt-kpi"><span class="ic" style="--c:#1F8F5A"><i class="fas fa-chalkboard-user"></i></span>
@@ -35,7 +35,7 @@
         <div class="mt-kpi"><span class="ic" style="--c:#0E7490"><i class="fas fa-calendar-week"></i></span>
             <span><span class="t">Cours par semaine</span><span class="v d-block" th:text="${coursHebdo}">0</span>
                 <span class="a" th:text="${#numbers.formatDecimal(heuresHebdo, 1, 1)} + ' h de cours'">0 h</span></span></div>
-        <div class="mt-kpi"><span class="ic" style="--c:#0A6FC2"><i class="fas fa-star-half-stroke"></i></span>
+        <div class="mt-kpi"><span class="ic" style="--c:var(--mt-pri)"><i class="fas fa-star-half-stroke"></i></span>
             <span><span class="t">Notes saisies</span><span class="v d-block" th:text="${totalNotes}">0</span><span class="a">Évaluations validées</span></span></div>
         <div class="mt-kpi"><span class="ic" style="--c:#B42318"><i class="fas fa-user-clock"></i></span>
             <span><span class="t">Absences</span><span class="v d-block" th:text="${totalAbsences}">0</span>

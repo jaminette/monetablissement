@@ -54,18 +54,29 @@ public class EnseignantMvcController {
             var cours = coursService.getCoursByEnseignant(enseignant.getId());
             model.addAttribute("cours", cours);
             var aujourdhui = java.time.LocalDate.now().getDayOfWeek();
-            model.addAttribute("coursDuJour", cours.stream()
+            var coursDuJour = cours.stream()
                     .filter(c -> c.getJour() == aujourdhui && c.getHeureDebut() != null)
                     .sorted(java.util.Comparator.comparing(CoursDTO::getHeureDebut))
-                    .toList());
+                    .toList();
+            model.addAttribute("coursDuJour", coursDuJour);
+            model.addAttribute("hero", AccueilController.hero(coursDuJour, true));
+            model.addAttribute("maintenant", java.time.LocalTime.now());
             model.addAttribute("minutesHebdo", cours.stream().mapToInt(CoursDTO::getDureeEnMinutes).sum());
-            int aSaisir = 0;
+            // Volume horaire hebdomadaire de l'enseignant dans chaque classe
+            model.addAttribute("minutesParClasse", cours.stream()
+                    .filter(c -> c.getClasse() != null)
+                    .collect(Collectors.groupingBy(c -> c.getClasse().getId(), Collectors.summingInt(CoursDTO::getDureeEnMinutes))));
+            List<EvaluationDTO> aSaisirListe = List.of();
+            List<EvaluationDTO> annoncees = List.of();
             try {
-                aSaisir = evaluationService.getEvaluationsASaisirAvecFiltres(enseignant.getId(), null, null, null).size();
+                aSaisirListe = evaluationService.getEvaluationsASaisirAvecFiltres(enseignant.getId(), null, null, null);
+                annoncees = evaluationService.getEvaluationsAnnoncees(enseignant.getId());
             } catch (Exception ignore) {
-                // indicateur facultatif
+                // indicateurs facultatifs
             }
-            model.addAttribute("evaluationsASaisir", aSaisir);
+            model.addAttribute("evaluationsASaisir", aSaisirListe.size());
+            model.addAttribute("evaluationsASaisirListe", aSaisirListe.stream().limit(4).toList());
+            model.addAttribute("evaluationsAnnoncees", annoncees.stream().limit(3).toList());
 
         } catch (Exception e) {
             model.addAttribute("error", "Erreur lors du chargement du tableau de bord: " + e.getMessage());
@@ -75,6 +86,10 @@ public class EnseignantMvcController {
             model.addAttribute("coursDuJour", List.of());
             model.addAttribute("minutesHebdo", 0);
             model.addAttribute("evaluationsASaisir", 0);
+            model.addAttribute("evaluationsASaisirListe", List.of());
+            model.addAttribute("evaluationsAnnoncees", List.of());
+            model.addAttribute("minutesParClasse", Map.of());
+            model.addAttribute("maintenant", java.time.LocalTime.now());
         }
 
         return "enseignant/dashboard";
@@ -204,7 +219,7 @@ public class EnseignantMvcController {
     }
 
     @GetMapping("/appel")
-    public String appel(Model model, Principal principal) {
+    public String appel(Model model, Principal principal, @RequestParam(name = "cours", required = false) Long coursChoisi) {
         try {
             // Récupérer l'enseignant connecté
             var enseignant = enseignantService.getEnseignantByEmail(principal.getName());
@@ -217,6 +232,18 @@ public class EnseignantMvcController {
             // Récupérer les cours de l'enseignant pour la sélection d'heure
             var cours = coursService.getCoursByEnseignant(enseignant.getId());
             model.addAttribute("cours", cours);
+
+            // Cours présélectionné : celui demandé, sinon le cours en cours ou le prochain de la journée
+            Long choisi = coursChoisi;
+            if (choisi == null) {
+                var maintenant = java.time.LocalTime.now();
+                choisi = cours.stream()
+                        .filter(c -> c.getJour() == java.time.LocalDate.now().getDayOfWeek() && c.getHeureDebut() != null)
+                        .filter(c -> maintenant.isBefore(c.getHeureDebut().plusMinutes(c.getDureeEnMinutes())))
+                        .min(java.util.Comparator.comparing(CoursDTO::getHeureDebut))
+                        .map(CoursDTO::getId).orElse(null);
+            }
+            model.addAttribute("coursChoisi", choisi);
 
         } catch (Exception e) {
             model.addAttribute("error", "Erreur lors du chargement de la page d'appel: " + e.getMessage());
@@ -267,7 +294,9 @@ public class EnseignantMvcController {
                     "id", eleve.getId(),
                     "nom", eleve.getNom(),
                     "prenom", eleve.getPrenom(),
-                    "email", eleve.getEmail() != null ? eleve.getEmail() : ""
+                    "email", eleve.getEmail() != null ? eleve.getEmail() : "",
+                    "photo", java.util.Objects.requireNonNullElse(
+                            mon_etab.ci.projet_mon_etab_v11.service.PhotoService.url(eleve.getPhotoPath()), "")
                 ))
                 .collect(Collectors.toList());
 
@@ -547,7 +576,9 @@ public class EnseignantMvcController {
                     "id", eleve.getId(),
                     "nom", eleve.getNom(),
                     "prenom", eleve.getPrenom(),
-                    "email", eleve.getEmail() != null ? eleve.getEmail() : ""
+                    "email", eleve.getEmail() != null ? eleve.getEmail() : "",
+                    "photo", java.util.Objects.requireNonNullElse(
+                            mon_etab.ci.projet_mon_etab_v11.service.PhotoService.url(eleve.getPhotoPath()), "")
                 ))
                 .collect(Collectors.toList());
 

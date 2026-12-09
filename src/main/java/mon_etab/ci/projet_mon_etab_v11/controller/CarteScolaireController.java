@@ -8,6 +8,10 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.security.core.Authentication;
 
 import java.security.Principal;
 import java.util.List;
@@ -24,6 +28,7 @@ public class CarteScolaireController {
     private final CarteScolaireService carteService;
     private final ParentService parentService;
     private final ClasseService classeService;
+    private final mon_etab.ci.projet_mon_etab_v11.service.PhotoService photoService;
 
     @GetMapping("/dirigeant/eleves/{id}/carte")
     public String carteEleve(@PathVariable Long id, Model model) {
@@ -61,6 +66,36 @@ public class CarteScolaireController {
         return afficher(model, "parent", "cartes", cartes, "Cartes de mes enfants", "/parent/enfants");
     }
 
+    /**
+     * Changement de photo depuis la carte : la direction pour tout inscrit, le parent pour ses enfants,
+     * l'inscrit pour lui-même. La photo est validée (JPG, PNG, WebP, 5 Mo) par PhotoService.
+     */
+    @PostMapping("/carte/{id}/photo")
+    public String changerPhoto(@PathVariable Long id, @RequestParam("photo") MultipartFile photo,
+                               @RequestParam(defaultValue = "/") String retour, Authentication auth) {
+        String role = auth.getAuthorities().stream().map(a -> a.getAuthority()).findFirst().orElse("");
+        boolean autorise = switch (role) {
+            case "ROLE_ADMIN" -> true;
+            case "ROLE_PARENT" -> auth.getName().equalsIgnoreCase(String.valueOf(carteService.emailParent(id)));
+            case "ROLE_STUDENT" -> id.equals(carteService.idParEmail(auth.getName()));
+            default -> false;
+        };
+        String page = retour.startsWith("/") && !retour.startsWith("//") ? retour : "/";
+        if (!autorise) {
+            return Redirections.message(page, "error", "Vous ne pouvez pas modifier cette photo.");
+        }
+        try {
+            String chemin = photoService.enregistrer(photo, "eleves");
+            if (chemin == null) {
+                return Redirections.message(page, "error", "Choisissez une photo.");
+            }
+            carteService.changerPhoto(id, chemin);
+            return Redirections.message(page, "success", "Photo enregistrée.");
+        } catch (IllegalArgumentException e) {
+            return Redirections.message(page, "error", e.getMessage());
+        }
+    }
+
     private String afficher(Model model, String espace, String actif, List<CarteScolaireService.Carte> cartes,
                             String titre, String retour) {
         model.addAttribute("espace", espace);
@@ -69,6 +104,11 @@ public class CarteScolaireController {
         model.addAttribute("entete", carteService.entete());
         model.addAttribute("titre", titre);
         model.addAttribute("retour", retour);
+        model.addAttribute("ici", switch (espace) {
+            case "eleve" -> "/eleve/carte";
+            case "parent" -> "/parent/cartes";
+            default -> cartes.size() == 1 ? "/dirigeant/eleves/" + cartes.get(0).id() + "/carte" : retour;
+        });
         return "carte/cartes";
     }
 }

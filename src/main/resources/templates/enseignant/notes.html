@@ -4,70 +4,111 @@
 <body class="mt">
 <header th:replace="~{fragments/layout :: appbar('enseignant', 'notes')}"></header>
 <div class="mt-control"><div class="in">
-    <button type="button" class="mt-btn" data-bs-toggle="modal" data-bs-target="#mAnnoncer"><i class="fas fa-bullhorn"></i>Annoncer une évaluation</button>
-    <div class="mt-crumbs"><span class="cur">Notes</span><th:block th:if="${classeNom != null}"><span class="sep">/</span><span class="cur" th:text="${classeNom}">6ème A</span></th:block></div>
-    <div class="mt-seg" data-mt-seg-pour="#tEval" role="group" aria-label="Statut des évaluations" style="margin-left:auto">
-        <button type="button" class="on" data-mt-seg="saisir" data-mt-seg-cle="etat" aria-pressed="true">À saisir <b th:text="${evaluationsASaisir != null ? evaluationsASaisir.size() : 0}">0</b></button>
-        <button type="button" data-mt-seg="annoncee" data-mt-seg-cle="etat" aria-pressed="false">Annoncées <b th:text="${evaluationsAnnoncees != null ? evaluationsAnnoncees.size() : 0}">0</b></button>
-        <button type="button" data-mt-seg="terminee" data-mt-seg-cle="etat" aria-pressed="false">Terminées <b th:text="${evaluationsTerminees != null ? evaluationsTerminees.size() : 0}">0</b></button>
-        <button type="button" data-mt-seg="" data-mt-seg-cle="etat" aria-pressed="false">Toutes</button>
+    <div class="mt-crumbs"><a th:href="@{/}">Accueil</a><span class="sep">/</span><span class="cur">Notes et évaluations</span>
+        <th:block th:if="${classeNom != null}"><span class="sep">/</span><span class="cur" th:text="${classeNom}">6e A</span></th:block></div>
+    <div class="mt-actions" style="margin-left:auto">
+        <button type="button" class="mt-btn2" data-bs-toggle="modal" data-bs-target="#mAnnoncer"><i class="fas fa-plus"></i>Nouvelle évaluation</button>
+        <button type="button" class="mt-btn" id="publier" disabled><i class="fas fa-paper-plane"></i>Publier aux familles</button>
     </div>
 </div></div>
 
 <main class="mt-page">
     <th:block th:replace="~{fragments/layout :: flash}"></th:block>
-    <div id="retour"></div>
-    <section class="mt-card">
-        <div class="mt-scroll">
-            <table class="mt-table" id="tEval">
-                <thead><tr><th>Date</th><th>Évaluation</th><th>Classe</th><th>Matière</th><th class="r">Durée</th><th>Saisie</th><th class="act"></th></tr></thead>
-                <tbody>
+    <div id="retour" aria-live="polite"></div>
+
+    <div class="mt-notes">
+        <!-- Liste des évaluations -->
+        <aside class="mt-card mt-notes-liste">
+            <div class="mt-card-h" style="padding:12px">
+                <div class="mt-seg w-100" data-mt-seg-pour="#listeEval" role="group" aria-label="Statut des évaluations">
+                    <button type="button" class="on" data-mt-seg="saisir" data-mt-seg-cle="etat" aria-pressed="true">À saisir <b th:text="${evaluationsASaisir != null ? evaluationsASaisir.size() : 0}">0</b></button>
+                    <button type="button" data-mt-seg="annoncee" data-mt-seg-cle="etat" aria-pressed="false">À venir <b th:text="${evaluationsAnnoncees != null ? evaluationsAnnoncees.size() : 0}">0</b></button>
+                    <button type="button" data-mt-seg="terminee" data-mt-seg-cle="etat" aria-pressed="false">Publiées <b th:text="${evaluationsTerminees != null ? evaluationsTerminees.size() : 0}">0</b></button>
+                </div>
+            </div>
+            <div id="listeEval">
                 <th:block th:each="groupe : ${ { {'saisir', evaluationsASaisir}, {'annoncee', evaluationsAnnoncees}, {'terminee', evaluationsTerminees} } }">
-                    <tr th:each="ev : ${groupe[1]}" data-mt-ligne th:attr="data-etat=${groupe[0]}"
-                        th:if="${classeSelectionne == null or (ev.classe != null and ev.classe.id == classeSelectionne)}">
-                        <td class="mt-num" th:text="${ev.dateEvaluation != null ? #temporals.format(ev.dateEvaluation, 'EEE d MMM', #locale) : '—'}">lun. 1 déc.</td>
-                        <td><div class="mt-t1" th:text="${ev.typeNote}">Contrôle 1</div>
-                            <div class="mt-t2" th:if="${ev.description != null and !ev.description.isEmpty()}" th:text="${ev.description}">Chapitre 3</div></td>
-                        <td><span class="mt-pill info" th:text="${ev.classe != null ? ev.classe.nom : '—'}">6ème A</span></td>
-                        <td th:text="${ev.matiere != null ? ev.matiere.nom : '—'}">Mathématiques</td>
-                        <td class="r mt-num" th:text="${ev.dureeMinutes != null ? ev.dureeMinutes + ' min' : '—'}">60 min</td>
-                        <td>
-                            <span class="mt-pill warn" th:if="${groupe[0] == 'annoncee'}">Pas encore passée</span>
-                            <span class="mt-pill" th:if="${groupe[0] == 'saisir'}"
-                                  th:text="${ev.nbNotesSaisies} + ' / ' + ${ev.nbNotesASaisir + ev.nbNotesSaisies} + ' notée(s)'">0 / 25</span>
-                            <span class="mt-pill ok" th:if="${groupe[0] == 'terminee'}"><i class="fas fa-check"></i>Validée</span>
-                        </td>
-                        <td class="act">
-                            <button type="button" class="mt-btn sm" th:if="${groupe[0] == 'saisir'}"
-                                    th:attr="data-saisir=${ev.id},data-titre=${ev.typeNote + ' · ' + (ev.classe != null ? ev.classe.nom : '') + ' · ' + (ev.matiere != null ? ev.matiere.nom : '')}">Saisir les notes</button>
-                            <button type="button" class="mt-btn2 sm" th:if="${groupe[0] == 'terminee'}"
-                                    th:attr="data-saisir=${ev.id},data-lecture='1',data-titre=${ev.typeNote + ' · ' + (ev.classe != null ? ev.classe.nom : '')}">Voir les notes</button>
-                            <button type="button" class="mt-ib danger" th:if="${groupe[0] == 'annoncee'}" title="Annuler l'évaluation" aria-label="Annuler l'évaluation"
-                                    th:attr="data-annuler=${ev.id},data-titre=${ev.typeNote}"><i class="fas fa-trash"></i></button>
-                        </td>
-                    </tr>
+                    <div th:each="ev : ${groupe[1]}" data-mt-ligne th:attr="data-etat=${groupe[0]}" class="mt-notes-eval"
+                         th:if="${classeSelectionne == null or (ev.classe != null and ev.classe.id == classeSelectionne)}">
+                        <button type="button" class="ouvrir" th:if="${groupe[0] != 'annoncee'}"
+                                th:attr="data-saisir=${ev.id},data-lecture=${groupe[0] == 'terminee' ? '1' : null},data-titre=${ev.typeNote + ' · ' + (ev.classe != null ? ev.classe.nom : '')},data-sous=${(ev.matiere != null ? ev.matiere.nom : '') + (ev.dateEvaluation != null ? ' · ' + #temporals.format(ev.dateEvaluation, 'EEEE d MMMM', #locale) : '')}">
+                            <span class="t" th:text="${ev.typeNote}">Contrôle 1</span>
+                            <span class="s" th:text="${(ev.classe != null ? ev.classe.nom : '—') + ' · ' + (ev.matiere != null ? ev.matiere.nom : '')}">4e B · Maths</span>
+                            <span class="d">
+                                <span th:text="${ev.dateEvaluation != null ? #temporals.format(ev.dateEvaluation, 'd MMM', #locale) : '—'}">8 déc.</span>
+                                <span class="mt-pill" th:if="${groupe[0] == 'saisir'}" th:text="${ev.nbNotesSaisies} + ' / ' + ${ev.nbNotesASaisir + ev.nbNotesSaisies}">0 / 25</span>
+                                <span class="mt-pill ok" th:if="${groupe[0] == 'terminee'}">Publiée</span>
+                            </span>
+                        </button>
+                        <div class="ouvrir fixe" th:if="${groupe[0] == 'annoncee'}">
+                            <span class="t" th:text="${ev.typeNote}">Composition</span>
+                            <span class="s" th:text="${(ev.classe != null ? ev.classe.nom : '—') + ' · ' + (ev.matiere != null ? ev.matiere.nom : '')}">4e B · Maths</span>
+                            <span class="d">
+                                <span th:text="${ev.dateEvaluation != null ? 'Le ' + #temporals.format(ev.dateEvaluation, 'd MMM', #locale) : '—'}">Le 18 déc.</span>
+                                <button type="button" class="mt-ib danger" title="Annuler l'évaluation" aria-label="Annuler l'évaluation"
+                                        th:attr="data-annuler=${ev.id},data-titre=${ev.typeNote}"><i class="fas fa-trash"></i></button>
+                            </span>
+                        </div>
+                    </div>
                 </th:block>
-                </tbody>
-            </table>
-        </div>
-        <div class="mt-empty" data-mt-vide="#tEval" hidden>
-            <div class="ic"><i class="fas fa-clipboard-list"></i></div>
-            <h3>Rien ici</h3><p>Annoncez une évaluation : vos élèves la verront dans leur espace, puis vous saisirez les notes après la date.</p>
-        </div>
-    </section>
+            </div>
+            <div class="mt-empty" data-mt-vide="#listeEval" hidden style="padding:28px 16px">
+                <p class="mb-0">Rien dans cette liste.</p>
+            </div>
+        </aside>
+
+        <!-- Saisie -->
+        <section class="mt-notes-saisie">
+            <div id="accueilSaisie" class="mt-card">
+                <div class="mt-empty"><div class="ic"><i class="fas fa-pen-to-square"></i></div>
+                    <h3>Choisissez une évaluation</h3>
+                    <p>Les évaluations passées apparaissent dans « À saisir ». Annoncez les prochaines avec « Nouvelle évaluation » : vos élèves les verront dans leur espace.</p></div>
+            </div>
+
+            <div id="zoneSaisie" hidden>
+                <div class="mt-notes-tete">
+                    <div style="min-width:0"><h1 class="mt-h1" id="tSaisie">Évaluation</h1><p class="mt-sub" id="sSaisie"></p></div>
+                    <span class="mt-pill" id="etatSauvegarde">Enregistrement automatique</span>
+                </div>
+                <div class="mt-notes-grille">
+                    <div class="mt-card mt-scroll">
+                        <table class="mt-table">
+                            <thead><tr><th>Élève</th><th style="width:120px">Note / 20</th><th>Appréciation</th></tr></thead>
+                            <tbody id="corpsNotes"></tbody>
+                        </table>
+                        <div class="mt-card-f mt-t2">Entrée pour passer à l'élève suivant · laissez vide ou tapez « abs » pour un absent.</div>
+                    </div>
+                    <aside class="mt-stack">
+                        <section class="mt-card"><div class="mt-card-b">
+                            <h2 class="mt-notes-h2">En chiffres</h2>
+                            <div class="mt-notes-chiffres">
+                                <div><b id="sMoy">—</b><span>moyenne</span></div>
+                                <div><b id="sMin">—</b><span>min.</span></div>
+                                <div><b id="sMax">—</b><span>max.</span></div>
+                            </div>
+                            <div class="mt-t2" style="margin:16px 0 8px">Répartition des notes</div>
+                            <div class="mt-notes-histo" id="histo"></div>
+                        </div></section>
+                        <section class="mt-alert warn mb-0" id="manquantes" hidden><i class="fas fa-triangle-exclamation"></i>
+                            <div><b id="nManq">0</b> note(s) manquante(s). À la publication, elles seront comptées comme absences.</div></section>
+                    </aside>
+                </div>
+            </div>
+        </section>
+    </div>
 </main>
 
 <!-- Annonce d'une évaluation -->
 <div class="modal fade" id="mAnnoncer" tabindex="-1" aria-labelledby="tAnnoncer" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
         <form th:action="@{/enseignant/evaluations/annoncer}" method="post">
-            <div class="modal-header"><h2 class="modal-title" id="tAnnoncer">Annoncer une évaluation</h2>
+            <div class="modal-header"><h2 class="modal-title" id="tAnnoncer">Nouvelle évaluation</h2>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button></div>
             <div class="modal-body mt-stack" style="gap:6px">
                 <div class="mt-field"><label for="aClasse">Classe <span class="req">*</span></label>
                     <select class="form-select" id="aClasse" name="classeId" required>
                         <option value="">Choisir…</option>
-                        <option th:each="c : ${classes}" th:value="${c.id}" th:text="${c.nom}" th:selected="${classeSelectionne != null and classeSelectionne == c.id}">6ème A</option>
+                        <option th:each="c : ${classes}" th:value="${c.id}" th:text="${c.nom}" th:selected="${classeSelectionne != null and classeSelectionne == c.id}">6e A</option>
                     </select></div>
                 <div class="mt-field"><label for="aMatiere">Matière <span class="req">*</span></label>
                     <select class="form-select" id="aMatiere" name="matiereId" required>
@@ -91,97 +132,118 @@
     </div></div>
 </div>
 
-<!-- Saisie des notes -->
-<div class="modal fade" id="mSaisie" tabindex="-1" aria-labelledby="tSaisie" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable"><div class="modal-content">
-        <div class="modal-header"><h2 class="modal-title" id="tSaisie">Saisie des notes</h2>
-            <span class="mt-pill ms-3" id="moyenne"></span>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button></div>
-        <div class="modal-body p-0">
-            <table class="mt-table"><thead><tr><th>Élève</th><th class="r" style="width:140px">Note / 20</th><th>Appréciation</th></tr></thead>
-                <tbody id="corpsNotes"></tbody></table>
-        </div>
-        <div class="modal-footer">
-            <span class="mt-t2 me-auto">Laisser la note vide pour un élève absent.</span>
-            <button type="button" class="mt-btn2" id="enregistrer"><i class="fas fa-floppy-disk"></i>Enregistrer</button>
-            <button type="button" class="mt-btn ok" id="validerNotes"><i class="fas fa-check"></i>Valider et publier</button>
-        </div>
-    </div></div>
-</div>
-
 <th:block th:replace="~{fragments/layout :: scripts}"></th:block>
-<script>
+<script th:inline="none">
 (function () {
-    var evaluationId = null, modale = document.getElementById('mSaisie'), corps = document.getElementById('corpsNotes');
+    var evaluationId = null, lecture = false, minuteur = null;
+    var corps = document.getElementById('corpsNotes'), publier = document.getElementById('publier'), etat = document.getElementById('etatSauvegarde');
+    // Appréciations produites automatiquement par le serveur : on ne les affiche pas comme si l'enseignant les avait écrites
+    var AUTO = ['Élève absent', 'Absent', 'Note non saisie', 'Excellent travail', 'Très bien', 'Bien', 'Assez bien', 'Passable', 'Insuffisant', 'Très insuffisant'];
     function echapper(t) { var d = document.createElement('div'); d.textContent = t == null ? '' : t; return d.innerHTML; }
     function message(texte, classe) {
         document.getElementById('retour').innerHTML = '<div class="mt-alert ' + classe + '"><i class="fas fa-circle-info"></i><div>' + echapper(texte) + '</div></div>';
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
-    function appreciation(n) {
-        if (n === '' || n == null || isNaN(n)) return 'Absent';
-        n = Number(n);
-        return n >= 16 ? 'Excellent' : n >= 14 ? 'Très bien' : n >= 12 ? 'Bien' : n >= 10 ? 'Assez bien' : n >= 8 ? 'Passable' : 'Insuffisant';
+    function lire(v) {
+        v = (v || '').trim().replace(',', '.');
+        if (v === '' || v.toLowerCase() === 'abs') return null;
+        var n = Number(v);
+        return isNaN(n) ? NaN : n;
     }
-    function majMoyenne() {
-        var notes = Array.prototype.map.call(corps.querySelectorAll('input'), function (i) { return i.value === '' ? null : Number(i.value); })
-            .filter(function (n) { return n != null && !isNaN(n); });
-        var m = notes.length ? notes.reduce(function (a, b) { return a + b; }, 0) / notes.length : null;
-        document.getElementById('moyenne').textContent = m == null ? 'Aucune note' : 'Moyenne ' + m.toFixed(2).replace('.', ',') + ' · ' + notes.length + ' noté(s)';
-        corps.querySelectorAll('tr').forEach(function (tr) {
-            var i = tr.querySelector('input'); if (i) tr.querySelector('.app').textContent = appreciation(i.value);
+    function fr(n) { return n == null ? '—' : (Math.round(n * 100) / 100).toString().replace('.', ','); }
+    function stats() {
+        var notes = [], manq = 0, invalide = false;
+        corps.querySelectorAll('input.note').forEach(function (i) {
+            var n = lire(i.value);
+            var faux = (n !== null && (isNaN(n) || n < 0 || n > 20));
+            i.classList.toggle('faux', faux); i.classList.toggle('bas', !faux && n !== null && n < 10);
+            if (faux) invalide = true;
+            if (n === null) manq++; else if (!faux) notes.push(n);
         });
+        var moy = notes.length ? notes.reduce(function (a, b) { return a + b; }, 0) / notes.length : null;
+        document.getElementById('sMoy').textContent = fr(moy);
+        document.getElementById('sMin').textContent = notes.length ? fr(Math.min.apply(null, notes)) : '—';
+        document.getElementById('sMax').textContent = notes.length ? fr(Math.max.apply(null, notes)) : '—';
+        var tranches = [['0–5', 0, 5], ['5–10', 5, 10], ['10–12', 10, 12], ['12–15', 12, 15], ['15–20', 15, 20.01]];
+        var comptes = tranches.map(function (t) { return notes.filter(function (n) { return n >= t[1] && n < t[2]; }).length; });
+        var maxi = Math.max.apply(null, comptes.concat([1]));
+        document.getElementById('histo').innerHTML = tranches.map(function (t, k) {
+            return '<div class="c"><span class="n">' + comptes[k] + '</span><span class="b" style="height:' + Math.round(comptes[k] / maxi * 80) + 'px"></span><span class="l">' + t[0] + '</span></div>';
+        }).join('');
+        document.getElementById('nManq').textContent = manq;
+        document.getElementById('manquantes').hidden = manq === 0 || lecture;
+        return !invalide;
+    }
+    function charger(b) {
+        evaluationId = b.getAttribute('data-saisir');
+        lecture = b.hasAttribute('data-lecture');
+        document.querySelectorAll('.mt-notes-eval .ouvrir.on').forEach(function (x) { x.classList.remove('on'); });
+        b.classList.add('on');
+        document.getElementById('tSaisie').textContent = b.getAttribute('data-titre');
+        document.getElementById('sSaisie').textContent = b.getAttribute('data-sous');
+        etat.textContent = lecture ? 'Notes publiées' : 'Enregistrement automatique';
+        publier.disabled = lecture;
+        document.getElementById('accueilSaisie').hidden = true;
+        document.getElementById('zoneSaisie').hidden = false;
+        corps.innerHTML = '<tr><td colspan="3" class="mt-muted">Chargement…</td></tr>';
+        fetch('/enseignant/evaluations/' + evaluationId + '/notes').then(function (r) { return r.json(); }).then(function (notes) {
+            corps.innerHTML = notes.map(function (n) {
+                var nom = (n.elevePrenom || '') + ' ' + (n.eleveNom || '');
+                var ini = ((n.elevePrenom || ' ')[0] + (n.eleveNom || ' ')[0]).trim().toUpperCase();
+                var app = AUTO.indexOf(n.appreciation) === -1 ? n.appreciation : '';
+                var note = n.note === '' || n.note == null ? '' : String(n.note).replace('.', ',');
+                return '<tr data-note="' + n.id + '"><td><div class="mt-who"><span class="mt-av sm">' + (n.photo ? '<img src="' + echapper(n.photo) + '" alt="">' : echapper(ini)) + '</span>'
+                    + '<span class="mt-t1">' + echapper(nom) + '</span></div></td>'
+                    + '<td><input type="text" inputmode="decimal" class="form-control note mt-num" value="' + echapper(note) + '" placeholder="—"' + (lecture ? ' disabled' : '')
+                    + ' aria-label="Note de ' + echapper(nom) + '"></td>'
+                    + '<td><input type="text" class="form-control app" maxlength="255" value="' + echapper(app) + '" placeholder="' + (lecture ? '' : 'Ajouter une appréciation') + '"' + (lecture ? ' disabled' : '')
+                    + ' aria-label="Appréciation de ' + echapper(nom) + '"></td></tr>';
+            }).join('') || '<tr><td colspan="3" class="mt-muted">Aucun élève dans cette classe.</td></tr>';
+            stats();
+            var premier = corps.querySelector('input.note:not([disabled])'); if (premier) premier.focus();
+        }).catch(function () { message('Impossible de charger les notes.', 'late'); });
+    }
+    function enregistrer() {
+        if (!stats()) { etat.textContent = 'Notes invalides : entre 0 et 20'; etat.className = 'mt-pill late'; return Promise.reject(new Error('Les notes doivent être comprises entre 0 et 20.')); }
+        var notes = Array.prototype.map.call(corps.querySelectorAll('tr[data-note]'), function (tr) {
+            var n = lire(tr.querySelector('input.note').value);
+            return { id: tr.dataset.note, note: n === null ? '' : String(n), appreciation: tr.querySelector('input.app').value };
+        });
+        etat.textContent = 'Enregistrement…'; etat.className = 'mt-pill';
+        return fetch('/enseignant/evaluations/' + evaluationId + '/notes/sauvegarder', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(notes)
+        }).then(function (r) { return r.text().then(function (t) { if (!r.ok) throw new Error(t); return t; }); })
+          .then(function () {
+              var h = new Date(); etat.className = 'mt-pill ok';
+              etat.textContent = 'Enregistré à ' + String(h.getHours()).padStart(2, '0') + ':' + String(h.getMinutes()).padStart(2, '0');
+          })
+          .catch(function (e) { etat.className = 'mt-pill late'; etat.textContent = 'Échec de l’enregistrement'; throw e; });
     }
     document.addEventListener('click', function (e) {
         var b = e.target.closest('[data-saisir]');
-        if (!b) return;
-        evaluationId = b.getAttribute('data-saisir');
-        var lecture = b.hasAttribute('data-lecture');
-        document.getElementById('tSaisie').textContent = b.getAttribute('data-titre');
-        document.getElementById('enregistrer').hidden = lecture;
-        document.getElementById('validerNotes').hidden = lecture;
-        corps.innerHTML = '<tr><td colspan="3" class="mt-muted">Chargement…</td></tr>';
-        bootstrap.Modal.getOrCreateInstance(modale).show();
-        fetch('/enseignant/evaluations/' + evaluationId + '/notes').then(function (r) { return r.json(); }).then(function (notes) {
-            corps.innerHTML = notes.map(function (n) {
-                return '<tr data-note="' + n.id + '"><td class="mt-t1">' + echapper(n.elevePrenom + ' ' + n.eleveNom) + '</td>'
-                    + '<td class="r"><input type="number" class="form-control mt-num text-end" min="0" max="20" step="0.25" value="' + echapper(n.note) + '"'
-                    + (lecture ? ' disabled' : '') + ' aria-label="Note de ' + echapper(n.elevePrenom + ' ' + n.eleveNom) + '"></td>'
-                    + '<td class="app mt-muted"></td></tr>';
-            }).join('') || '<tr><td colspan="3" class="mt-muted">Aucun élève dans cette classe.</td></tr>';
-            majMoyenne();
-            var premier = corps.querySelector('input:not([disabled])'); if (premier) premier.focus();
-        });
+        if (b) charger(b);
     });
-    corps.addEventListener('input', majMoyenne);
-    // Entrée : passe à l'élève suivant
+    corps.addEventListener('input', function () {
+        stats();
+        if (lecture) return;
+        clearTimeout(minuteur);
+        etat.textContent = 'Modifications non enregistrées'; etat.className = 'mt-pill warn';
+        minuteur = setTimeout(function () { enregistrer().catch(function () {}); }, 1500);
+    });
     corps.addEventListener('keydown', function (e) {
-        if (e.key !== 'Enter') return;
+        if (e.key !== 'Enter' || !e.target.classList.contains('note')) return;
         e.preventDefault();
-        var champs = Array.prototype.slice.call(corps.querySelectorAll('input')), i = champs.indexOf(e.target);
+        var champs = Array.prototype.slice.call(corps.querySelectorAll('input.note')), i = champs.indexOf(e.target);
         if (champs[i + 1]) champs[i + 1].focus();
     });
-    function enregistrer() {
-        var invalide = Array.prototype.some.call(corps.querySelectorAll('input'), function (i) { return i.value !== '' && (Number(i.value) < 0 || Number(i.value) > 20); });
-        if (invalide) { alert('Les notes doivent être comprises entre 0 et 20.'); return Promise.reject(); }
-        var notes = Array.prototype.map.call(corps.querySelectorAll('tr[data-note]'), function (tr) {
-            return { id: tr.dataset.note, note: tr.querySelector('input').value, appreciation: '' };
-        });
-        return fetch('/enseignant/evaluations/' + evaluationId + '/notes/sauvegarder', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(notes)
-        }).then(function (r) { return r.text().then(function (t) { if (!r.ok) throw new Error(t); return t; }); });
-    }
-    document.getElementById('enregistrer').addEventListener('click', function () {
-        enregistrer().then(function () { bootstrap.Modal.getInstance(modale).hide(); message('Notes enregistrées. Validez l’évaluation pour les publier aux élèves.', 'ok'); })
-            .catch(function (e) { if (e) message(e.message || 'Échec de l’enregistrement.', 'late'); });
-    });
-    document.getElementById('validerNotes').addEventListener('click', function () {
-        if (!confirm('Valider l’évaluation ? Les notes deviendront visibles par les élèves et leurs parents.')) return;
+    publier.addEventListener('click', function () {
+        if (!evaluationId || !confirm('Publier les notes ? Elles deviendront visibles par les élèves et leurs parents.')) return;
+        clearTimeout(minuteur);
         enregistrer().then(function () {
             return fetch('/enseignant/evaluations/' + evaluationId + '/valider', { method: 'POST' })
                 .then(function (r) { if (!r.ok) return r.text().then(function (t) { throw new Error(t); }); });
-        }).then(function () { window.location.href = '/enseignant/notes?success=' + encodeURIComponent('Évaluation validée : les notes sont publiées.'); })
-          .catch(function (e) { if (e) message(e.message || 'Échec de la validation.', 'late'); });
+        }).then(function () { window.location.href = '/enseignant/notes?success=' + encodeURIComponent('Notes publiées aux familles.'); })
+          .catch(function (e) { message(e.message || 'Échec de la publication.', 'late'); });
     });
     document.addEventListener('click', function (e) {
         var b = e.target.closest('[data-annuler]');
@@ -191,6 +253,9 @@
             .then(function (r) { if (!r.ok) throw new Error(); window.location.href = '/enseignant/notes?success=' + encodeURIComponent('Évaluation annulée.'); })
             .catch(function () { message('Impossible d’annuler cette évaluation.', 'late'); });
     });
+    // Ouvre directement la première évaluation à saisir
+    var premiere = document.querySelector('.mt-notes-eval[data-etat="saisir"] [data-saisir]');
+    if (premiere) charger(premiere);
 })();
 </script>
 </body>

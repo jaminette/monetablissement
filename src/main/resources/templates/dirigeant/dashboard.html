@@ -4,24 +4,18 @@
 <body class="mt">
 <header th:replace="~{fragments/layout :: appbar('dirigeant', 'dashboard')}"></header>
 
-<div class="mt-control">
-    <div class="in">
-        <div class="mt-crumbs"><span class="cur">Tableau de bord</span></div>
-        <span class="mt-pill" th:text="${#temporals.format(#temporals.createNow(), 'EEEE d MMMM yyyy', #locale)}">jeudi 4 décembre 2026</span>
-        <div class="mt-actions" style="margin-left:auto">
-            <a th:href="@{/dirigeant/cours/nouveau}" class="mt-btn2" th:classappend="${prerequisCours != null} ? 'off'" th:title="${prerequisCours}"><i class="fas fa-calendar-plus"></i>Planifier un cours</a>
-            <a th:href="@{/dirigeant/eleves/nouveau}" class="mt-btn" th:classappend="${prerequisEleves != null} ? 'off'" th:title="${prerequisEleves}"><i class="fas fa-plus"></i>Nouvel élève</a>
-        </div>
-    </div>
-</div>
-
-<main class="mt-page">
+<main class="mt-home">
     <th:block th:replace="~{fragments/layout :: flash}"></th:block>
 
-    <div class="mt-head">
+    <div class="mt-acc-tete">
         <div>
-            <h1 class="mt-h1" th:text="'Bonjour ' + (${moi != null} ? ${moi.prenom} : '') + ','">Bonjour,</h1>
-            <p class="mt-sub">Voici la situation de l'établissement aujourd'hui.</p>
+            <div class="date" th:text="${#strings.capitalize(#temporals.format(#temporals.createNow(), 'EEEE d MMMM yyyy', #locale))}">Mercredi 9 décembre 2026</div>
+            <h1>Tableau de bord</h1>
+            <p class="sous">La situation de l'établissement aujourd'hui.</p>
+        </div>
+        <div class="mt-actions">
+            <a th:href="@{/dirigeant/cours/nouveau}" class="mt-btn2" th:classappend="${prerequisCours != null} ? 'off'" th:title="${prerequisCours}"><i class="fas fa-calendar-plus"></i>Planifier un cours</a>
+            <a th:href="@{/dirigeant/eleves/nouveau}" class="mt-btn" th:classappend="${prerequisEleves != null} ? 'off'" th:title="${prerequisEleves}"><i class="fas fa-plus"></i>Inscrire un élève</a>
         </div>
     </div>
 
@@ -31,7 +25,7 @@
             <div><h2><i class="fas fa-flag-checkered"></i>Mise en service</h2>
                 <p class="ds" th:text="${etapesFaites} + ' étape(s) sur ' + ${etapes.size()} + ' : configurez l\'établissement selon vos besoins.'">0 étape sur 6</p></div>
             <div class="mt-actions" style="min-width:160px">
-                <div class="mt-bar" style="grid-template-columns:1fr;padding:0"><span class="tr"><i th:style="'width:' + ${etapesFaites * 100 / etapes.size()} + '%;background:#1F8F5A'"></i></span></div>
+                <div class="mt-bar" style="grid-template-columns:1fr;padding:0"><span class="tr"><i th:style="'width:' + ${etapesFaites * 100 / etapes.size()} + '%;background:var(--mt-pri)'"></i></span></div>
             </div>
         </div>
         <ol class="mt-steps">
@@ -47,29 +41,21 @@
     </section>
 
     <!-- Indicateurs -->
-    <section class="mt-kpis" aria-label="Indicateurs">
-        <a th:href="@{/dirigeant/eleves}" class="mt-kpi">
-            <span class="ic" style="--c:#0A6FC2"><i class="fas fa-user-graduate"></i></span>
-            <span><span class="t">Élèves</span><span class="v d-block" th:text="${totalEleves}">0</span><span class="a">Voir la liste</span></span>
-        </a>
-        <a th:href="@{/dirigeant/enseignants}" class="mt-kpi">
-            <span class="ic" style="--c:#1F8F5A"><i class="fas fa-chalkboard-user"></i></span>
-            <span><span class="t">Enseignants</span><span class="v d-block" th:text="${totalEnseignants}">0</span>
-                <span class="a" th:text="${totalEnseignants > 0} ? ${#numbers.formatDecimal(totalEleves * 1.0 / totalEnseignants, 1, 1)} + ' élèves par enseignant' : 'Aucun enseignant'">—</span></span>
-        </a>
-        <a th:href="@{/dirigeant/parents}" class="mt-kpi">
-            <span class="ic" style="--c:#7C5CD6"><i class="fas fa-people-roof"></i></span>
-            <span><span class="t">Parents</span><span class="v d-block" th:text="${totalParents}">0</span><span class="a">Comptes famille</span></span>
-        </a>
-        <a th:href="@{/dirigeant/classes}" class="mt-kpi">
-            <span class="ic" style="--c:#D9822B"><i class="fas fa-door-open"></i></span>
-            <span><span class="t">Classes</span><span class="v d-block" th:text="${totalClasses}">0</span>
-                <span class="a" th:text="${totalClasses > 0} ? ${#numbers.formatDecimal(totalEleves * 1.0 / totalClasses, 1, 1)} + ' élèves en moyenne' : 'Aucune classe'">—</span></span>
-        </a>
+    <section class="mt-acc-kpis" aria-label="Indicateurs">
+        <a th:href="@{/dirigeant/eleves}" class="mt-acc-kpi"><div class="tx"><div class="t">Élèves inscrits</div>
+            <div class="v" th:text="${totalEleves}">0</div><div class="a">Voir la liste</div></div></a>
+        <a th:href="@{/dirigeant/enseignants}" class="mt-acc-kpi"><div class="tx"><div class="t">Enseignants</div>
+            <div class="v" th:text="${totalEnseignants}">0</div>
+            <div class="a" th:text="${totalEnseignants > 0} ? ${#numbers.formatDecimal(totalEleves * 1.0 / totalEnseignants, 1, 'COMMA', 1, 'COMMA')} + ' élèves par enseignant' : 'Aucun enseignant'">—</div></div></a>
+        <a th:href="@{/dirigeant/parents}" class="mt-acc-kpi"><div class="tx"><div class="t">Comptes parents</div>
+            <div class="v" th:text="${totalParents}">0</div><div class="a">Familles rattachées</div></div></a>
+        <a th:href="@{/dirigeant/classes}" class="mt-acc-kpi"><div class="tx"><div class="t">Classes</div>
+            <div class="v" th:text="${totalClasses}">0</div>
+            <div class="a" th:text="${totalClasses > 0} ? ${#numbers.formatDecimal(totalEleves * 1.0 / totalClasses, 1, 'COMMA', 1, 'COMMA')} + ' élèves en moyenne' : 'Aucune classe'">—</div></div></a>
     </section>
 
-    <div class="mt-grid">
-        <div class="mt-stack">
+    <div class="mt-acc-grille">
+        <div class="mt-acc-col">
             <!-- Répartition par classe -->
             <section class="mt-card">
                 <div class="mt-card-h">
@@ -81,7 +67,7 @@
                         <div class="mt-bar" th:each="classe : ${classes}"
                              th:with="nb=${classe.eleves != null ? classe.eleves.size() : 0}">
                             <span class="nm" th:text="${classe.nom}">6ème A</span>
-                            <span class="tr"><i th:style="'width:' + (${totalEleves > 0} ? ${nb * 100 / totalEleves} : 0) + '%'"></i></span>
+                            <span class="tr"><i th:style="'width:' + (${totalEleves > 0} ? ${nb * 100 / totalEleves} : 0) + '%'" th:title="${totalEleves > 0} ? ${nb * 100 / totalEleves} + ' % des élèves' : ''"></i></span>
                             <span class="vv" th:text="${nb}">0</span>
                         </div>
                     </div>
@@ -107,8 +93,9 @@
                         <tr th:each="eleve : ${elevesRecents}" class="click" th:attr="data-href=@{'/dirigeant/eleves/' + ${eleve.id} + '/modifier'}">
                             <td>
                                 <div class="mt-who">
-                                    <span class="mt-av sm" th:classappend="'c' + ${eleve.id % 6 + 1}"
-                                          th:text="${(eleve.prenom != null and !eleve.prenom.isEmpty() ? eleve.prenom.substring(0,1) : '') + (eleve.nom != null and !eleve.nom.isEmpty() ? eleve.nom.substring(0,1) : '')}">JD</span>
+                                    <span class="mt-av sm" th:with="photo=${@photoService.url(eleve.photoPath)}">
+                                        <img th:if="${photo != null}" th:src="@{${photo}}" alt="">
+                                        <th:block th:if="${photo == null}" th:text="${(eleve.prenom != null and !eleve.prenom.isEmpty() ? eleve.prenom.substring(0,1) : '') + (eleve.nom != null and !eleve.nom.isEmpty() ? eleve.nom.substring(0,1) : '')}">JD</th:block></span>
                                     <div><div class="mt-t1" th:text="${eleve.prenom + ' ' + eleve.nom}">Jean Dupont</div>
                                         <div class="mt-t2" th:text="${eleve.email}">jean@etab.ci</div></div>
                                 </div>
@@ -116,7 +103,8 @@
                             <td class="mt-num" th:text="${eleve.matricule != null ? eleve.matricule : '—'}">—</td>
                             <td><span class="mt-pill info" th:if="${eleve.classe != null}" th:text="${eleve.classe.nom}">6ème A</span>
                                 <span class="mt-pill warn" th:if="${eleve.classe == null}">Sans classe</span></td>
-                            <td class="act"><a class="mt-ib" th:href="@{'/dirigeant/eleves/' + ${eleve.id} + '/modifier'}" title="Ouvrir la fiche"><i class="fas fa-chevron-right"></i></a></td>
+                            <td class="act"><a class="mt-ib" th:href="@{'/dirigeant/eleves/' + ${eleve.id} + '/carte'}" title="Carte scolaire" aria-label="Carte scolaire"><i class="fas fa-id-card"></i></a>
+                                <a class="mt-ib" th:href="@{'/dirigeant/eleves/' + ${eleve.id} + '/modifier'}" title="Ouvrir la fiche" aria-label="Ouvrir la fiche"><i class="fas fa-chevron-right"></i></a></td>
                         </tr>
                         </tbody>
                     </table>
@@ -129,17 +117,17 @@
             </section>
         </div>
 
-        <aside class="mt-stack">
+        <aside class="mt-acc-col">
             <section class="mt-card">
                 <div class="mt-card-h"><h2><i class="fas fa-bolt"></i>Accès rapides</h2></div>
                 <ul class="mt-list">
-                    <li><span class="mt-ico" style="--c:#0A6FC2"><i class="fas fa-file-signature"></i></span>
+                    <li><span class="mt-ico" style="--c:var(--mt-pri)"><i class="fas fa-file-signature"></i></span>
                         <a class="grow mt-t1" th:href="@{/dirigeant/inscriptions}">Valider les inscriptions</a><i class="fas fa-chevron-right mt-muted"></i></li>
-                    <li><span class="mt-ico" style="--c:#1F8F5A"><i class="fas fa-calendar-week"></i></span>
+                    <li><span class="mt-ico" style="--c:var(--mt-pri)"><i class="fas fa-calendar-week"></i></span>
                         <a class="grow mt-t1" th:href="@{/dirigeant/cours/emploi-du-temps}">Emplois du temps</a><i class="fas fa-chevron-right mt-muted"></i></li>
-                    <li><span class="mt-ico" style="--c:#7C5CD6"><i class="fas fa-building-columns"></i></span>
+                    <li><span class="mt-ico" style="--c:var(--mt-pri)"><i class="fas fa-building-columns"></i></span>
                         <a class="grow mt-t1" th:href="@{/dirigeant/banque}">Salaires et bourses</a><i class="fas fa-chevron-right mt-muted"></i></li>
-                    <li><span class="mt-ico" style="--c:#D9822B"><i class="fas fa-chart-column"></i></span>
+                    <li><span class="mt-ico" style="--c:var(--mt-pri)"><i class="fas fa-chart-column"></i></span>
                         <a class="grow mt-t1" th:href="@{/dirigeant/statistiques}">Statistiques</a><i class="fas fa-chevron-right mt-muted"></i></li>
                 </ul>
             </section>
@@ -151,8 +139,9 @@
                 </div>
                 <ul class="mt-list" th:if="${enseignants != null and !enseignants.empty}">
                     <li th:each="ens : ${enseignants}">
-                        <span class="mt-av sm" th:classappend="'c' + ${ens.id % 6 + 1}"
-                              th:text="${(ens.prenom != null and !ens.prenom.isEmpty() ? ens.prenom.substring(0,1) : '') + (ens.nom != null and !ens.nom.isEmpty() ? ens.nom.substring(0,1) : '')}">PM</span>
+                        <span class="mt-av sm" th:with="photo=${@photoService.url(ens.photoPath)}">
+                            <img th:if="${photo != null}" th:src="@{${photo}}" alt="">
+                            <th:block th:if="${photo == null}" th:text="${(ens.prenom != null and !ens.prenom.isEmpty() ? ens.prenom.substring(0,1) : '') + (ens.nom != null and !ens.nom.isEmpty() ? ens.nom.substring(0,1) : '')}">PM</th:block></span>
                         <div class="grow"><div class="mt-t1" th:text="${ens.prenom + ' ' + ens.nom}">Pierre Martin</div>
                             <div class="mt-t2" th:text="${ens.specialite != null ? ens.specialite : 'Spécialité non renseignée'}">Mathématiques</div></div>
                     </li>

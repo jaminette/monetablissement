@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
 <!--
-  Mise en page commune Smart Academy.
+  Mise en page commune Smart Academy (style « Ardoise » : barre latérale, couleur par rôle).
   Utilisation dans une page :
     <head th:replace="~{fragments/layout :: head('Élèves')}"></head>
     <body class="mt">
@@ -17,73 +17,113 @@
     <title th:text="${title} + ' · Smart Academy'">Smart Academy</title>
     <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}">
     <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}">
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
     <link th:href="@{/css/monetab.css}" rel="stylesheet">
+    <link th:href="@{/css/ardoise.css}" rel="stylesheet">
 </head>
 
 <!-- Feuilles de style et jeton CSRF seuls (pages qui gardent leur propre <head>) -->
 <th:block th:fragment="ressources">
     <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}">
     <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
     <link th:href="@{/css/monetab.css}" rel="stylesheet">
+    <link th:href="@{/css/ardoise.css}" rel="stylesheet">
 </th:block>
 
-<!-- ── Barre d'application : marque, menu du module, utilisateur ─────────────────────── -->
-<header th:fragment="appbar(espace, actif)" class="mt-appbar" th:classappend="${actif == 'accueil'} ? 'sombre'">
-    <div class="in">
-        <!-- Modèle Softwind : à l'accueil, la marque de l'établissement ; dans une application, le bouton
-             « Applications » (retour à la grille) puis le seul nom de l'application ouverte, sans tous les onglets. -->
-        <a th:if="${actif == 'accueil'}" th:href="@{/}" class="mt-brand">
+<!-- ── Barre latérale (style « Ardoise ») : établissement, menu du rôle, utilisateur ─────────────
+     Garde la signature appbar(espace, actif) : toutes les pages l'utilisent déjà. La couleur du rôle
+     est appliquée à toute la page via data-espace (voir ardoise.css). -->
+<header th:fragment="appbar(espace, actif)" class="mt-shell" th:attr="data-espace=${espace}">
+    <div class="mt-topmob">
+        <button type="button" class="mt-burger" aria-controls="mtSide" aria-expanded="false" aria-label="Ouvrir le menu"
+                onclick="document.body.classList.toggle('mt-side-ouvert');this.setAttribute('aria-expanded',document.body.classList.contains('mt-side-ouvert'))">
+            <i class="fas fa-bars"></i></button>
+        <a th:href="@{/}" class="mt-side-brand"><span class="ic"><i class="fas fa-graduation-cap"></i></span>
+            <span class="nm" th:text="${nomEtablissement != null} ? ${nomEtablissement} : 'Smart Academy'">Smart Academy</span></a>
+    </div>
+    <div class="mt-side-voile" onclick="document.body.classList.remove('mt-side-ouvert')"></div>
+    <aside class="mt-side" id="mtSide" aria-label="Menu principal">
+        <a th:href="@{/}" class="mt-side-brand">
             <span class="ic"><i class="fas fa-graduation-cap"></i></span>
-            <span><th:block th:text="${nomEtablissement != null} ? ${nomEtablissement} : 'Smart Academy'">Smart Academy</th:block><small th:text="${espace == 'dirigeant'} ? 'Direction' : (${espace == 'enseignant'} ? 'Espace enseignant' : (${espace == 'parent'} ? 'Espace parent' : 'Espace élève'))">Direction</small></span>
+            <span class="nm"><b>MonEtab</b><small th:text="${nomEtablissement != null} ? ${nomEtablissement} : 'Smart Academy'">Smart Academy</small></span>
         </a>
-        <th:block th:unless="${actif == 'accueil'}">
-            <a th:href="@{/}" class="mt-apps" title="Toutes les applications"><i class="fas fa-grip"></i><span>Applications</span></a>
-            <th:block th:switch="${actif}">
-                <th:block th:case="'dashboard'"><div th:replace="~{fragments/layout :: module('Tableau de bord', 'fa-chart-pie', '#0B1F5C')}"></div></th:block>
-                <th:block th:case="'statistiques'"><div th:replace="~{fragments/layout :: module('Statistiques', 'fa-chart-column', '#0E7490')}"></div></th:block>
-                <th:block th:case="'eleves'"><div th:replace="~{fragments/layout :: module(${libEleves != null} ? ${libEleves} : 'Élèves', 'fa-user-graduate', '#0A6FC2')}"></div></th:block>
-                <th:block th:case="'filieres'"><div th:replace="~{fragments/layout :: module('Filières', 'fa-sitemap', '#7C5CD6')}"></div></th:block>
-                <th:block th:case="'classes'"><div th:replace="~{fragments/layout :: module(${espace == 'enseignant'} ? 'Mes classes' : 'Classes', 'fa-door-open', '#D9822B')}"></div></th:block>
-                <th:block th:case="'matieres'"><div th:replace="~{fragments/layout :: module('Matières et coefficients', 'fa-layer-group', '#9333EA')}"></div></th:block>
-                <th:block th:case="'cours'"><div th:replace="~{fragments/layout :: module('Cours et emplois du temps', 'fa-book-open', '#1F8F5A')}"></div></th:block>
-                <th:block th:case="'enseignants'"><div th:replace="~{fragments/layout :: module('Enseignants', 'fa-chalkboard-user', '#1F8F5A')}"></div></th:block>
-                <th:block th:case="'parents'"><div th:replace="~{fragments/layout :: module('Parents', 'fa-people-roof', '#7C5CD6')}"></div></th:block>
-                <th:block th:case="'inscriptions'"><div th:replace="~{fragments/layout :: module('Inscriptions', 'fa-file-signature', '#B42318')}"></div></th:block>
-                <th:block th:case="'banque'"><div th:replace="~{fragments/layout :: module('Banque', 'fa-building-columns', '#0B1F5C')}"></div></th:block>
-                <th:block th:case="'parametres'"><div th:replace="~{fragments/layout :: module('Paramètres', 'fa-gear', '#5B6478')}"></div></th:block>
-                <th:block th:case="'profil'"><div th:replace="~{fragments/layout :: module('Mon profil', 'fa-id-badge', '#5B6478')}"></div></th:block>
-                <th:block th:case="'appel'"><div th:replace="~{fragments/layout :: module('Appel', 'fa-clipboard-check', '#0A6FC2')}"></div></th:block>
-                <th:block th:case="'notes'"><div th:replace="~{fragments/layout :: module('Notes', ${espace == 'eleve'} ? 'fa-star-half-stroke' : 'fa-pen-to-square', '#9333EA')}"></div></th:block>
-                <th:block th:case="'absences'"><div th:replace="~{fragments/layout :: module('Absences', 'fa-user-clock', '#B42318')}"></div></th:block>
-                <th:block th:case="'edt'"><div th:replace="~{fragments/layout :: module('Emploi du temps', 'fa-calendar-week', '#0E7490')}"></div></th:block>
-                <th:block th:case="'enfants'"><div th:replace="~{fragments/layout :: module('Mes enfants', 'fa-children', '#0A6FC2')}"></div></th:block>
-                <th:block th:case="'messages'"><div th:replace="~{fragments/layout :: module('Contacter', 'fa-envelope', '#7C5CD6')}"></div></th:block>
-                <th:block th:case="'rendez-vous'"><div th:replace="~{fragments/layout :: module('Rendez-vous', 'fa-calendar-check', '#1F8F5A')}"></div></th:block>
-                <th:block th:case="'carte'"><div th:replace="~{fragments/layout :: module('Ma carte', 'fa-id-card', '#C2410C')}"></div></th:block>
-                <th:block th:case="*"><div th:replace="~{fragments/layout :: module('Smart Academy', 'fa-graduation-cap', '#0B1F5C')}"></div></th:block>
-            </th:block>
-        </th:block>
+        <span class="mt-side-role" th:text="${espace == 'dirigeant'} ? 'Espace Direction' : (${espace == 'enseignant'} ? 'Espace Enseignant' : (${espace == 'parent'} ? 'Espace Parent' : 'Espace ' + (${libEleve != null} ? ${libEleve} : 'Élève')))">Espace Direction</span>
 
-        <span class="mt-sp"></span>
-        <a th:if="${espace == 'dirigeant'}" th:href="@{/dirigeant/parametres}" class="mt-launcher" title="Paramètres" aria-label="Paramètres"
-           th:classappend="${actif == 'parametres'} ? 'on'"><i class="fas fa-gear"></i></a>
-        <span class="mt-role" th:if="${moi != null and moi.role != ''}" th:text="${moi.role}">Dirigeant</span>
-        <div class="dropdown">
+        <nav class="mt-side-nav">
+            <a th:href="@{/}" th:classappend="${actif == 'accueil'} ? 'on'"><i class="fas fa-house"></i><span>Accueil</span></a>
+
+            <th:block th:if="${espace == 'dirigeant'}">
+                <a th:href="@{/dirigeant/dashboard}" th:classappend="${actif == 'dashboard'} ? 'on'"><i class="fas fa-chart-pie"></i><span>Tableau de bord</span></a>
+                <a th:href="@{/dirigeant/statistiques}" th:classappend="${actif == 'statistiques'} ? 'on'"><i class="fas fa-chart-column"></i><span>Statistiques</span></a>
+                <div class="grp">Scolarité</div>
+                <a th:href="@{/dirigeant/eleves}" th:classappend="${actif == 'eleves'} ? 'on'"><i class="fas fa-user-graduate"></i><span th:text="${libEleves != null} ? ${libEleves} : 'Élèves'">Élèves</span></a>
+                <a th:href="@{/dirigeant/filieres}" th:classappend="${actif == 'filieres'} ? 'on'"><i class="fas fa-sitemap"></i><span>Filières</span></a>
+                <a th:href="@{/dirigeant/classes}" th:classappend="${actif == 'classes'} ? 'on'"><i class="fas fa-door-open"></i><span>Classes</span></a>
+                <a th:href="@{/dirigeant/matieres}" th:classappend="${actif == 'matieres'} ? 'on'"><i class="fas fa-layer-group"></i><span>Matières</span></a>
+                <a th:href="@{/dirigeant/cours}" th:classappend="${actif == 'cours'} ? 'on'"><i class="fas fa-book-open"></i><span>Cours</span></a>
+                <a th:href="@{/dirigeant/cours/emploi-du-temps}" th:classappend="${actif == 'edt'} ? 'on'"><i class="fas fa-calendar-week"></i><span>Emplois du temps</span></a>
+                <div class="grp">Personnes</div>
+                <a th:href="@{/dirigeant/enseignants}" th:classappend="${actif == 'enseignants'} ? 'on'"><i class="fas fa-chalkboard-user"></i><span>Enseignants</span></a>
+                <a th:href="@{/dirigeant/parents}" th:classappend="${actif == 'parents'} ? 'on'"><i class="fas fa-people-roof"></i><span>Parents</span></a>
+                <div class="grp">Gestion</div>
+                <a th:href="@{/dirigeant/inscriptions}" th:classappend="${actif == 'inscriptions'} ? 'on'"><i class="fas fa-file-signature"></i><span>Inscriptions</span></a>
+                <a th:href="@{/dirigeant/banque}" th:classappend="${actif == 'banque'} ? 'on'"><i class="fas fa-building-columns"></i><span>Banque</span></a>
+                <a th:href="@{/dirigeant/parametres}" th:classappend="${actif == 'parametres'} ? 'on'"><i class="fas fa-gear"></i><span>Paramètres</span></a>
+            </th:block>
+
+            <th:block th:if="${espace == 'enseignant'}">
+                <a th:href="@{/enseignant/dashboard}" th:classappend="${actif == 'dashboard'} ? 'on'"><i class="fas fa-chart-pie"></i><span>Tableau de bord</span></a>
+                <div class="grp">Au quotidien</div>
+                <a th:href="@{/enseignant/appel}" th:classappend="${actif == 'appel'} ? 'on'"><i class="fas fa-clipboard-check"></i><span>Faire l'appel</span></a>
+                <a th:href="@{/enseignant/notes}" th:classappend="${actif == 'notes'} ? 'on'"><i class="fas fa-pen-to-square"></i><span>Notes et évaluations</span></a>
+                <a th:href="@{/enseignant/absences}" th:classappend="${actif == 'absences'} ? 'on'"><i class="fas fa-user-clock"></i><span>Absences</span></a>
+                <div class="grp">Mon enseignement</div>
+                <a th:href="@{/enseignant/emploi-du-temps}" th:classappend="${actif == 'edt'} ? 'on'"><i class="fas fa-calendar-week"></i><span>Mon emploi du temps</span></a>
+                <a th:href="@{/enseignant/classes}" th:classappend="${actif == 'classes'} ? 'on'"><i class="fas fa-door-open"></i><span>Mes classes</span></a>
+                <div class="grp">Mon compte</div>
+                <a th:href="@{/enseignant/banque}" th:classappend="${actif == 'banque'} ? 'on'"><i class="fas fa-building-columns"></i><span>Banque</span></a>
+            </th:block>
+
+            <th:block th:if="${espace == 'parent'}">
+                <a th:href="@{/parent/dashboard}" th:classappend="${actif == 'dashboard'} ? 'on'"><i class="fas fa-chart-pie"></i><span>Tableau de bord</span></a>
+                <div class="grp">Suivi</div>
+                <a th:href="@{/parent/enfants}" th:classappend="${actif == 'enfants'} ? 'on'"><i class="fas fa-children"></i><span>Mes enfants</span></a>
+                <a th:href="@{/parent/cartes}" th:classappend="${actif == 'carte'} ? 'on'"><i class="fas fa-id-card"></i><span>Cartes scolaires</span></a>
+                <div class="grp">Échanges</div>
+                <a th:href="@{/parent/messages}" th:classappend="${actif == 'messages'} ? 'on'"><i class="fas fa-envelope"></i><span>Contacter</span></a>
+                <a th:href="@{/parent/rendez-vous}" th:classappend="${actif == 'rendez-vous'} ? 'on'"><i class="fas fa-calendar-check"></i><span>Rendez-vous</span></a>
+                <div class="grp">Paiements</div>
+                <a th:href="@{/parent/banque}" th:classappend="${actif == 'banque'} ? 'on'"><i class="fas fa-building-columns"></i><span>Banque</span></a>
+            </th:block>
+
+            <th:block th:if="${espace == 'eleve'}">
+                <a th:href="@{/eleve/dashboard}" th:classappend="${actif == 'dashboard'} ? 'on'"><i class="fas fa-chart-pie"></i><span>Tableau de bord</span></a>
+                <div class="grp">Scolarité</div>
+                <a th:href="@{/eleve/notes}" th:classappend="${actif == 'notes'} ? 'on'"><i class="fas fa-star-half-stroke"></i><span>Mes notes</span></a>
+                <a th:href="@{/eleve/absences}" th:classappend="${actif == 'absences'} ? 'on'"><i class="fas fa-user-clock"></i><span>Absences</span></a>
+                <a th:href="@{/eleve/emploi-du-temps}" th:classappend="${actif == 'edt'} ? 'on'"><i class="fas fa-calendar-week"></i><span>Emploi du temps</span></a>
+                <div class="grp">Mon compte</div>
+                <a th:href="@{/eleve/carte}" th:classappend="${actif == 'carte'} ? 'on'"><i class="fas fa-id-card"></i><span>Ma carte</span></a>
+                <a th:href="@{/eleve/banque}" th:classappend="${actif == 'banque'} ? 'on'"><i class="fas fa-building-columns"></i><span>Banque</span></a>
+            </th:block>
+        </nav>
+
+        <div class="dropup mt-side-user">
             <button class="mt-user" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Mon compte">
                 <span class="mt-av" th:text="${moi != null} ? ${moi.initiales} : '?'">AS</span>
                 <span class="n" th:if="${moi != null}">
                     <b th:text="${moi.nomComplet}">Admin Système</b>
-                    <span th:text="${moi.email}">admin@etab.ci</span>
+                    <span th:text="${moi.role != ''} ? ${moi.role} : ${moi.email}">Direction</span>
                 </span>
-                <i class="fas fa-chevron-down" style="font-size:11px;color:var(--mt-faint)"></i>
+                <i class="fas fa-ellipsis-vertical"></i>
             </button>
-            <ul class="dropdown-menu dropdown-menu-end">
-                <li><h6 class="dropdown-header">Mon compte</h6></li>
+            <ul class="dropdown-menu">
+                <li><h6 class="dropdown-header" th:text="${moi != null} ? ${moi.email} : 'Mon compte'">Mon compte</h6></li>
                 <li><a class="dropdown-item" th:href="@{'/' + ${espace} + '/profil'}"><i class="fas fa-id-card"></i>Mon profil</a></li>
                 <li th:if="${espace == 'dirigeant'}"><a class="dropdown-item" th:href="@{/dirigeant/parametres}"><i class="fas fa-gear"></i>Paramètres</a></li>
                 <li><hr class="dropdown-divider"></li>
@@ -94,7 +134,7 @@
                 </li>
             </ul>
         </div>
-    </div>
+    </aside>
 </header>
 
 <!-- Nom de l'application ouverte (barre du haut, modèle Softwind) -->

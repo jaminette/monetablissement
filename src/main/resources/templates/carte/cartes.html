@@ -5,7 +5,7 @@
 <header th:replace="~{fragments/layout :: appbar(${espace}, ${actif})}"></header>
 <div class="mt-control"><div class="in">
     <div class="mt-crumbs"><a th:href="@{${retour}}">Retour</a><span class="sep">/</span>
-        <span class="cur" th:text="${#strings.replace(entete.intitule, 'Carte', 'Cartes') + ' · ' + titre}">Cartes scolaires</span></div>
+        <span class="cur" th:text="${titre}">Ma carte</span></div>
     <span class="mt-count" th:text="${cartes.size()} + (${cartes.size() > 1} ? ' cartes' : ' carte')">1 carte</span>
     <div class="mt-actions" style="margin-left:auto" th:if="${!cartes.empty}">
         <button type="button" class="mt-btn" onclick="window.print()"><i class="fas fa-print"></i>Imprimer</button>
@@ -13,43 +13,109 @@
 </div></div>
 
 <main class="mt-page">
-    <div class="mt-alert" th:if="${!cartes.empty}"><i class="fas fa-circle-info"></i>
-        <div>Format carte bancaire (85,6 × 54 mm). Imprimez à 100 % (sans « ajuster à la page ») sur papier cartonné, puis découpez.</div></div>
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
 
     <section class="mt-card" th:if="${cartes.empty}">
         <div class="mt-empty"><div class="ic"><i class="fas fa-id-card"></i></div>
             <h3>Aucune carte à imprimer</h3><p>Aucun inscrit ne correspond.</p></div>
     </section>
 
-    <div class="mt-cartes">
-        <article class="mt-carte" th:each="c : ${cartes}">
-            <header class="bande">
-                <span class="logo"><i class="fas fa-graduation-cap"></i></span>
-                <div class="etab">
-                    <b th:text="${entete.etablissement}">Lycée moderne</b>
-                    <span th:text="${entete.intitule} + ' · ' + ${entete.anneeScolaire}">Carte scolaire · 2026-2027</span>
-                </div>
-            </header>
-            <div class="corps">
-                <div class="photo">
-                    <img th:if="${c.photoUrl != null}" th:src="@{${c.photoUrl}}" alt="">
-                    <span th:if="${c.photoUrl == null}" th:text="${c.initiales}">JD</span>
-                </div>
-                <dl>
-                    <dt>Nom</dt><dd class="nom" th:text="${c.nom}">DUPONT</dd>
-                    <dt>Prénoms</dt><dd th:text="${c.prenom}">Jean</dd>
-                    <dt>Né(e) le</dt><dd th:text="${c.dateNaissance != null ? #temporals.format(c.dateNaissance, 'dd/MM/yyyy') : '—'} + ${c.lieuNaissance != null and !c.lieuNaissance.isEmpty() ? ' à ' + c.lieuNaissance : ''}">01/01/2012 à Abidjan</dd>
-                    <dt th:text="${c.filiere != null} ? 'Filière' : 'Classe'">Classe</dt>
-                    <dd th:text="${c.filiere != null} ? ${c.filiere + (c.niveau != null ? ' · ' + c.niveau : '')} : ${c.classe != null ? c.classe : '—'}">6ème A</dd>
-                </dl>
-                <div class="qr" th:utext="${c.qrSvg}"></div>
+    <div class="mt-cartes-liste">
+        <section class="mt-carte-bloc" th:each="c : ${cartes}">
+            <div class="mt-carte-faces">
+                <!-- Recto -->
+                <article class="mt-carte recto" th:classappend="${entete.ivoirien} ? 'ci'" th:attr="aria-label=${entete.intitule + ' de ' + c.prenom + ' ' + c.nom}">
+                    <!-- Modèle ivoirien : ministère / République, drapeau, DRENA -->
+                    <header class="ci-tete" th:if="${entete.ivoirien}">
+                        <div class="g">
+                            <b th:text="${entete.ministere}">Ministère de l'Éducation nationale et de l'Alphabétisation</b>
+                            <span th:if="${entete.directionRegionale != null and !entete.directionRegionale.isEmpty()}" th:text="${entete.directionRegionale}">DRENA Abidjan 1</span>
+                        </div>
+                        <span class="drapeau" aria-hidden="true"><i></i><i></i><i></i></span>
+                        <div class="d">
+                            <b>République de Côte d'Ivoire</b>
+                            <span>Union – Discipline – Travail</span>
+                        </div>
+                    </header>
+                    <div class="ci-etab" th:if="${entete.ivoirien}">
+                        <span class="logo"><i class="fas fa-graduation-cap"></i></span>
+                        <b th:text="${entete.etablissement}">Lycée moderne de Cocody</b>
+                        <span class="code" th:if="${entete.codeEtablissement != null and !entete.codeEtablissement.isEmpty()}" th:text="'Code ' + ${entete.codeEtablissement}">Code 012345</span>
+                    </div>
+                    <div class="ci-titre" th:if="${entete.ivoirien}">
+                        <span th:text="${entete.intitule}">Carte d'identité scolaire</span>
+                        <span th:text="${entete.anneeScolaire}">2026-2027</span>
+                    </div>
+
+                    <!-- Modèle générique -->
+                    <header class="bande" th:unless="${entete.ivoirien}">
+                        <span class="logo"><i class="fas fa-graduation-cap"></i></span>
+                        <div class="etab">
+                            <b th:text="${entete.etablissement}">Lycée moderne</b>
+                            <span th:text="${entete.ville != null and !entete.ville.isEmpty()} ? ${entete.ville} : ${entete.intitule}">Dakar</span>
+                        </div>
+                        <span class="annee" th:text="${entete.anneeScolaire}">2026-2027</span>
+                    </header>
+                    <div class="intitule" th:unless="${entete.ivoirien}" th:text="${entete.intitule}">Carte scolaire</div>
+
+                    <div class="corps">
+                        <div class="photo" th:classappend="${c.photoUrl == null} ? 'vide'">
+                            <img th:if="${c.photoUrl != null}" th:src="@{${c.photoUrl}}" th:alt="'Photo de ' + ${c.prenom}">
+                            <span th:if="${c.photoUrl == null}" th:text="${c.initiales}">JD</span>
+                        </div>
+                        <div class="infos">
+                            <dl>
+                                <dt>Matricule</dt><dd class="mono fort" th:text="${c.numero}">12345678A</dd>
+                                <dt>Nom</dt><dd class="fort" th:text="${#strings.toUpperCase(c.nom)}">DUPONT</dd>
+                                <dt>Prénoms</dt><dd th:text="${c.prenom}">Jean</dd>
+                                <dt>Né(e) le</dt><dd th:text="${c.dateNaissance != null ? #temporals.format(c.dateNaissance, 'dd/MM/yyyy') : '—'} + ${c.lieuNaissance != null and !c.lieuNaissance.isEmpty() ? ' à ' + c.lieuNaissance : ''}">01/01/2012 à Abidjan</dd>
+                                <dt>Sexe</dt><dd th:text="${c.sexe != null and !c.sexe.isEmpty() ? c.sexe : '—'} + ${c.nationalite != null and !c.nationalite.isEmpty() ? '  ·  ' + c.nationalite : ''}">M · Ivoirienne</dd>
+                                <dt th:text="${c.filiere != null} ? 'Filière' : 'Classe'">Classe</dt>
+                                <dd class="fort" th:text="${c.filiere != null} ? ${c.filiere + (c.niveau != null ? ' · ' + c.niveau : '')} : ${c.classe != null ? c.classe : '—'}">6e A</dd>
+                            </dl>
+                        </div>
+                        <div class="qr" th:utext="${c.qrSvg}"></div>
+                    </div>
+                    <footer class="pied">
+                        <span th:text="'Valable jusqu\'au ' + ${#temporals.format(entete.validite, 'dd/MM/yyyy')}">Valable jusqu'au 31/08/2027</span>
+                    </footer>
+                </article>
+
+                <!-- Verso -->
+                <article class="mt-carte verso" th:classappend="${entete.ivoirien} ? 'ci'" aria-label="Verso de la carte">
+                    <div class="v-haut">
+                        <b th:text="${entete.etablissement}">Lycée moderne</b>
+                        <span th:if="${entete.adresse != null and !entete.adresse.isEmpty()}" th:text="${entete.adresse} + (${entete.ville != null and !entete.ville.isEmpty()} ? ', ' + ${entete.ville} : '')">Adresse</span>
+                        <span th:if="${entete.telephone != null and !entete.telephone.isEmpty()}" th:text="'Tél. ' + ${entete.telephone} + (${entete.email != null and !entete.email.isEmpty()} ? ' · ' + ${entete.email} : '')">Tél.</span>
+                    </div>
+                    <dl class="v-contact">
+                        <dt>En cas d'urgence, prévenir</dt>
+                        <dd th:text="${c.contactNom != null and !c.contactNom.isEmpty()} ? ${c.contactNom} + (${c.contactTelephone != null and !c.contactTelephone.isEmpty()} ? ' · ' + ${c.contactTelephone} : '') : '……………………………………'">Parent · téléphone</dd>
+                    </dl>
+                    <p class="v-texte">Cette carte est strictement personnelle. Elle doit être présentée à toute réquisition. Toute personne qui la trouve est priée de la rapporter à l'établissement.</p>
+                    <div class="v-bas">
+                        <span th:text="'Fait à ' + (${entete.ville != null and !entete.ville.isEmpty()} ? ${entete.ville} : '…………') + ', le ' + ${#temporals.format(#temporals.createToday(), 'dd/MM/yyyy')}">Fait à Abidjan</span>
+                        <div class="v-sign"><span>Le Chef d'établissement</span><i class="cachet" aria-hidden="true"></i></div>
+                    </div>
+                </article>
             </div>
-            <footer class="pied">
-                <span>N° <b th:text="${c.numero}">STU2026001</b></span>
-                <span th:text="'Valable jusqu\'au ' + ${#temporals.format(entete.validite, 'dd/MM/yyyy')}">Valable jusqu'au 31/08/2027</span>
-            </footer>
-        </article>
+
+            <!-- Photo : modifiable depuis la carte -->
+            <form class="mt-carte-photo" th:action="@{'/carte/' + ${c.id} + '/photo'}" method="post" enctype="multipart/form-data">
+                <input type="hidden" name="retour" th:value="${ici}">
+                <div>
+                    <b th:text="${c.prenom} + ' ' + ${c.nom}">Jean DUPONT</b>
+                    <span th:text="${c.photoUrl == null} ? 'Pas encore de photo : ajoutez-en une, de face, sur fond clair.' : 'Photo d\'identité de face, sur fond clair.'">Pas encore de photo</span>
+                </div>
+                <label class="mt-btn2" th:for="'photo' + ${c.id}"><i class="fas fa-camera"></i>
+                    <th:block th:text="${c.photoUrl == null} ? 'Ajouter une photo' : 'Changer la photo'">Ajouter une photo</th:block></label>
+                <input type="file" class="mt-sr" th:id="'photo' + ${c.id}" name="photo" accept="image/jpeg,image/png,image/webp" onchange="this.form.submit()">
+            </form>
+        </section>
     </div>
+
+    <p class="mt-carte-aide" th:if="${!cartes.empty}"><i class="fas fa-circle-info"></i>
+        Format carte bancaire (85,6 × 54 mm), recto et verso. Imprimez à 100 % (sans « ajuster à la page ») sur papier cartonné, puis découpez et collez les deux faces.</p>
 </main>
 <th:block th:replace="~{fragments/layout :: scripts}"></th:block>
 </body>

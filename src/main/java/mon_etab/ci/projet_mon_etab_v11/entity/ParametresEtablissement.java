@@ -27,6 +27,10 @@ public class ParametresEtablissement {
     private String telephone;
     private String email;
     private String siteWeb;
+    /** Direction régionale de l'éducation (DRENA en Côte d'Ivoire), imprimée sur la carte scolaire. */
+    private String directionRegionale;
+    /** Code officiel de l'établissement attribué par le ministère. */
+    private String codeEtablissement;
 
     @Enumerated(EnumType.STRING)
     private mon_etab.ci.projet_mon_etab_v11.enums.TypeEtablissement typeEtablissement;

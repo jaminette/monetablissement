@@ -4,15 +4,15 @@
 <body class="mt">
 <header th:replace="~{fragments/layout :: appbar('enseignant', 'appel')}"></header>
 <div class="mt-control"><div class="in">
-    <div class="mt-crumbs"><span class="cur">Appel</span></div>
-    <span class="mt-pill" th:text="${#temporals.format(#temporals.createNow(), 'EEEE d MMMM', #locale)}">jeudi 4 décembre</span>
-    <div class="mt-actions" style="margin-left:auto">
+    <div class="mt-crumbs"><a th:href="@{/}">Accueil</a><span class="sep">/</span><span class="cur">Faire l'appel</span></div>
+    <div class="mt-actions" style="margin-left:auto" th:if="${cours != null and !cours.empty}">
+        <button type="button" class="mt-btn2" id="tousPresents" disabled><i class="fas fa-check-double"></i>Tout le monde présent</button>
         <button type="button" class="mt-btn" id="valider" disabled><i class="fas fa-check"></i>Valider l'appel</button>
     </div>
 </div></div>
 <main class="mt-page" th:with="jours=${ {'MONDAY':'Lundi','TUESDAY':'Mardi','WEDNESDAY':'Mercredi','THURSDAY':'Jeudi','FRIDAY':'Vendredi','SATURDAY':'Samedi','SUNDAY':'Dimanche'} }">
     <th:block th:replace="~{fragments/layout :: flash}"></th:block>
-    <div id="retour"></div>
+    <div id="retour" aria-live="polite"></div>
 
     <section class="mt-card" th:if="${cours == null or cours.empty}">
         <div class="mt-empty"><div class="ic"><i class="fas fa-clipboard-check"></i></div>
@@ -20,30 +20,32 @@
     </section>
 
     <th:block th:if="${cours != null and !cours.empty}">
-        <section class="mt-card mb-3">
-            <div class="mt-card-b d-flex flex-wrap gap-3 align-items-end">
-                <div class="mt-field" style="flex:1 1 360px"><label for="cours">Cours</label>
-                    <select class="form-select" id="cours">
-                        <option value="">Choisir le cours…</option>
-                        <option th:each="c : ${cours}" th:value="${c.id}"
-                                th:text="${(c.matiere != null ? c.matiere.nom : 'Cours') + ' · ' + (c.classe != null ? c.classe.nom : '') + ' · ' + (c.jour != null ? jours[c.jour.name()] : '') + (c.heureDebut != null ? ' ' + #temporals.format(c.heureDebut, 'HH:mm') : '')}">Maths · 6ème A · Lundi 08:00</option>
-                    </select></div>
-                <div class="mt-seg" id="compteurs" hidden>
-                    <span class="on" style="cursor:default">Présents <b id="nP">0</b></span>
-                    <span style="cursor:default">Absents <b id="nA">0</b></span>
-                    <span style="cursor:default">Retards <b id="nR">0</b></span>
-                </div>
+        <div class="mt-appel-tete">
+            <div style="min-width:0">
+                <h1 class="mt-h1" id="titre">Appel</h1>
+                <p class="mt-sub" id="detail" th:text="${#strings.capitalize(#temporals.format(#temporals.createNow(), 'EEEE d MMMM', #locale))}">Mercredi 9 décembre</p>
             </div>
-        </section>
+            <div class="mt-field mt-appel-cours">
+                <label for="cours">Cours</label>
+                <select class="form-select" id="cours">
+                    <option value="">Choisir le cours…</option>
+                    <option th:each="c : ${cours}" th:value="${c.id}" th:selected="${coursChoisi != null and coursChoisi == c.id}"
+                            th:attr="data-classe=${c.classe != null ? c.classe.nom : ''},data-matiere=${c.matiere != null ? c.matiere.nom : 'Cours'},data-horaire=${c.heureDebut != null ? #temporals.format(c.heureDebut, 'HH:mm') + '–' + #temporals.format(c.heureDebut.plusMinutes(c.dureeEnMinutes), 'HH:mm') : ''},data-salle=${c.salle != null ? c.salle : ''}"
+                            th:text="${(c.matiere != null ? c.matiere.nom : 'Cours') + ' · ' + (c.classe != null ? c.classe.nom : '') + ' · ' + (c.jour != null ? jours[c.jour.name()] : '') + (c.heureDebut != null ? ' ' + #temporals.format(c.heureDebut, 'HH:mm') : '')}">Maths · 6e A · Lundi 08:00</option>
+                </select>
+            </div>
+        </div>
 
-        <section class="mt-card" id="liste" hidden>
-            <div class="mt-card-h">
-                <h2><i class="fas fa-users"></i>Liste d'appel</h2>
-                <div class="mt-actions"><button type="button" class="mt-btn2 sm" id="tousPresents"><i class="fas fa-check-double"></i>Tous présents</button></div>
-            </div>
-            <div class="mt-scroll"><table class="mt-table"><thead><tr><th>Nom</th><th class="act">Présence</th></tr></thead><tbody id="corps"></tbody></table></div>
-        </section>
-        <section class="mt-card" id="vide"><div class="mt-empty"><p class="mb-0">Choisissez un cours pour afficher la liste d'appel.</p></div></section>
+        <div class="mt-appel-barre" id="compteurs" hidden>
+            <span class="mt-appel-compte"><i class="pt p"></i>Présents <b id="nP">0</b></span>
+            <span class="mt-appel-compte"><i class="pt a"></i>Absents <b id="nA">0</b></span>
+            <span class="mt-appel-compte"><i class="pt r"></i>En retard <b id="nR">0</b></span>
+            <span class="aide">Touchez un élève pour changer son statut. Les familles des absents sont prévenues à la validation.</span>
+        </div>
+
+        <div class="mt-appel-grille" id="grille"></div>
+        <section class="mt-card" id="vide"><div class="mt-empty"><div class="ic"><i class="fas fa-clipboard-check"></i></div>
+            <p class="mb-0">Choisissez un cours pour afficher la liste d'appel.</p></div></section>
     </th:block>
 </main>
 <th:block th:replace="~{fragments/layout :: scripts}"></th:block>
@@ -51,45 +53,69 @@
 (function () {
     var select = document.getElementById('cours');
     if (!select) return;
-    var corps = document.getElementById('corps'), valider = document.getElementById('valider');
-    var STATUTS = [ ['PRESENT', 'Présent'], ['ABSENT', 'Absent'], ['RETARD', 'Retard'] ];
-    function echapper(t) { var d = document.createElement('div'); d.textContent = t || ''; return d.innerHTML; }
-    function compter() {
-        var n = { PRESENT: 0, ABSENT: 0, RETARD: 0 };
-        corps.querySelectorAll('input:checked').forEach(function (i) { n[i.value]++; });
-        document.getElementById('nP').textContent = n.PRESENT;
-        document.getElementById('nA').textContent = n.ABSENT;
-        document.getElementById('nR').textContent = n.RETARD;
-        corps.querySelectorAll('.mt-seg').forEach(function (g) {
-            g.querySelectorAll('label').forEach(function (l) { l.classList.toggle('on', l.querySelector('input').checked); });
-        });
-    }
+    var grille = document.getElementById('grille'), valider = document.getElementById('valider'), tous = document.getElementById('tousPresents');
+    var detailInitial = document.getElementById('detail').textContent;
+    var SUIVANT = { PRESENT: 'ABSENT', ABSENT: 'RETARD', RETARD: 'PRESENT' };
+    var LIBELLE = { PRESENT: 'Présent', ABSENT: 'Absent', RETARD: 'En retard' };
+    function echapper(t) { var d = document.createElement('div'); d.textContent = t == null ? '' : t; return d.innerHTML; }
     function message(texte, classe) {
         document.getElementById('retour').innerHTML = '<div class="mt-alert ' + classe + '"><i class="fas fa-circle-info"></i><div>' + echapper(texte) + '</div></div>';
     }
-    select.addEventListener('change', function () {
+    function appliquer(carte, statut) {
+        carte.dataset.statut = statut;
+        carte.className = 'mt-appel-eleve ' + statut.toLowerCase();
+        carte.querySelector('.st').textContent = LIBELLE[statut];
+        carte.setAttribute('aria-label', carte.dataset.nom + ' : ' + LIBELLE[statut] + '. Activer pour changer.');
+    }
+    function compter() {
+        var n = { PRESENT: 0, ABSENT: 0, RETARD: 0 };
+        grille.querySelectorAll('[data-statut]').forEach(function (c) { n[c.dataset.statut]++; });
+        document.getElementById('nP').textContent = n.PRESENT;
+        document.getElementById('nA').textContent = n.ABSENT;
+        document.getElementById('nR').textContent = n.RETARD;
+    }
+    function entete() {
+        var o = select.options[select.selectedIndex];
+        if (!select.value) { document.getElementById('titre').textContent = 'Appel'; document.getElementById('detail').textContent = detailInitial; return; }
+        document.getElementById('titre').textContent = 'Appel · ' + o.dataset.classe;
+        document.getElementById('detail').textContent = [o.dataset.matiere, detailInitial, o.dataset.horaire, o.dataset.salle ? 'Salle ' + o.dataset.salle : '']
+            .filter(Boolean).join(' · ');
+    }
+    function charger() {
         document.getElementById('retour').innerHTML = '';
-        if (!select.value) { document.getElementById('liste').hidden = true; document.getElementById('vide').hidden = false; valider.disabled = true; return; }
+        entete();
+        if (!select.value) {
+            grille.innerHTML = ''; document.getElementById('vide').hidden = false; document.getElementById('compteurs').hidden = true;
+            valider.disabled = true; tous.disabled = true; return;
+        }
+        grille.innerHTML = '<p class="mt-muted">Chargement…</p>';
         fetch('/enseignant/appel/cours/' + select.value + '/eleves').then(function (r) { return r.json(); }).then(function (eleves) {
-            corps.innerHTML = eleves.map(function (e) {
-                return '<tr data-eleve="' + e.id + '"><td><div class="mt-t1">' + echapper(e.prenom + ' ' + e.nom) + '</div><div class="mt-t2">' + echapper(e.email) + '</div></td>'
-                    + '<td class="act"><div class="mt-seg" role="radiogroup">' + STATUTS.map(function (s, i) {
-                        return '<label><input type="radio" class="mt-sr" name="s' + e.id + '" value="' + s[0] + '"' + (i === 0 ? ' checked' : '') + '>' + s[1] + '</label>';
-                    }).join('') + '</div></td></tr>';
-            }).join('') || '<tr><td colspan="2" class="mt-muted">Aucun inscrit dans cette classe.</td></tr>';
-            document.getElementById('liste').hidden = false; document.getElementById('vide').hidden = true;
-            document.getElementById('compteurs').hidden = false;
-            valider.disabled = eleves.length === 0;
+            grille.innerHTML = eleves.map(function (e) {
+                var nom = (e.prenom || '') + ' ' + (e.nom || '');
+                var ini = ((e.prenom || ' ')[0] + (e.nom || ' ')[0]).trim().toUpperCase();
+                var av = e.photo ? '<img src="' + echapper(e.photo) + '" alt="">' : echapper(ini);
+                return '<button type="button" class="mt-appel-eleve present" data-eleve="' + e.id + '" data-statut="PRESENT" data-nom="' + echapper(nom) + '">'
+                    + '<span class="av">' + av + '</span><span class="tx"><span class="nm">' + echapper(nom) + '</span><span class="st">Présent</span></span></button>';
+            }).join('') || '<p class="mt-muted">Aucun inscrit dans cette classe.</p>';
+            grille.querySelectorAll('[data-statut]').forEach(function (c) { appliquer(c, 'PRESENT'); });
+            document.getElementById('vide').hidden = true;
+            document.getElementById('compteurs').hidden = eleves.length === 0;
+            valider.disabled = eleves.length === 0; tous.disabled = eleves.length === 0;
             compter();
-        }).catch(function () { message('Impossible de charger la liste des élèves.', 'late'); });
+        }).catch(function () { grille.innerHTML = ''; message('Impossible de charger la liste des élèves.', 'late'); });
+    }
+    select.addEventListener('change', charger);
+    grille.addEventListener('click', function (e) {
+        var c = e.target.closest('[data-statut]');
+        if (!c) return;
+        appliquer(c, SUIVANT[c.dataset.statut]); compter();
     });
-    corps.addEventListener('change', compter);
-    document.getElementById('tousPresents').addEventListener('click', function () {
-        corps.querySelectorAll('input[value="PRESENT"]').forEach(function (i) { i.checked = true; }); compter();
+    tous.addEventListener('click', function () {
+        grille.querySelectorAll('[data-statut]').forEach(function (c) { appliquer(c, 'PRESENT'); }); compter();
     });
     valider.addEventListener('click', function () {
-        var eleves = Array.prototype.map.call(corps.querySelectorAll('tr[data-eleve]'), function (tr) {
-            return { eleveId: Number(tr.dataset.eleve), statut: tr.querySelector('input:checked').value };
+        var eleves = Array.prototype.map.call(grille.querySelectorAll('[data-statut]'), function (c) {
+            return { eleveId: Number(c.dataset.eleve), statut: c.dataset.statut };
         });
         valider.disabled = true;
         fetch('/enseignant/appel/faire', { method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -99,6 +125,7 @@
             .catch(function () { message('Échec de l’enregistrement de l’appel.', 'late'); })
             .finally(function () { valider.disabled = false; });
     });
+    if (select.value) charger();
 })();
 </script>
 </body>

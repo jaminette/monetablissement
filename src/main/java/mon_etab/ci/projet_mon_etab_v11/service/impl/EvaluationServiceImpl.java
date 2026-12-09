@@ -487,7 +487,9 @@ public class EvaluationServiceImpl implements EvaluationService {
                         "elevePrenom", note.getEleve().getPrenom(),
                         "note", note.getNoteObtenue() != null ? note.getNoteObtenue() : "",
                         "statut", note.getStatut().name(),
-                        "appreciation", note.getAppreciation() != null ? note.getAppreciation() : ""
+                        "appreciation", note.getAppreciation() != null ? note.getAppreciation() : "",
+                        "photo", java.util.Objects.requireNonNullElse(
+                                mon_etab.ci.projet_mon_etab_v11.service.PhotoService.url(note.getEleve().getPhotoPath()), "")
                     );
                 })
                 .collect(Collectors.toList());
@@ -518,6 +520,12 @@ public class EvaluationServiceImpl implements EvaluationService {
                     noteEvaluation.setNoteObtenue(BigDecimal.valueOf(noteValue));
                     noteEvaluation.setStatut(NoteEvaluation.StatutNote.NOTEE);
                     noteEvaluation.genererAppreciation(); // Génération automatique
+                    Object saisie = noteMap.get("appreciation");
+                    if (saisie != null && !saisie.toString().isBlank()) {
+                        // Appréciation écrite par l'enseignant : elle remplace l'appréciation automatique
+                        String texte = saisie.toString().trim();
+                        noteEvaluation.setAppreciation(texte.length() > 255 ? texte.substring(0, 255) : texte);
+                    }
                 } else {
                     // Note vide = élève absent
                     noteEvaluation.setNoteObtenue(null);
