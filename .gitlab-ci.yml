@@ -15,7 +15,7 @@ build-uat-image:
     refs:
       - dev
   script:
-    - mvn compile com.google.cloud.tools:jib-maven-plugin:3.4.6:build -Dimage=$Docker_image -Djib.to.auth.username=$CI_REGISTRY_USER -Djib.to.auth.password=$CI_REGISTRY_PASSWORD
+    - cd backend && mvn compile com.google.cloud.tools:jib-maven-plugin:3.4.6:build -Dimage=$Docker_image -Djib.to.auth.username=$CI_REGISTRY_USER -Djib.to.auth.password=$CI_REGISTRY_PASSWORD
 
 
 deploy-uat-image:
@@ -55,7 +55,7 @@ build-prod-image:
     refs:
       - main
   script:
-    - mvn compile com.google.cloud.tools:jib-maven-plugin:3.4.6:build -Dimage=$Docker_image -Djib.to.auth.username=$CI_REGISTRY_USER -Djib.to.auth.password=$CI_REGISTRY_PASSWORD
+    - cd backend && mvn compile com.google.cloud.tools:jib-maven-plugin:3.4.6:build -Dimage=$Docker_image -Djib.to.auth.username=$CI_REGISTRY_USER -Djib.to.auth.password=$CI_REGISTRY_PASSWORD
 
 
 deploy-prod-image:

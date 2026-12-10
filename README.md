@@ -6,14 +6,27 @@ Application Spring Boot 3.5 (Java 17) de gestion d'établissement scolaire avec 
 
 - Java 17+
 - PostgreSQL (base `monetablissement`)
+- Node.js n'est pas obligatoire : Maven installe sa propre copie dans `frontend/node`
+
+## Organisation
+
+```
+backend/    Spring Boot : API, sécurité, pages du serveur (Thymeleaf)
+frontend/   Angular : nouvelle interface, servie par le backend sous /app
+demarrer.sh Lance tout en une commande (demarrer.cmd sous Windows)
+```
+
+La migration vers Angular se fait espace par espace. L'espace **Direction** (tableau de bord,
+élèves, journal des actions) est déjà en Angular ; les autres pages restent servies par le
+serveur en attendant, avec la même session et la même charte.
 
 ## Configuration
 
 Les secrets ne sont **pas** dans le code. Ils sont lus depuis des variables d'environnement,
-ou en local depuis un fichier `.env` à la racine (ignoré par git) :
+ou en local depuis un fichier `.env` dans `backend/` (ignoré par git) :
 
 ```bash
-cp .env.example .env   # puis remplir les valeurs
+cp backend/.env.example backend/.env   # puis remplir les valeurs
 ```
 
 | Variable | Rôle |
@@ -33,10 +46,19 @@ cp .env.example .env   # puis remplir les valeurs
 ## Lancer en local
 
 ```bash
-./mvnw spring-boot:run
+./demarrer.sh
 ```
 
-L'application démarre sur http://localhost:8080 (Swagger : http://localhost:8080/swagger-ui.html).
+Maven construit Angular puis démarre Spring Boot : tout est sur http://localhost:8080
+(application Angular : http://localhost:8080/app/, Swagger : http://localhost:8080/swagger-ui.html).
+
+Pour travailler sur l'interface avec rechargement instantané, lancez le backend puis :
+
+```bash
+cd frontend && npm start     # http://localhost:4200/app/, appels relayés vers le port 8080
+```
+
+Pour ne compiler que le Java : `./mvnw -Dfront.skip=true …` dans `backend/`.
 
 ## Sécurité
 
@@ -56,7 +78,7 @@ curl -H "Authorization: Bearer $TOKEN" localhost:8080/api/eleves
 ## Tests
 
 ```bash
-./mvnw test
+cd backend && ./mvnw test
 ```
 
 Les tests utilisent une base H2 en mémoire (profil `test`) : PostgreSQL n'est pas nécessaire.

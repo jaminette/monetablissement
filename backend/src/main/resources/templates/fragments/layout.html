@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<!--
+  Mise en page commune Smart Academy (style « Ardoise » : barre latérale, couleur par rôle).
+  Utilisation dans une page :
+    <head th:replace="~{fragments/layout :: head('Élèves')}"></head>
+    <body class="mt">
+      <header th:replace="~{fragments/layout :: appbar('dirigeant', 'eleves')}"></header>
+      ...
+      <th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+    </body>
+-->
+
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${title} + ' · Smart Academy'">Smart Academy</title>
+    <link rel="icon" th:href="@{/favicon.ico}" sizes="48x48">
+    <link rel="icon" th:href="@{/images/icone.svg}" type="image/svg+xml">
+    <link rel="apple-touch-icon" th:href="@{/images/apple-touch-icon.png}">
+    <link rel="manifest" th:href="@{/images/site.webmanifest}">
+    <meta name="theme-color" content="#1F3FBF">
+    <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+    <link th:href="@{/css/monetab.css}" rel="stylesheet">
+    <link th:href="@{/css/ardoise.css}" rel="stylesheet">
+</head>
+
+<!-- Feuilles de style et jeton CSRF seuls (pages qui gardent leur propre <head>) -->
+<th:block th:fragment="ressources">
+    <link rel="icon" th:href="@{/favicon.ico}" sizes="48x48">
+    <link rel="icon" th:href="@{/images/icone.svg}" type="image/svg+xml">
+    <link rel="apple-touch-icon" th:href="@{/images/apple-touch-icon.png}">
+    <link rel="manifest" th:href="@{/images/site.webmanifest}">
+    <meta name="theme-color" content="#1F3FBF">
+    <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+    <link th:href="@{/css/monetab.css}" rel="stylesheet">
+    <link th:href="@{/css/ardoise.css}" rel="stylesheet">
+</th:block>
+
+<!-- ── Barre latérale (style « Ardoise ») : établissement, menu du rôle, utilisateur ─────────────
+     Garde la signature appbar(espace, actif) : toutes les pages l'utilisent déjà. La couleur du rôle
+     est appliquée à toute la page via data-espace (voir ardoise.css). -->
+<header th:fragment="appbar(espace, actif)" class="mt-shell" th:attr="data-espace=${espace}">
+    <div class="mt-topmob">
+        <button type="button" class="mt-burger" aria-controls="mtSide" aria-expanded="false" aria-label="Ouvrir le menu"
+                onclick="document.body.classList.toggle('mt-side-ouvert');this.setAttribute('aria-expanded',document.body.classList.contains('mt-side-ouvert'))">
+            <i class="fas fa-bars"></i></button>
+        <a th:href="@{/}" class="mt-side-brand"><span class="ic"><i class="fas fa-graduation-cap"></i></span>
+            <span class="nm" th:text="${nomEtablissement != null} ? ${nomEtablissement} : 'Smart Academy'">Smart Academy</span></a>
+        <a class="mt-cloche-b ms-auto" th:if="${moi != null and moi.id != null}" th:href="@{/notifications}" aria-label="Notifications"><i class="far fa-bell"></i>
+            <b class="nb" th:if="${moi.nonLues > 0}" th:text="${moi.nonLues > 99} ? '99+' : ${moi.nonLues}">3</b></a>
+    </div>
+    <div class="mt-side-voile" onclick="document.body.classList.remove('mt-side-ouvert')"></div>
+    <!-- Cloche des notifications, en haut à droite -->
+    <div class="dropdown mt-cloche mt-cloche-fixe" th:if="${moi != null and moi.id != null}">
+        <button type="button" class="mt-cloche-b" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-bs-offset="0,8" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false"
+                th:aria-label="'Notifications' + (${moi.nonLues > 0} ? ', ' + ${moi.nonLues} + ' non lue(s)' : '')">
+            <i class="far fa-bell"></i>
+            <b class="nb" th:if="${moi.nonLues > 0}" th:text="${moi.nonLues > 99} ? '99+' : ${moi.nonLues}">3</b></button>
+        <div class="dropdown-menu dropdown-menu-end mt-notif-panneau" th:data-url="@{/notifications/panneau}" th:data-lire="@{/notifications/lire-tout}">
+            <div class="mt-notif-charge"><i class="fas fa-circle-notch fa-spin"></i></div></div>
+    </div>
+    <aside class="mt-side" id="mtSide" aria-label="Menu principal">
+        <a th:href="@{/}" class="mt-side-brand">
+            <span class="ic"><i class="fas fa-graduation-cap"></i></span>
+            <span class="nm"><b>MonEtab</b><small th:text="${nomEtablissement != null} ? ${nomEtablissement} : 'Smart Academy'">Smart Academy</small></span>
+        </a>
+        <span class="mt-side-role" th:text="${espace == 'dirigeant'} ? (${moi != null and !moi.admin} ? 'Espace Administration' : 'Espace Direction') : (${espace == 'enseignant'} ? 'Espace Enseignant' : (${espace == 'parent'} ? 'Espace Parent' : 'Espace ' + (${libEleve != null} ? ${libEleve} : 'Élève')))">Espace Direction</span>
+
+        <nav class="mt-side-nav">
+            <th:block th:if="${espace == 'dirigeant'}">
+                <a th:if="${moi == null or moi.peut('PILOTAGE')}" th:href="@{/app/direction}" th:classappend="${actif == 'dashboard'} ? 'on'"><i class="fas fa-chart-pie"></i><span>Tableau de bord</span><b class="mt-nav-nb" th:if="${badges != null and badges['/dirigeant/dashboard'] != null}" th:text="${badges['/dirigeant/dashboard'] > 99} ? '99+' : ${badges['/dirigeant/dashboard']}">1</b></a>
+                <a th:if="${moi == null or moi.peut('PILOTAGE')}" th:href="@{/dirigeant/statistiques}" th:classappend="${actif == 'statistiques'} ? 'on'"><i class="fas fa-chart-column"></i><span>Statistiques</span><b class="mt-nav-nb" th:if="${badges != null and badges['/dirigeant/statistiques'] != null}" th:text="${badges['/dirigeant/statistiques'] > 99} ? '99+' : ${badges['/dirigeant/statistiques']}">1</b></a>
+                <div class="grp">Scolarité</div>
+                <a th:if="${moi == null or moi.peut('ELEVES')}" th:href="@{/app/direction/eleves}" th:classappend="${actif == 'eleves'} ? 'on'"><i class="fas fa-user-graduate"></i><span th:text="${libEleves != null} ? ${libEleves} : 'Élèves'">Élèves</span><b class="mt-nav-nb" th:if="${badges != null and badges['/dirigeant/eleves'] != null}" th:text="${badges['/dirigeant/eleves'] > 99} ? '99+' : ${badges['/dirigeant/eleves']}">1</b></a>
+                <a th:if="${moi == null or moi.peut('PEDAGOGIE')}" th:href="@{/dirigeant/filieres}" th:classappend="${actif == 'filieres'} ? 'on'"><i class="fas fa-sitemap"></i><span>Filières</span><b class="mt-nav-nb" th:if="${badges != null and badges['/dirigeant/filieres'] != null}" th:text="${badges['/dirigeant/filieres'] > 99} ? '99+' : ${badges['/dirigeant/filieres']}">1</b></a>
+                <a th:if="${moi == null or moi.peut('PEDAGOGIE')}" th:href="@{/dirigeant/classes}" th:classappend="${actif == 'classes'} ? 'on'"><i class="fas fa-door-open"></i><span>Classes</span><b class="mt-nav-nb" th:if="${badges != null and badges['/dirigeant/classes'] != null}" th:text="${badges['/dirigeant/classes'] > 99} ? '99+' : ${badges['/dirigeant/classes']}">1</b></a>
+                <a th:if="${moi == null or moi.peut('PEDAGOGIE')}" th:href="@{/dirigeant/matieres}" th:classappend="${actif == 'matieres'} ? 'on'"><i class="fas fa-layer-group"></i><span>Matières</span><b class="mt-nav-nb" th:if="${badges != null and badges['/dirigeant/matieres'] != null}" th:text="${badges['/dirigeant/matieres'] > 99} ? '99+' : ${badges['/dirigeant/matieres']}">1</b></a>
+                <a th:if="${moi == null or moi.peut('PEDAGOGIE')}" th:href="@{/dirigeant/cours}" th:classappend="${actif == 'cours'} ? 'on'"><i class="fas fa-book-open"></i><span>Cours</span><b class="mt-nav-nb" th:if="${badges != null and badges['/dirigeant/cours'] != null}" th:text="${badges['/dirigeant/cours'] > 99} ? '99+' : ${badges['/dirigeant/cours']}">1</b></a>
+                <a th:if="${moi == null or moi.peut('PEDAGOGIE')}" th:href="@{/dirigeant/cours/emploi-du-temps}" th:classappend="${actif == 'edt'} ? 'on'"><i class="fas fa-calendar-week"></i><span>Emplois du temps</span><b class="mt-nav-nb" th:if="${badges != null and badges['/dirigeant/cours/emploi-du-temps'] != null}" th:text="${badges['/dirigeant/cours/emploi-du-temps'] > 99} ? '99+' : ${badges['/dirigeant/cours/emploi-du-temps']}">1</b></a>
+                <div class="grp">Personnes</div>
+                <a th:if="${moi == null or moi.peut('PERSONNEL')}" th:href="@{/dirigeant/enseignants}" th:classappend="${actif == 'enseignants'} ? 'on'"><i class="fas fa-chalkboard-user"></i><span>Enseignants</span><b class="mt-nav-nb" th:if="${badges != null and badges['/dirigeant/enseignants'] != null}" th:text="${badges['/dirigeant/enseignants'] > 99} ? '99+' : ${badges['/dirigeant/enseignants']}">1</b></a>
+                <a th:if="${moi == null or moi.peut('PERSONNEL')}" th:href="@{/dirigeant/vacations}" th:classappend="${actif == 'vacations'} ? 'on'"><i class="fas fa-business-time"></i><span>Vacations</span><b class="mt-nav-nb" th:if="${badges != null and badges['/dirigeant/vacations'] != null}" th:text="${badges['/dirigeant/vacations'] > 99} ? '99+' : ${badges['/dirigeant/vacations']}">1</b></a>
+                <a th:if="${moi == null or moi.admin}" th:href="@{/dirigeant/personnel}" th:classappend="${actif == 'personnel'} ? 'on'"><i class="fas fa-id-badge"></i><span>Personnel et accès</span><b class="mt-nav-nb" th:if="${badges != null and badges['/dirigeant/personnel'] != null}" th:text="${badges['/dirigeant/personnel'] > 99} ? '99+' : ${badges['/dirigeant/personnel']}">1</b></a>
+                <a th:if="${moi == null or moi.peut('ELEVES')}" th:href="@{/dirigeant/parents}" th:classappend="${actif == 'parents'} ? 'on'"><i class="fas fa-people-roof"></i><span>Parents</span><b class="mt-nav-nb" th:if="${badges != null and badges['/dirigeant/parents'] != null}" th:text="${badges['/dirigeant/parents'] > 99} ? '99+' : ${badges['/dirigeant/parents']}">1</b></a>
+                <div class="grp">Vie scolaire</div>
+                <a th:if="${moi == null or moi.peut('VIE_SCOLAIRE')}" th:href="@{/dirigeant/discipline}" th:classappend="${actif == 'discipline'} ? 'on'"><i class="fas fa-scale-balanced"></i><span>Discipline</span><b class="mt-nav-nb" th:if="${badges != null and badges['/dirigeant/discipline'] != null}" th:text="${badges['/dirigeant/discipline'] > 99} ? '99+' : ${badges['/dirigeant/discipline']}">1</b></a>
+                <a th:if="${moi == null or moi.peut('VIE_SCOLAIRE')}" th:href="@{/dirigeant/cahier}" th:classappend="${actif == 'cahier'} ? 'on'"><i class="fas fa-book"></i><span>Cahiers de textes</span><b class="mt-nav-nb" th:if="${badges != null and badges['/dirigeant/cahier'] != null}" th:text="${badges['/dirigeant/cahier'] > 99} ? '99+' : ${badges['/dirigeant/cahier']}">1</b></a>
+                <a th:if="${moi == null or moi.peut('PEDAGOGIE')}" th:href="@{/dirigeant/conseil}" th:classappend="${actif == 'conseil'} ? 'on'"><i class="fas fa-users-rectangle"></i><span>Conseils de classe</span><b class="mt-nav-nb" th:if="${badges != null and badges['/dirigeant/conseil'] != null}" th:text="${badges['/dirigeant/conseil'] > 99} ? '99+' : ${badges['/dirigeant/conseil']}">1</b></a>
+                <div class="grp">Gestion</div>
+                <a th:if="${moi == null or moi.peut('ELEVES')}" th:href="@{/dirigeant/inscriptions}" th:classappend="${actif == 'inscriptions'} ? 'on'"><i class="fas fa-file-signature"></i><span>Inscriptions</span><b class="mt-nav-nb" th:if="${badges != null and badges['/dirigeant/inscriptions'] != null}" th:text="${badges['/dirigeant/inscriptions'] > 99} ? '99+' : ${badges['/dirigeant/inscriptions']}">1</b></a>
+                <a th:if="${moi == null or moi.peut('FINANCES')}" th:href="@{/dirigeant/scolarite}" th:classappend="${actif == 'scolarite'} ? 'on'"><i class="fas fa-coins"></i><span>Scolarité et caisse</span><b class="mt-nav-nb" th:if="${badges != null and badges['/dirigeant/scolarite'] != null}" th:text="${badges['/dirigeant/scolarite'] > 99} ? '99+' : ${badges['/dirigeant/scolarite']}">1</b></a>
+                <a th:if="${moi == null or moi.peut('FINANCES')}" th:href="@{/dirigeant/banque}" th:classappend="${actif == 'banque'} ? 'on'"><i class="fas fa-building-columns"></i><span>Banque</span><b class="mt-nav-nb" th:if="${badges != null and badges['/dirigeant/banque'] != null}" th:text="${badges['/dirigeant/banque'] > 99} ? '99+' : ${badges['/dirigeant/banque']}">1</b></a>
+                <a th:if="${moi == null or moi.peut('PEDAGOGIE')}" th:href="@{/dirigeant/bulletins}" th:classappend="${actif == 'bulletins'} ? 'on'"><i class="fas fa-file-lines"></i><span>Bulletins</span><b class="mt-nav-nb" th:if="${badges != null and badges['/dirigeant/bulletins'] != null}" th:text="${badges['/dirigeant/bulletins'] > 99} ? '99+' : ${badges['/dirigeant/bulletins']}">1</b></a>
+                <a th:if="${moi == null or moi.peut('PEDAGOGIE')}" th:href="@{/dirigeant/bareme}" th:classappend="${actif == 'bareme'} ? 'on'"><i class="fas fa-ruler"></i><span>Barème et notation</span><b class="mt-nav-nb" th:if="${badges != null and badges['/dirigeant/bareme'] != null}" th:text="${badges['/dirigeant/bareme'] > 99} ? '99+' : ${badges['/dirigeant/bareme']}">1</b></a>
+                <a th:if="${moi == null or moi.peut('PEDAGOGIE')}" th:href="@{/dirigeant/annees}" th:classappend="${actif == 'annees'} ? 'on'"><i class="fas fa-calendar-days"></i><span>Années scolaires</span><b class="mt-nav-nb" th:if="${badges != null and badges['/dirigeant/annees'] != null}" th:text="${badges['/dirigeant/annees'] > 99} ? '99+' : ${badges['/dirigeant/annees']}">1</b></a>
+                <a th:if="${moi == null or moi.admin}" th:href="@{/dirigeant/parametres}" th:classappend="${actif == 'parametres'} ? 'on'"><i class="fas fa-gear"></i><span>Paramètres</span><b class="mt-nav-nb" th:if="${badges != null and badges['/dirigeant/parametres'] != null}" th:text="${badges['/dirigeant/parametres'] > 99} ? '99+' : ${badges['/dirigeant/parametres']}">1</b></a>
+                <a th:if="${moi == null or moi.admin}" th:href="@{/app/direction/journal}" th:classappend="${actif == 'journal'} ? 'on'"><i class="fas fa-clock-rotate-left"></i><span>Journal des actions</span></a>
+                <a th:if="${moi == null or moi.admin}" th:href="@{/dirigeant/sauvegardes}" th:classappend="${actif == 'sauvegardes'} ? 'on'"><i class="fas fa-database"></i><span>Sauvegardes</span></a>
+            </th:block>
+
+            <th:block th:if="${espace == 'enseignant'}">
+                <a th:href="@{/enseignant/dashboard}" th:classappend="${actif == 'dashboard'} ? 'on'"><i class="fas fa-chart-pie"></i><span>Tableau de bord</span><b class="mt-nav-nb" th:if="${badges != null and badges['/enseignant/dashboard'] != null}" th:text="${badges['/enseignant/dashboard'] > 99} ? '99+' : ${badges['/enseignant/dashboard']}">1</b></a>
+                <div class="grp">Au quotidien</div>
+                <a th:href="@{/enseignant/appel}" th:classappend="${actif == 'appel'} ? 'on'"><i class="fas fa-clipboard-check"></i><span>Faire l'appel</span><b class="mt-nav-nb" th:if="${badges != null and badges['/enseignant/appel'] != null}" th:text="${badges['/enseignant/appel'] > 99} ? '99+' : ${badges['/enseignant/appel']}">1</b></a>
+                <a th:href="@{/enseignant/notes}" th:classappend="${actif == 'notes'} ? 'on'"><i class="fas fa-pen-to-square"></i><span>Notes et évaluations</span><b class="mt-nav-nb" th:if="${badges != null and badges['/enseignant/notes'] != null}" th:text="${badges['/enseignant/notes'] > 99} ? '99+' : ${badges['/enseignant/notes']}">1</b></a>
+                <a th:href="@{/enseignant/absences}" th:classappend="${actif == 'absences'} ? 'on'"><i class="fas fa-user-clock"></i><span>Absences</span><b class="mt-nav-nb" th:if="${badges != null and badges['/enseignant/absences'] != null}" th:text="${badges['/enseignant/absences'] > 99} ? '99+' : ${badges['/enseignant/absences']}">1</b></a>
+                <a th:href="@{/enseignant/cahier}" th:classappend="${actif == 'cahier'} ? 'on'"><i class="fas fa-book"></i><span>Cahier de textes</span><b class="mt-nav-nb" th:if="${badges != null and badges['/enseignant/cahier'] != null}" th:text="${badges['/enseignant/cahier'] > 99} ? '99+' : ${badges['/enseignant/cahier']}">1</b></a>
+                <a th:href="@{/enseignant/discipline}" th:classappend="${actif == 'discipline'} ? 'on'"><i class="fas fa-scale-balanced"></i><span>Discipline</span><b class="mt-nav-nb" th:if="${badges != null and badges['/enseignant/discipline'] != null}" th:text="${badges['/enseignant/discipline'] > 99} ? '99+' : ${badges['/enseignant/discipline']}">1</b></a>
+                <div class="grp">Mon enseignement</div>
+                <a th:href="@{/enseignant/emploi-du-temps}" th:classappend="${actif == 'edt'} ? 'on'"><i class="fas fa-calendar-week"></i><span>Mon emploi du temps</span><b class="mt-nav-nb" th:if="${badges != null and badges['/enseignant/emploi-du-temps'] != null}" th:text="${badges['/enseignant/emploi-du-temps'] > 99} ? '99+' : ${badges['/enseignant/emploi-du-temps']}">1</b></a>
+                <a th:href="@{/enseignant/classes}" th:classappend="${actif == 'classes'} ? 'on'"><i class="fas fa-door-open"></i><span>Mes classes</span><b class="mt-nav-nb" th:if="${badges != null and badges['/enseignant/classes'] != null}" th:text="${badges['/enseignant/classes'] > 99} ? '99+' : ${badges['/enseignant/classes']}">1</b></a>
+                <div class="grp">Mon compte</div>
+                <a th:href="@{/enseignant/vacations}" th:classappend="${actif == 'vacations'} ? 'on'"><i class="fas fa-business-time"></i><span>Mes vacations</span><b class="mt-nav-nb" th:if="${badges != null and badges['/enseignant/vacations'] != null}" th:text="${badges['/enseignant/vacations'] > 99} ? '99+' : ${badges['/enseignant/vacations']}">1</b></a>
+                <a th:href="@{/enseignant/banque}" th:classappend="${actif == 'banque'} ? 'on'"><i class="fas fa-building-columns"></i><span>Banque</span><b class="mt-nav-nb" th:if="${badges != null and badges['/enseignant/banque'] != null}" th:text="${badges['/enseignant/banque'] > 99} ? '99+' : ${badges['/enseignant/banque']}">1</b></a>
+            </th:block>
+
+            <th:block th:if="${espace == 'parent'}">
+                <a th:href="@{/parent/dashboard}" th:classappend="${actif == 'dashboard'} ? 'on'"><i class="fas fa-chart-pie"></i><span>Tableau de bord</span><b class="mt-nav-nb" th:if="${badges != null and badges['/parent/dashboard'] != null}" th:text="${badges['/parent/dashboard'] > 99} ? '99+' : ${badges['/parent/dashboard']}">1</b></a>
+                <div class="grp">Suivi</div>
+                <a th:href="@{/parent/enfants}" th:classappend="${actif == 'enfants'} ? 'on'"><i class="fas fa-children"></i><span>Mes enfants</span><b class="mt-nav-nb" th:if="${badges != null and badges['/parent/enfants'] != null}" th:text="${badges['/parent/enfants'] > 99} ? '99+' : ${badges['/parent/enfants']}">1</b></a>
+                <a th:href="@{/parent/vie-scolaire}" th:classappend="${actif == 'vie-scolaire'} ? 'on'"><i class="fas fa-book"></i><span>Devoirs et vie scolaire</span><b class="mt-nav-nb" th:if="${badges != null and badges['/parent/vie-scolaire'] != null}" th:text="${badges['/parent/vie-scolaire'] > 99} ? '99+' : ${badges['/parent/vie-scolaire']}">1</b></a>
+                <a th:href="@{/parent/cartes}" th:classappend="${actif == 'carte'} ? 'on'"><i class="fas fa-id-card"></i><span>Cartes scolaires</span><b class="mt-nav-nb" th:if="${badges != null and badges['/parent/cartes'] != null}" th:text="${badges['/parent/cartes'] > 99} ? '99+' : ${badges['/parent/cartes']}">1</b></a>
+                <div class="grp">Échanges</div>
+                <a th:href="@{/parent/messages}" th:classappend="${actif == 'messages'} ? 'on'"><i class="fas fa-envelope"></i><span>Contacter</span><b class="mt-nav-nb" th:if="${badges != null and badges['/parent/messages'] != null}" th:text="${badges['/parent/messages'] > 99} ? '99+' : ${badges['/parent/messages']}">1</b></a>
+                <a th:href="@{/parent/rendez-vous}" th:classappend="${actif == 'rendez-vous'} ? 'on'"><i class="fas fa-calendar-check"></i><span>Rendez-vous</span><b class="mt-nav-nb" th:if="${badges != null and badges['/parent/rendez-vous'] != null}" th:text="${badges['/parent/rendez-vous'] > 99} ? '99+' : ${badges['/parent/rendez-vous']}">1</b></a>
+                <div class="grp">Paiements</div>
+                <a th:href="@{/parent/scolarite}" th:classappend="${actif == 'scolarite'} ? 'on'"><i class="fas fa-coins"></i><span>Frais de scolarité</span><b class="mt-nav-nb" th:if="${badges != null and badges['/parent/scolarite'] != null}" th:text="${badges['/parent/scolarite'] > 99} ? '99+' : ${badges['/parent/scolarite']}">1</b></a>
+                <a th:href="@{/parent/banque}" th:classappend="${actif == 'banque'} ? 'on'"><i class="fas fa-building-columns"></i><span>Banque</span><b class="mt-nav-nb" th:if="${badges != null and badges['/parent/banque'] != null}" th:text="${badges['/parent/banque'] > 99} ? '99+' : ${badges['/parent/banque']}">1</b></a>
+            </th:block>
+
+            <th:block th:if="${espace == 'eleve'}">
+                <a th:href="@{/eleve/dashboard}" th:classappend="${actif == 'dashboard'} ? 'on'"><i class="fas fa-chart-pie"></i><span>Tableau de bord</span><b class="mt-nav-nb" th:if="${badges != null and badges['/eleve/dashboard'] != null}" th:text="${badges['/eleve/dashboard'] > 99} ? '99+' : ${badges['/eleve/dashboard']}">1</b></a>
+                <div class="grp">Scolarité</div>
+                <a th:href="@{/eleve/notes}" th:classappend="${actif == 'notes'} ? 'on'"><i class="fas fa-star-half-stroke"></i><span>Mes notes</span><b class="mt-nav-nb" th:if="${badges != null and badges['/eleve/notes'] != null}" th:text="${badges['/eleve/notes'] > 99} ? '99+' : ${badges['/eleve/notes']}">1</b></a>
+                <a th:href="@{/eleve/absences}" th:classappend="${actif == 'absences'} ? 'on'"><i class="fas fa-user-clock"></i><span>Absences</span><b class="mt-nav-nb" th:if="${badges != null and badges['/eleve/absences'] != null}" th:text="${badges['/eleve/absences'] > 99} ? '99+' : ${badges['/eleve/absences']}">1</b></a>
+                <a th:href="@{/eleve/vie-scolaire}" th:classappend="${actif == 'vie-scolaire'} ? 'on'"><i class="fas fa-book"></i><span>Devoirs et vie scolaire</span><b class="mt-nav-nb" th:if="${badges != null and badges['/eleve/vie-scolaire'] != null}" th:text="${badges['/eleve/vie-scolaire'] > 99} ? '99+' : ${badges['/eleve/vie-scolaire']}">1</b></a>
+                <a th:href="@{/eleve/emploi-du-temps}" th:classappend="${actif == 'edt'} ? 'on'"><i class="fas fa-calendar-week"></i><span>Emploi du temps</span><b class="mt-nav-nb" th:if="${badges != null and badges['/eleve/emploi-du-temps'] != null}" th:text="${badges['/eleve/emploi-du-temps'] > 99} ? '99+' : ${badges['/eleve/emploi-du-temps']}">1</b></a>
+                <div class="grp">Mon compte</div>
+                <a th:href="@{/eleve/carte}" th:classappend="${actif == 'carte'} ? 'on'"><i class="fas fa-id-card"></i><span>Ma carte</span><b class="mt-nav-nb" th:if="${badges != null and badges['/eleve/carte'] != null}" th:text="${badges['/eleve/carte'] > 99} ? '99+' : ${badges['/eleve/carte']}">1</b></a>
+                <a th:href="@{/eleve/banque}" th:classappend="${actif == 'banque'} ? 'on'"><i class="fas fa-building-columns"></i><span>Banque</span><b class="mt-nav-nb" th:if="${badges != null and badges['/eleve/banque'] != null}" th:text="${badges['/eleve/banque'] > 99} ? '99+' : ${badges['/eleve/banque']}">1</b></a>
+            </th:block>
+        </nav>
+
+        <div class="dropup mt-side-user">
+            <button class="mt-user" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Mon compte">
+                <span class="mt-av" th:text="${moi != null} ? ${moi.initiales} : '?'">AS</span>
+                <span class="n" th:if="${moi != null}">
+                    <b th:text="${moi.nomComplet}">Admin Système</b>
+                    <span th:text="${moi.role != ''} ? ${moi.role} : ${moi.email}">Direction</span>
+                </span>
+                <i class="fas fa-ellipsis-vertical"></i>
+            </button>
+            <ul class="dropdown-menu">
+                <li><h6 class="dropdown-header" th:text="${moi != null} ? ${moi.email} : 'Mon compte'">Mon compte</h6></li>
+                <li><a class="dropdown-item" th:href="@{'/' + ${espace} + '/profil'}"><i class="fas fa-id-card"></i>Mon profil</a></li>
+                <li th:if="${espace == 'dirigeant' and (moi == null or moi.admin)}"><a class="dropdown-item" th:href="@{/dirigeant/parametres}"><i class="fas fa-gear"></i>Paramètres</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li>
+                    <form th:action="@{/logout}" method="post" class="m-0">
+                        <button type="submit" class="dropdown-item danger"><i class="fas fa-arrow-right-from-bracket"></i>Se déconnecter</button>
+                    </form>
+                </li>
+            </ul>
+        </div>
+    </aside>
+</header>
+
+<!-- Nom de l'application ouverte (barre du haut, modèle Softwind) -->
+<span th:fragment="module(titre, icone, couleur)" class="mt-module">
+    <span class="ic" th:style="'background:' + ${couleur}"><i class="fas" th:classappend="${icone}"></i></span>
+    <span class="t" th:text="${titre}">Application</span>
+</span>
+
+<!-- ── Messages flash (succès / erreur) ─────────────────────────────────────────── -->
+<th:block th:fragment="flash">
+    <th:block th:with="okTxt=${success != null ? success : (message != null ? message : param.success)}, koTxt=${error != null ? error : param.error}">
+        <div class="mt-alert ok" role="status" th:if="${okTxt != null}">
+            <i class="fas fa-circle-check"></i>
+            <div th:text="${okTxt}">Enregistré.</div>
+        </div>
+        <div class="mt-alert late" role="alert" th:if="${koTxt != null}">
+            <i class="fas fa-triangle-exclamation"></i>
+            <div th:text="${koTxt}">Une erreur est survenue.</div>
+        </div>
+    </th:block>
+</th:block>
+
+<!-- ── Scripts communs + fenêtre de confirmation de suppression ─────────────────────── -->
+<th:block th:fragment="scripts">
+    <div class="modal fade" id="mtConfirm" tabindex="-1" aria-labelledby="mtConfirmTitre" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title" id="mtConfirmTitre">Supprimer</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-2">Voulez-vous vraiment supprimer <b id="mtConfirmNom"></b> ?</p>
+                    <div class="mt-alert warn mb-0"><i class="fas fa-triangle-exclamation"></i><div>Action irréversible.</div></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="mt-btn2" data-bs-dismiss="modal">Annuler</button>
+                    <form id="mtConfirmForm" method="post" class="m-0">
+                        <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}">
+                        <button type="submit" class="mt-btn danger"><i class="fas fa-trash"></i>Supprimer</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script th:src="@{/js/monetab.js}"></script>
+</th:block>
+
+</html>

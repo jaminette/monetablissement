@@ -1,0 +1,15 @@
+{
+  "/web-api": { "target": "http://localhost:8080", "secure": false },
+  "/css": { "target": "http://localhost:8080", "secure": false },
+  "/js": { "target": "http://localhost:8080", "secure": false },
+  "/images": { "target": "http://localhost:8080", "secure": false },
+  "/photos": { "target": "http://localhost:8080", "secure": false },
+  "/favicon.ico": { "target": "http://localhost:8080", "secure": false },
+  "/dirigeant": { "target": "http://localhost:8080", "secure": false },
+  "/notifications": { "target": "http://localhost:8080", "secure": false },
+  "/compte": { "target": "http://localhost:8080", "secure": false },
+  "/login": { "target": "http://localhost:8080", "secure": false },
+  "/logout": { "target": "http://localhost:8080", "secure": false },
+  "/mot-de-passe-oublie": { "target": "http://localhost:8080", "secure": false },
+  "/presentation": { "target": "http://localhost:8080", "secure": false }
+}

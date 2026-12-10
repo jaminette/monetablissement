@@ -6,3 +6,9 @@ target/
 .env
 .env.*
 *.pdf
+**/target/
+**/node_modules/
+frontend/node/
+frontend/.angular/
+**/uploads/
+**/sauvegardes/

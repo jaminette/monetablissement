@@ -16,9 +16,11 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
+          cache-dependency-path: backend/pom.xml
 
       # Les tests utilisent le profil "test" (base H2 en memoire) : aucun service externe requis.
       - name: Build et tests
+        working-directory: backend
         run: ./mvnw -B verify
 
       - name: Construire l'image Docker
