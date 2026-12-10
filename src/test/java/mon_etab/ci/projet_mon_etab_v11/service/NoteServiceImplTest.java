@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
@@ -34,6 +35,7 @@ class NoteServiceImplTest {
     @Mock NoteEvaluationRepository noteEvaluationRepository;
     @Mock EleveRepository eleveRepository;
     @Mock MatiereRepository matiereRepository;
+    @Spy CalendrierScolaire calendrier = new CalendrierScolaire();
     @InjectMocks NoteServiceImpl service;
 
     private final Eleve eleve = Eleve.builder().id(1L).nom("Dupont").prenom("Jean").nationalite("CI").build();
@@ -43,6 +45,8 @@ class NoteServiceImplTest {
     @BeforeEach
     void setUp() {
         lenient().when(eleveRepository.findById(1L)).thenReturn(Optional.of(eleve));
+        // Année 2026-2027 en trimestres, quelle que soit la date du jour
+        calendrier.definir(CalendrierScolaire.parDefaut(LocalDate.of(2026, 10, 1)));
     }
 
     @Test
@@ -56,6 +60,16 @@ class NoteServiceImplTest {
         assertThat(service.calculerMoyenneTrimestrielle(1L, Trimestre.TRIMESTRE1)).isEqualTo(14.0);
         assertThat(service.calculerMoyenneTrimestrielle(1L, Trimestre.TRIMESTRE2)).isEqualTo(4.0);
         assertThat(service.calculerMoyenneTrimestrielle(1L, Trimestre.TRIMESTRE3)).isEqualTo(0.0);
+    }
+
+    @Test
+    void lesNotesDUneAnneePrecedenteNeComptentPas() {
+        when(noteEvaluationRepository.findByEleveOrderByEvaluationDateEvaluationDesc(eleve)).thenReturn(List.of(
+                note(maths, "2026-10-05", "12", NoteEvaluation.StatutNote.NOTEE),
+                note(maths, "2025-10-05", "2", NoteEvaluation.StatutNote.NOTEE)   // 1er trimestre de l'an dernier
+        ));
+
+        assertThat(service.calculerMoyenneTrimestrielle(1L, Trimestre.TRIMESTRE1)).isEqualTo(12.0);
     }
 
     @Test

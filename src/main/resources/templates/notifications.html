@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Notifications')}"></head>
+<body class="mt">
+<header th:replace="~{fragments/layout :: appbar(${espace}, 'notifications')}"></header>
+
+<div class="mt-control"><div class="in">
+    <div class="mt-crumbs"><span class="cur">Notifications</span></div>
+    <form class="ms-auto" method="post" th:action="@{/notifications/lire-tout}" th:if="${moi != null and moi.nonLues > 0}">
+        <button class="mt-btn2" type="submit"><i class="fas fa-check-double"></i>Tout marquer comme lu</button></form>
+</div></div>
+
+<main class="mt-page" style="max-width:900px">
+    <section class="mt-card">
+        <ul class="mt-notifs">
+            <li th:each="n : ${notifications}" th:classappend="${!n.lue} ? 'nouv'">
+                <a th:href="@{'/notifications/' + ${n.id}}">
+                    <span class="ic" th:classappend="${n.type.name()}"><i class="fas" th:classappend="${n.type.icone}"></i></span>
+                    <span class="tx"><b th:text="${n.titre}">Titre</b><p th:if="${n.texte != null}" th:text="${n.texte}">Texte</p></span>
+                    <span class="qd" th:text="${#temporals.format(n.creeLe, 'dd/MM HH:mm')}">10/12 08:00</span>
+                </a>
+            </li>
+        </ul>
+        <div class="mt-empty" th:if="${notifications.empty}"><div class="ic"><i class="fas fa-bell"></i></div>
+            <h3>Aucune notification</h3><p>Absences, notes, devoirs, paiements et bulletins vous seront signalés ici.</p></div>
+    </section>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

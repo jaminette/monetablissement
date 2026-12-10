@@ -1,23 +1,30 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
-<!-- Bulletin par trimestre (élève et parent) : onglets T1/T2/T3, notes triées par matière. -->
+<!-- Bulletin par période (élève et parent) : un onglet par trimestre ou semestre de l'année en cours, notes triées par matière. -->
 <th:block th:fragment="bulletin(notesT1, notesT2, notesT3)">
     <div class="mt-head">
-        <div class="mt-seg" role="tablist" aria-label="Trimestre" id="ongletsTrimestre">
-            <button type="button" class="on" data-trimestre="1" role="tab" aria-selected="true">1er trimestre <b th:text="${notesT1 != null ? notesT1.size() : 0}">0</b></button>
-            <button type="button" data-trimestre="2" role="tab" aria-selected="false">2e trimestre <b th:text="${notesT2 != null ? notesT2.size() : 0}">0</b></button>
-            <button type="button" data-trimestre="3" role="tab" aria-selected="false">3e trimestre <b th:text="${notesT3 != null ? notesT3.size() : 0}">0</b></button>
+        <div class="mt-seg" role="tablist" th:attr="aria-label=${@calendrierScolaire.nomPeriode}" id="ongletsTrimestre"
+             th:with="cour=${@calendrierScolaire.periodeCourante.ordre}">
+            <button type="button" th:each="p : ${@calendrierScolaire.periodes}" th:classappend="${p.ordre == cour} ? 'on'"
+                    th:with="n=${p.ordre == 1 ? notesT1 : (p.ordre == 2 ? notesT2 : notesT3)}"
+                    th:attr="data-trimestre=${p.ordre},aria-selected=${p.ordre == cour}" role="tab">
+                <th:block th:text="${p.libelle}">1er trimestre</th:block> <b th:text="${n != null ? n.size() : 0}">0</b></button>
         </div>
     </div>
-    <section class="mt-card" th:each="t : ${ {1, 2, 3} }" th:attr="data-panneau-trimestre=${t}" th:hidden="${t != 1}"
-             th:with="notes=${t == 1 ? notesT1 : (t == 2 ? notesT2 : notesT3)}">
+    <section class="mt-card" th:each="p : ${@calendrierScolaire.periodes}" th:attr="data-panneau-trimestre=${p.ordre}"
+             th:hidden="${p.ordre != @calendrierScolaire.periodeCourante.ordre}"
+             th:with="t=${p.ordre},notes=${p.ordre == 1 ? notesT1 : (p.ordre == 2 ? notesT2 : notesT3)}">
         <th:block th:if="${notes != null and !notes.empty}" th:with="moy=${#aggregates.avg(notes.?[valeur != null].![valeur])}">
             <div class="mt-card-h">
-                <div><h2><i class="fas fa-star-half-stroke"></i><span th:text="${t == 1 ? '1er' : t + 'e'} + ' trimestre'">1er trimestre</span></h2>
+                <div><h2><i class="fas fa-star-half-stroke"></i><span th:text="${p.libelle}">1er trimestre</span></h2>
                     <p class="ds" th:text="${notes.size()} + ' note(s) publiée(s)'">0 note</p></div>
                 <div class="mt-actions">
                     <span class="mt-pill mt-num" th:classappend="${moy >= 14} ? 'ok' : (${moy >= 10} ? 'info' : 'late')"
-                          th:text="'Moyenne ' + ${#numbers.formatDecimal(moy, 1, 2)} + ' / 20'">Moyenne 12,50 / 20</span>
+                          th:title="'Moyenne simple des notes ; le bulletin officiel applique les coefficients'"
+                          th:text="'Moyenne des notes ' + ${#numbers.formatDecimal(moy, 1, 2)} + ' / 20'">Moyenne 12,50 / 20</span>
+                    <a class="mt-btn2 sm" target="_blank" th:if="${urlBulletin != null and p.verrouillee}"
+                       th:href="@{${urlBulletin}(periode=${p.ordre})}"><i class="fas fa-file-pdf"></i>Bulletin officiel</a>
+                    <span class="mt-t2" th:if="${urlBulletin != null and !p.verrouillee}">Bulletin officiel à la clôture du <th:block th:text="${@calendrierScolaire.nomPeriode}">trimestre</th:block></span>
                 </div>
             </div>
             <div class="mt-scroll">

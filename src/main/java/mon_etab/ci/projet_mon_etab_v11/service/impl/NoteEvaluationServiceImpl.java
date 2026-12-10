@@ -31,6 +31,7 @@ public class NoteEvaluationServiceImpl implements NoteEvaluationService {
     private final MatiereRepository matiereRepository;
     private final EleveService eleveService;
     private final EnseignantService enseignantService;
+    private final mon_etab.ci.projet_mon_etab_v11.service.BaremeService baremeService;
     
     // ========== SAISIE DES NOTES PAR LE PROFESSEUR ==========
     
@@ -52,7 +53,7 @@ public class NoteEvaluationServiceImpl implements NoteEvaluationService {
                         .eleve(eleve)
                         .enseignant(evaluation.getEnseignant())
                         .statut(NoteEvaluation.StatutNote.NON_SAISIE)
-                        .noteMax(BigDecimal.valueOf(20)) // Par défaut sur 20
+                        .noteMax(BigDecimal.valueOf(baremeService.regles().echelle())) // Échelle du barème (10, 20 ou 100)
                         .build();
                 
                 noteEvaluationRepository.save(noteEvaluation);

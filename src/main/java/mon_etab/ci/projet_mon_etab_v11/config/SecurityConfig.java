@@ -49,7 +49,7 @@ public class SecurityConfig {
     };
 
     private static final String[] PUBLIC_WEB = {
-            "/login", "/css/**", "/js/**", "/images/**", "/static/**", "/favicon.ico", "/error",
+            "/", "/presentation", "/login", "/mot-de-passe-oublie", "/reinitialiser", "/css/**", "/js/**", "/images/**", "/static/**", "/favicon.ico", "/error",
             "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/webjars/**",
             "/actuator/health", "/actuator/health/**", "/actuator/info",
     };
@@ -82,6 +82,15 @@ public class SecurityConfig {
         return http.build();
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private mon_etab.ci.projet_mon_etab_v11.repository.UtilisateurRepository utilisateurRepositoryDoubleAuth;
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private mon_etab.ci.projet_mon_etab_v11.service.DoubleAuthService doubleAuthService;
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private mon_etab.ci.projet_mon_etab_v11.service.JournalService journalServiceDoubleAuth;
+
     @Bean
     @Order(2)
     public SecurityFilterChain webSecurityFilterChain(HttpSecurity http) throws Exception {
@@ -91,14 +100,25 @@ public class SecurityConfig {
                 .requestMatchers("/eleve/**").hasAnyRole("STUDENT", "ADMIN")
                 .requestMatchers("/enseignant/**").hasAnyRole("TEACHER", "ADMIN")
                 .requestMatchers("/parent/**").hasAnyRole("PARENT", "ADMIN")
+                // Personnel administratif : seulement les domaines qui lui sont ouverts ; paramètres et personnel réservés à la direction
+                .requestMatchers("/dirigeant/parametres/**", "/dirigeant/personnel/**").hasRole("ADMIN")
+                .requestMatchers("/dirigeant/profil/**").hasAnyRole("ADMIN", "STAFF")
+                .requestMatchers(cheminsDuModule(mon_etab.ci.projet_mon_etab_v11.enums.ModuleAcces.PILOTAGE)).hasAnyAuthority("ROLE_ADMIN", "MODULE_PILOTAGE")
+                .requestMatchers(cheminsDuModule(mon_etab.ci.projet_mon_etab_v11.enums.ModuleAcces.ELEVES)).hasAnyAuthority("ROLE_ADMIN", "MODULE_ELEVES")
+                .requestMatchers(cheminsDuModule(mon_etab.ci.projet_mon_etab_v11.enums.ModuleAcces.VIE_SCOLAIRE)).hasAnyAuthority("ROLE_ADMIN", "MODULE_VIE_SCOLAIRE")
+                .requestMatchers(cheminsDuModule(mon_etab.ci.projet_mon_etab_v11.enums.ModuleAcces.FINANCES)).hasAnyAuthority("ROLE_ADMIN", "MODULE_FINANCES")
+                .requestMatchers(cheminsDuModule(mon_etab.ci.projet_mon_etab_v11.enums.ModuleAcces.PERSONNEL)).hasAnyAuthority("ROLE_ADMIN", "MODULE_PERSONNEL")
+                .requestMatchers(cheminsDuModule(mon_etab.ci.projet_mon_etab_v11.enums.ModuleAcces.PEDAGOGIE)).hasAnyAuthority("ROLE_ADMIN", "MODULE_PEDAGOGIE")
                 .requestMatchers("/dirigeant/**").hasRole("ADMIN")
                 .anyRequest().authenticated()
             )
             .formLogin(form -> form
                 .loginPage("/login")
-                .defaultSuccessUrl("/", true)
+                // Code demandé ensuite si la double authentification est active
+                .successHandler(DoubleAuthConfig.apresMotDePasse(utilisateurRepositoryDoubleAuth, doubleAuthService, journalServiceDoubleAuth))
                 .permitAll()
             )
+            .addFilterAfter(DoubleAuthConfig.filtre(), org.springframework.security.web.access.ExceptionTranslationFilter.class)
             .logout(logout -> logout
                 // Certaines pages utilisent un simple lien <a href="/logout"> : on accepte GET et POST.
                 .logoutRequestMatcher(new OrRequestMatcher(
@@ -151,5 +171,9 @@ public class SecurityConfig {
                 .map(String::trim)
                 .filter(s -> !s.isEmpty())
                 .toList();
+    }
+
+    private static String[] cheminsDuModule(mon_etab.ci.projet_mon_etab_v11.enums.ModuleAcces m) {
+        return m.getChemins().toArray(String[]::new);
     }
 }

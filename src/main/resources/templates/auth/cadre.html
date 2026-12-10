@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:fragment="page(titre, contenu)">
+<head th:replace="~{fragments/layout :: head(${titre})}"></head>
+<body class="mt">
+<main class="mt-login">
+    <section class="mt-login-side" aria-hidden="true">
+        <div class="mt-brand">
+            <span class="ic"><i class="fas fa-graduation-cap"></i></span>
+            <span>Smart Academy<small>Gestion scolaire et bancaire</small></span>
+        </div>
+        <ul class="mt-login-points">
+            <li><i class="fas fa-user-graduate"></i>Élèves, classes, notes et absences</li>
+            <li><i class="fas fa-calendar-week"></i>Emplois du temps et appel en ligne</li>
+            <li><i class="fas fa-building-columns"></i>Salaires, bourses et frais de scolarité</li>
+            <li><i class="fas fa-people-roof"></i>Suivi des parents en temps réel</li>
+        </ul>
+        <h1>Tout votre établissement, au même endroit.</h1>
+        <p>Direction, enseignants, parents et élèves travaillent sur les mêmes informations, à jour.</p>
+    </section>
+
+    <section class="mt-login-form">
+        <div class="mt-login-card" th:insert="${contenu}"></div>
+    </section>
+</main>
+</body>
+</html>

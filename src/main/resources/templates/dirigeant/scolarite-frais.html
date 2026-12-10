@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Frais de l\'année')}"></head>
+<body class="mt">
+<header th:replace="~{fragments/layout :: appbar('dirigeant', 'scolarite')}"></header>
+
+<div class="mt-control"><div class="in">
+    <div class="mt-crumbs"><a th:href="@{/dirigeant/scolarite}">Scolarité</a><span class="sep">/</span><span class="cur">Frais de l'année</span></div>
+    <span class="mt-count" th:text="${annee}">2026-2027</span>
+    <div class="mt-actions" style="margin-left:auto">
+        <form method="post" th:action="@{/dirigeant/scolarite/frais/copier}" th:if="${frais.empty}">
+            <button class="mt-btn2" type="submit"><i class="fas fa-copy"></i>Reprendre l'année précédente</button></form>
+        <a class="mt-btn" th:href="@{/dirigeant/scolarite/frais/nouveau}"><i class="fas fa-plus"></i>Nouveau frais</a>
+    </div>
+</div></div>
+
+<main class="mt-page">
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+
+    <section class="mt-card">
+        <div class="mt-card-h"><h2>Grille des frais</h2>
+            <span class="mt-t2 ms-auto">Un frais « pour tous » s'applique à chaque élève inscrit ; un frais facultatif (cantine, transport…) seulement aux élèves abonnés depuis leur fiche.</span></div>
+        <div class="mt-scroll">
+            <table class="mt-table">
+                <thead><tr><th>Frais</th><th>Type</th><th>Classe</th><th>Concerne</th><th class="r">Montant</th><th>Tranches</th><th class="act"></th></tr></thead>
+                <tbody>
+                    <tr th:each="f : ${frais}">
+                        <td class="mt-t1" th:text="${f.libelle}">Scolarité</td>
+                        <td th:text="${f.type.libelle}">Scolarité</td>
+                        <td th:text="${f.classe != null} ? ${f.classe.nom} : 'Toutes'">Toutes</td>
+                        <td><span class="mt-pill" th:classappend="${f.obligatoire} ? 'info'" th:text="${f.obligatoire} ? 'Tous les élèves' : 'Abonnés seulement'">Tous</span></td>
+                        <td class="r mt-num mt-t1" th:text="${@montants.f(f.montant)}">0</td>
+                        <td><span class="mt-t2" th:each="e, it : ${f.echeances}"
+                                  th:text="${e.libelle + ' : ' + @montants.f(e.montant) + ' avant le ' + #temporals.format(e.dateLimite, 'dd/MM/yyyy')} + (${it.last} ? '' : ' · ')">1re tranche</span></td>
+                        <td class="act" style="white-space:nowrap">
+                            <a class="mt-btn2 sm" th:href="@{'/dirigeant/scolarite/frais/' + ${f.id} + '/modifier'}"><i class="fas fa-pen"></i><span class="mt-sr">Modifier</span></a>
+                            <form method="post" class="d-inline" th:action="@{'/dirigeant/scolarite/frais/' + ${f.id} + '/supprimer'}"
+                                  th:data-confirmer="'Supprimer le frais « ' + ${f.libelle} + ' » ?'" onsubmit="return confirm(this.dataset.confirmer)">
+                                <button class="mt-btn2 sm" type="submit"><i class="fas fa-trash"></i><span class="mt-sr">Supprimer</span></button></form>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            <div class="mt-empty" th:if="${frais.empty}"><div class="ic"><i class="fas fa-coins"></i></div>
+                <h3>Aucun frais défini</h3><p>Commencez par la scolarité et l'inscription, en une ou plusieurs tranches.</p></div>
+        </div>
+    </section>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

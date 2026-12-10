@@ -48,6 +48,7 @@ public class ParentMvcController {
     private final RendezVousService rendezVousService;
     private final BankIntegrationService bankIntegrationService;
     private final AlertRepository alertRepository;
+    private final mon_etab.ci.projet_mon_etab_v11.service.CalendrierScolaire calendrier;
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private EvaluationService evaluationService;
@@ -119,9 +120,9 @@ public class ParentMvcController {
         EleveDTO enfant = enfants.stream().filter(e -> e.getId().equals(enfantChoisi)).findFirst().orElse(enfants.get(0));
         model.addAttribute("enfant", enfant);
         LocalDate auj = LocalDate.now();
-        Trimestre courant = Trimestre.fromDate(auj);
-        LocalDate[] periode = courant.periode(Trimestre.anneeScolaire(auj));
-        model.addAttribute("trimestre", switch (courant.ordinal()) { case 0 -> "1er trimestre"; case 1 -> "2e trimestre"; default -> "3e trimestre"; });
+        Trimestre courant = calendrier.trimestreCourant();
+        LocalDate[] periode = calendrier.bornes(courant);
+        model.addAttribute("trimestre", calendrier.libelle(courant));
 
         Double moyenne = null;
         try {
@@ -228,6 +229,7 @@ public class ParentMvcController {
             model.addAttribute("notesT3", java.util.Collections.emptyList());
         }
         
+        model.addAttribute("urlBulletin", "/parent/enfant/" + id + "/bulletin/pdf");
         return "parent/notes-enfant";
     }
 

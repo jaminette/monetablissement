@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Scolarité')}"></head>
+<body class="mt">
+<header th:replace="~{fragments/layout :: appbar('dirigeant', 'scolarite')}"></header>
+
+<div class="mt-control"><div class="in">
+    <div class="mt-crumbs"><span class="cur">Scolarité</span></div>
+    <span class="mt-count" th:text="'Année ' + ${annee}">Année 2026-2027</span>
+    <div class="mt-actions" style="margin-left:auto">
+        <a class="mt-btn2" th:href="@{/dirigeant/scolarite/journal}"><i class="fas fa-book"></i>Journal de caisse</a>
+        <a class="mt-btn" th:href="@{/dirigeant/scolarite/frais}"><i class="fas fa-list-check"></i>Frais de l'année</a>
+    </div>
+</div></div>
+
+<main class="mt-page">
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+
+    <section class="mt-card mb-4" th:if="${nbFrais == 0}">
+        <div class="mt-empty"><div class="ic"><i class="fas fa-coins"></i></div>
+            <h3>Aucun frais pour cette année</h3>
+            <p>Définissez la scolarité, l'inscription, la cantine… et leurs tranches : chaque famille verra son échéancier.</p>
+            <a class="mt-btn" th:href="@{/dirigeant/scolarite/frais}">Définir les frais</a></div>
+    </section>
+
+    <!-- Indicateurs -->
+    <section class="mt-acc-kpis" aria-label="Indicateurs" th:if="${nbFrais > 0}">
+        <div class="mt-acc-kpi"><div class="tx"><div class="t">Attendu cette année</div>
+            <div class="v" style="font-size:24px" th:text="${@montants.f(tdb.du)}">0 FCFA</div>
+            <div class="a" th:text="${tdb.eleves} + ' élève(s) inscrit(s)'">—</div></div></div>
+        <div class="mt-acc-kpi"><div class="tx"><div class="t">Encaissé</div>
+            <div class="v" style="font-size:24px" th:text="${@montants.f(tdb.encaisse)}">0 FCFA</div>
+            <div class="a" th:text="${tdb.taux()} + ' % de l\'attendu · ' + ${@montants.f(tdb.encaisseAujourdhui)} + ' aujourd\'hui'">—</div></div>
+            <div class="mt-acc-jauge" aria-hidden="true"><i th:style="'width:' + ${tdb.taux()} + '%'"></i></div></div>
+        <div class="mt-acc-kpi"><div class="tx"><div class="t">Reste à encaisser</div>
+            <div class="v" style="font-size:24px" th:text="${@montants.f(tdb.reste)}">0 FCFA</div>
+            <div class="a" th:text="${@montants.f(tdb.encaisse30j)} + ' encaissés sur 30 jours'">—</div></div></div>
+        <a class="mt-acc-kpi" th:href="@{/dirigeant/scolarite(filtre='retard')}"><div class="tx"><div class="t">Impayés échus</div>
+            <div class="v" style="font-size:24px" th:classappend="${tdb.enRetard > 0} ? 'text-danger'" th:text="${@montants.f(tdb.enRetard)}">0 FCFA</div>
+            <div class="a" th:text="${tdb.elevesEnRetard} + ' famille(s) en retard'">—</div></div></a>
+    </section>
+
+    <div class="mt-acc-grille" th:if="${nbFrais > 0}">
+        <!-- Familles -->
+        <section class="mt-card mt-acc-col" style="min-width:0">
+            <div class="mt-card-h flex-wrap gap-2">
+                <h2>Familles</h2>
+                <form method="get" th:action="@{/dirigeant/scolarite}" class="d-flex gap-2 ms-auto flex-wrap">
+                    <label class="mt-sr" for="fClasse">Classe</label>
+                    <select class="form-select form-select-sm" id="fClasse" name="classe" onchange="this.form.submit()">
+                        <option value="">Toutes les classes</option>
+                        <option th:each="c : ${classes}" th:value="${c.id}" th:text="${c.nom}" th:selected="${c.id == classeId}">6ème A</option>
+                    </select>
+                    <label class="mt-sr" for="fFiltre">Situation</label>
+                    <select class="form-select form-select-sm" id="fFiltre" name="filtre" onchange="this.form.submit()">
+                        <option value="tous" th:selected="${filtre == 'tous'}">Toutes</option>
+                        <option value="retard" th:selected="${filtre == 'retard'}">En retard</option>
+                        <option value="solde" th:selected="${filtre == 'solde'}">Soldées</option>
+                    </select>
+                </form>
+            </div>
+            <div class="mt-card-b d-flex flex-wrap gap-2 align-items-center" style="padding-top:0" th:if="${filtre == 'retard' and !situations.empty}">
+                <form method="post" th:action="@{/dirigeant/scolarite/relances}">
+                    <input type="hidden" name="classe" th:value="${classeId}">
+                    <input type="hidden" name="eleve" th:each="s : ${situations}" th:value="${s.eleveId}">
+                    <button type="submit" class="mt-btn sm" th:disabled="${!emailDisponible}"
+                            th:title="${emailDisponible} ? 'Envoie un e-mail aux parents' : 'Envoi d\'e-mails non configuré (spring.mail)'"><i class="fas fa-envelope"></i>Relancer par e-mail</button>
+                </form>
+                <a class="mt-btn2 sm" target="_blank" th:href="@{/dirigeant/scolarite/relances/avis(classe=${classeId})}"><i class="fas fa-print"></i>Avis de relance (PDF)</a>
+                <span class="mt-t2" th:unless="${emailDisponible}">L'envoi d'e-mails n'est pas configuré : imprimez les avis.</span>
+            </div>
+            <div class="mt-scroll">
+                <table class="mt-table">
+                    <thead><tr><th>Élève</th><th>Classe</th><th class="r" th:text="'Dû (' + ${@montants.devise()} + ')'">Dû</th><th class="r">Réglé</th><th class="r">Reste</th><th>Situation</th><th class="act"></th></tr></thead>
+                    <tbody>
+                        <tr th:each="s : ${situations}" th:attr="data-href=@{'/dirigeant/scolarite/eleves/' + ${s.eleveId}}">
+                            <td><div class="mt-who">
+                                <span class="mt-av sm" th:with="photo=${@photoService.url(s.photoPath)}">
+                                    <img th:if="${photo != null}" th:src="@{${photo}}" alt="">
+                                    <th:block th:if="${photo == null}" th:text="${(s.prenom != null and !s.prenom.isEmpty() ? s.prenom.substring(0,1) : '') + (s.nom != null and !s.nom.isEmpty() ? s.nom.substring(0,1) : '')}">JD</th:block></span>
+                                <span class="mt-t1" th:text="${s.prenom + ' ' + s.nom}">Jean Dupont</span></div></td>
+                            <td style="white-space:nowrap" th:text="${s.classe}">6ème A</td>
+                            <td class="r mt-num" th:text="${@montants.n(s.du)}">0</td>
+                            <td class="r mt-num" th:text="${@montants.n(s.paye)}">0</td>
+                            <td class="r mt-num mt-t1" th:text="${@montants.n(s.reste)}">0</td>
+                            <td>
+                                <span class="mt-pill late" th:if="${s.enRetard > 0}" th:text="${@montants.n(s.enRetard)} + ' en retard'">En retard</span>
+                                <span class="mt-pill ok" th:if="${s.enRetard == 0 and s.reste == 0 and s.du > 0}">Soldé</span>
+                                <span class="mt-pill" th:if="${s.enRetard == 0 and s.reste > 0}" th:text="${s.prochaine() != null} ? 'Prochaine : ' + ${#temporals.format(s.prochaine().dateLimite, 'dd/MM')} : 'À jour'">À jour</span>
+                                <span class="mt-t2" th:if="${s.du == 0}">Aucun frais</span>
+                            </td>
+                            <td class="act"><a class="mt-btn2 sm" th:href="@{'/dirigeant/scolarite/eleves/' + ${s.eleveId}}">Encaisser</a></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div class="mt-empty" th:if="${situations.empty}" style="padding:28px"><p class="mb-0">Aucune famille dans cette sélection.</p></div>
+            </div>
+        </section>
+
+        <!-- Par classe et par mode -->
+        <aside class="mt-acc-col">
+            <section class="mt-card">
+                <div class="mt-card-h"><h2>Recouvrement par classe</h2></div>
+                <ul class="list-unstyled m-0 mt-acc-effectifs" style="padding:8px 20px 16px">
+                    <li th:each="c : ${tdb.classes}" style="display:block;padding:8px 0">
+                        <div class="d-flex justify-content-between"><a class="mt-t1" th:href="@{/dirigeant/scolarite(classe=${c.classeId})}" th:text="${c.classe}">6ème A</a>
+                            <span class="mt-t2" th:text="${c.taux()} + ' %'">60 %</span></div>
+                        <div class="mt-acc-jauge" style="margin:6px 0 4px"><i th:style="'width:' + ${c.taux()} + '%'"></i></div>
+                        <div class="mt-t2" th:text="${@montants.f(c.paye)} + ' / ' + ${@montants.f(c.du)} + (${c.elevesEnRetard > 0} ? ' · ' + ${c.elevesEnRetard} + ' en retard' : '')">—</div>
+                    </li>
+                </ul>
+            </section>
+            <section class="mt-card" th:if="${!tdb.parMode.isEmpty()}">
+                <div class="mt-card-h"><h2>Encaissements par mode</h2></div>
+                <ul class="list-unstyled m-0" style="padding:8px 20px 16px">
+                    <li th:each="e : ${tdb.parMode}" class="d-flex justify-content-between py-1">
+                        <span th:text="${e.key.libelle}">Espèces</span><b class="mt-num" th:text="${@montants.f(e.value)}">0</b></li>
+                </ul>
+            </section>
+        </aside>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

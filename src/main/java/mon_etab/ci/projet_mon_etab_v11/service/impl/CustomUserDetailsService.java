@@ -37,9 +37,12 @@ public class CustomUserDetailsService implements UserDetailsService {
         log.debug("Rôle: " + utilisateur.getRole());
         log.debug("Mot de passe hashé présent: " + (utilisateur.getMotDePasse() != null));
         
+        // Personnel administratif désactivé : connexion refusée
+        boolean actif = !(utilisateur instanceof mon_etab.ci.projet_mon_etab_v11.entity.Personnel p) || p.isActif();
         UserDetails userDetails = new User(
                 utilisateur.getEmail(),
                 utilisateur.getMotDePasse(),
+                actif, true, true, true,
                 getAuthorities(utilisateur)
         );
         
@@ -50,7 +53,12 @@ public class CustomUserDetailsService implements UserDetailsService {
     }
 
     private Collection<? extends GrantedAuthority> getAuthorities(Utilisateur utilisateur) {
-        String roleName = "ROLE_" + utilisateur.getRole().name();
-        return Collections.singletonList(new SimpleGrantedAuthority(roleName));
+        // Le rôle vient en premier (certaines pages lisent la première autorité), puis les domaines ouverts au personnel
+        java.util.List<GrantedAuthority> autorites = new java.util.ArrayList<>();
+        autorites.add(new SimpleGrantedAuthority("ROLE_" + utilisateur.getRole().name()));
+        if (utilisateur instanceof mon_etab.ci.projet_mon_etab_v11.entity.Personnel p) {
+            p.getModules().stream().sorted().forEach(m -> autorites.add(new SimpleGrantedAuthority(m.autorite())));
+        }
+        return autorites;
     }
 }

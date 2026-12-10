@@ -32,6 +32,16 @@ public class EvaluationServiceImpl implements EvaluationService {
     private final EleveRepository eleveRepository;
     private final NoteEvaluationService noteEvaluationService;
     private final NoteSynchronisationService noteSynchronisationService;
+    private final mon_etab.ci.projet_mon_etab_v11.service.NotificationService notifications;
+    private final mon_etab.ci.projet_mon_etab_v11.service.CalendrierScolaire calendrier;
+    private final mon_etab.ci.projet_mon_etab_v11.service.BaremeService baremeService;
+
+    /** Refuse toute modification de notes d'une période verrouillée ou d'une année clôturée. */
+    private void verifierPeriodeOuverte(LocalDate date) {
+        if (calendrier.estVerrouillee(date)) {
+            throw new IllegalStateException("Période close : les notes de cette évaluation ne peuvent plus être modifiées.");
+        }
+    }
 
     // ========== GESTION PAR LE PROFESSEUR ==========
 
@@ -40,6 +50,7 @@ public class EvaluationServiceImpl implements EvaluationService {
         log.info("Annonce d'une nouvelle évaluation par l'enseignant ID: {}", evaluationDTO.getEnseignant().getId());
 
         validateEvaluationData(evaluationDTO);
+        verifierPeriodeOuverte(evaluationDTO.getDateEvaluation());
 
         Evaluation evaluation = Evaluation.builder()
                 .typeNote(evaluationDTO.getTypeNote())
@@ -504,6 +515,7 @@ public class EvaluationServiceImpl implements EvaluationService {
         if (!evaluation.getEnseignant().getId().equals(enseignantId)) {
             throw new RuntimeException("Accès non autorisé à cette évaluation");
         }
+        verifierPeriodeOuverte(evaluation.getDateEvaluation());
         
         // Traiter chaque note
         for (Object noteData : notes) {
@@ -516,7 +528,14 @@ public class EvaluationServiceImpl implements EvaluationService {
                 
                 String noteStr = noteMap.get("note").toString();
                 if (!noteStr.isEmpty()) {
-                    Double noteValue = Double.valueOf(noteStr);
+                    Double noteValue = Double.valueOf(noteStr.replace(',', '.'));
+                    if (noteEvaluation.getNoteMax() == null) {
+                        noteEvaluation.setNoteMax(BigDecimal.valueOf(baremeService.regles().echelle()));
+                    }
+                    if (noteValue < 0 || noteValue > noteEvaluation.getNoteMax().doubleValue()) {
+                        throw new IllegalArgumentException("Note invalide (" + noteStr + ") : elle doit être comprise entre 0 et "
+                                + noteEvaluation.getNoteMax().stripTrailingZeros().toPlainString() + ".");
+                    }
                     noteEvaluation.setNoteObtenue(BigDecimal.valueOf(noteValue));
                     noteEvaluation.setStatut(NoteEvaluation.StatutNote.NOTEE);
                     noteEvaluation.genererAppreciation(); // Génération automatique
@@ -553,9 +572,30 @@ public class EvaluationServiceImpl implements EvaluationService {
         if (!evaluation.getEnseignant().getId().equals(enseignantId)) {
             throw new RuntimeException("Accès non autorisé à cette évaluation");
         }
+        verifierPeriodeOuverte(evaluation.getDateEvaluation());
         
         evaluation.setStatut(Evaluation.StatutEvaluation.TERMINEE);
         evaluationRepository.save(evaluation);
+        // Chaque élève noté (et son parent) est prévenu de sa note
+        for (NoteEvaluation n : noteEvaluationRepository.findByEvaluationOrderByEleveNomAscElevePrenomAsc(evaluation)) {
+            if (n.getNoteObtenue() == null || n.getEleve() == null) {
+                continue;
+            }
+            try {
+                String note = n.getNoteObtenue().stripTrailingZeros().toPlainString().replace('.', ',') + "/"
+                        + (n.getNoteMax() != null ? n.getNoteMax().stripTrailingZeros().toPlainString() : "20");
+                String mat = evaluation.getMatiere() != null ? evaluation.getMatiere().getNom() : "";
+                String texte = (evaluation.getTypeNote() != null ? evaluation.getTypeNote() : "Évaluation") + " du "
+                        + evaluation.getDateEvaluation().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM")) + " : " + note + ".";
+                notifications.notifier(n.getEleve(), mon_etab.ci.projet_mon_etab_v11.enums.TypeNotification.NOTE, "Nouvelle note en " + mat, texte, "/eleve/notes", false);
+                if (n.getEleve().getParent() != null) {
+                    notifications.notifier(n.getEleve().getParent(), mon_etab.ci.projet_mon_etab_v11.enums.TypeNotification.NOTE, "Nouvelle note de " + n.getEleve().getPrenom() + " en " + mat,
+                            texte, "/parent/enfant/" + n.getEleve().getId() + "/notes", false);
+                }
+            } catch (RuntimeException ex) {
+                log.warn("Notification de note non envoyée : {}", ex.getMessage());
+            }
+        }
         
         log.info("Évaluation validée - ID: {}", evaluationId);
     }

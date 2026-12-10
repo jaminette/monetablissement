@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:replace="~{auth/cadre :: page('Vérification', ~{::#contenu})}">
+<body>
+<div id="contenu">
+    <h2>Vérification</h2>
+    <p class="mt-sub" th:text="'Saisissez le code à 6 chiffres envoyé à ' + ${code.destination} + '. Il est valable 10 minutes.'">Code envoyé</p>
+    <div class="mt-alert late" role="alert" th:if="${erreur != null}"><i class="fas fa-circle-exclamation"></i>
+        <div><b th:text="${erreur}">Code incorrect.</b><p th:text="${code.essaisRestants} + ' essai(s) restant(s).'"></p></div></div>
+    <div class="mt-alert ok" role="status" th:if="${param.renvoye}"><i class="fas fa-circle-check"></i><div>Nouveau code envoyé.</div></div>
+    <div class="mt-alert warn" role="status" th:if="${param.attendre}"><i class="fas fa-hourglass-half"></i><div>Patientez une minute avant de demander un nouveau code.</div></div>
+    <form th:action="@{/verification}" method="post" class="mt-stack" style="gap:14px">
+        <div class="mt-field"><label for="code">Code de vérification</label>
+            <input type="text" id="code" name="code" class="form-control mt-num" required autofocus inputmode="numeric" autocomplete="one-time-code"
+                   maxlength="7" pattern="[0-9 ]{6,7}" style="font-size:22px;letter-spacing:.3em;text-align:center"></div>
+        <button type="submit" class="mt-btn"><i class="fas fa-shield-halved"></i>Valider</button>
+    </form>
+    <form th:action="@{/verification/renvoyer}" method="post" style="margin-top:12px">
+        <button type="submit" class="mt-lien-discret" style="border:0;background:none;width:100%;color:var(--mt-pri)">Renvoyer un code</button></form>
+    <p class="mt-sub" style="margin-top:12px;text-align:center"><a th:href="@{/logout}">Annuler et se déconnecter</a></p>
+</div>
+</body>
+</html>

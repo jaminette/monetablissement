@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Discipline')}"></head>
+<body class="mt">
+<header th:replace="~{fragments/layout :: appbar('dirigeant', 'discipline')}"></header>
+<div class="mt-control"><div class="in">
+    <div class="mt-crumbs"><span class="cur">Discipline</span></div>
+    <span class="mt-count" th:text="${aTraiter.size()} + ' à traiter'">0 à traiter</span>
+</div></div>
+<main class="mt-page">
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+    <div class="mt-acc-grille">
+        <div class="mt-acc-col" style="min-width:0">
+            <section class="mt-card">
+                <div class="mt-card-h"><h2>Incidents à traiter</h2></div>
+                <ul class="mt-devoirs" style="padding:0 20px 8px">
+                    <li th:each="i : ${aTraiter}">
+                        <div class="qd" th:text="${#temporals.format(i.date, 'dd/MM/yyyy') + ' · ' + i.nature.libelle + (i.signalePar != null ? ' · signalé par ' + i.signalePar.prenom + ' ' + i.signalePar.nom : '')}">—</div>
+                        <div class="mat"><a th:href="@{'/dirigeant/eleves/' + ${i.eleve.id} + '/modifier'}" th:text="${i.eleve.prenom + ' ' + i.eleve.nom}">Élève</a>
+                            <span class="mt-t2" th:if="${i.eleve.classe != null}" th:text="'(' + ${i.eleve.classe.nom} + ')'">(6ème A)</span></div>
+                        <div class="txt" th:text="${i.description}">Faits</div>
+                        <form method="post" class="d-flex flex-wrap gap-2 mt-2" th:action="@{'/dirigeant/discipline/' + ${i.id} + '/traiter'}">
+                            <select class="form-select form-select-sm" name="sanction" style="width:auto" th:aria-label="'Suite pour ' + ${i.eleve.prenom}">
+                                <option th:each="s : ${sanctions}" th:value="${s}" th:text="${s.libelle}">Avertissement</option></select>
+                            <input class="form-control form-control-sm" name="detail" maxlength="120" placeholder="Précision (durée, heures…)" style="width:220px" aria-label="Précision">
+                            <button class="mt-btn sm" type="submit">Décider</button>
+                        </form>
+                    </li>
+                </ul>
+                <div class="mt-empty" th:if="${aTraiter.empty}" style="padding:24px"><p class="mb-0">Aucun incident en attente.</p></div>
+            </section>
+            <section class="mt-card">
+                <div class="mt-card-h"><h2>Décisions des 60 derniers jours</h2></div>
+                <div class="mt-scroll"><table class="mt-table">
+                    <thead><tr><th>Date</th><th>Élève</th><th>Nature</th><th>Décision</th></tr></thead>
+                    <tbody><tr th:each="i : ${recents}">
+                        <td th:text="${#temporals.format(i.date, 'dd/MM/yyyy')}">—</td>
+                        <td><span class="mt-t1" th:text="${i.eleve.prenom + ' ' + i.eleve.nom}">Élève</span>
+                            <span class="mt-t2" th:if="${i.eleve.classe != null}" th:text="${i.eleve.classe.nom}"></span></td>
+                        <td th:text="${i.nature.libelle}">—</td>
+                        <td th:replace="~{fragments/discipline :: etat(${i})}"></td>
+                    </tr></tbody>
+                </table>
+                <div class="mt-empty" th:if="${recents.empty}" style="padding:24px"><p class="mb-0">Aucune décision récente.</p></div></div>
+            </section>
+        </div>
+        <aside class="mt-acc-col">
+            <form th:replace="~{fragments/discipline :: signaler('/dirigeant/discipline')}"></form>
+        </aside>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

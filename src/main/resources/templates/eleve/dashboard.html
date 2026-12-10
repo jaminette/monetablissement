@@ -115,6 +115,7 @@
             <section class="mt-card">
                 <div class="mt-card-b mt-acc-raccourcis">
                     <a th:href="@{/eleve/carte}"><i class="fas fa-id-card"></i><span>Ma carte</span></a>
+                    <a th:href="@{/eleve/certificat}" target="_blank" th:if="${eleve != null and eleve.classe != null}"><i class="fas fa-file-signature"></i><span>Certificat de scolarité</span></a>
                     <a th:href="@{/eleve/banque}"><i class="fas fa-building-columns"></i><span>Banque</span></a>
                 </div>
             </section>

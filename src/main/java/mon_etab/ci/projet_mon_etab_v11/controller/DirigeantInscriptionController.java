@@ -24,6 +24,7 @@ public class DirigeantInscriptionController {
 
     private final AlertRepository alertRepository;
     private final EleveService eleveService;
+    private final mon_etab.ci.projet_mon_etab_v11.service.ScolariteService scolariteService;
 
     @GetMapping
     public String index(@RequestParam(value = "tab", defaultValue = "PENDING") String tab, Model model) {
@@ -55,6 +56,12 @@ public class DirigeantInscriptionController {
         }
         alert.setStatus(AlertStatus.CONFIRMED);
         alertRepository.save(alert);
+        // Le paiement confirmé devient un encaissement de scolarité (avec reçu)
+        try {
+            scolariteService.enregistrerPaiementEnLigne(alert);
+        } catch (RuntimeException ignore) {
+            // pas d'année ou d'élève : la confirmation reste valable
+        }
         ra.addFlashAttribute("success", "Inscription confirmée (alerte #" + id + ")");
         return "redirect:/dirigeant/inscriptions?tab=PENDING";
     }

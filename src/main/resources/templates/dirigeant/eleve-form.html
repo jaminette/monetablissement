@@ -15,6 +15,7 @@
         </div>
         <div class="mt-actions" style="margin-left:auto">
             <a th:if="${eleve != null}" th:href="@{'/dirigeant/eleves/' + ${eleve.id} + '/carte'}" class="mt-btn2"><i class="fas fa-id-card"></i>Carte scolaire</a>
+            <a th:if="${eleve != null and eleve.classe != null}" th:href="@{'/dirigeant/eleves/' + ${eleve.id} + '/certificat'}" target="_blank" class="mt-btn2"><i class="fas fa-file-signature"></i>Certificat</a>
             <a th:href="@{/dirigeant/eleves}" class="mt-btn2">Annuler</a>
             <button type="submit" class="mt-btn"><i class="fas fa-floppy-disk"></i><span th:text="${eleve != null} ? 'Enregistrer' : 'Créer la fiche'">Créer la fiche</span></button>
         </div>
@@ -176,6 +177,24 @@
             <div data-parent="aucun" hidden>
                 <div class="mt-alert mb-0"><i class="fas fa-circle-info"></i><div>L'élève sera créé sans parent. Vous pourrez le rattacher depuis la fiche du parent.</div></div>
             </div>
+        </section>
+
+        <!-- Parcours dans l'établissement (années clôturées ou décisions déjà prises) -->
+        <section class="mt-card" th:if="${parcours != null and !parcours.empty}">
+            <div class="mt-card-h"><h2>Parcours</h2></div>
+            <table class="mt-table">
+                <thead><tr><th>Année</th><th>Classe</th><th>Moyenne</th><th>Rang</th><th>Décision</th><th>Année suivante</th></tr></thead>
+                <tbody>
+                    <tr th:each="s : ${parcours}">
+                        <td class="mt-t1" th:text="${s.annee.libelle}">2025-2026</td>
+                        <td th:text="${s.classe != null ? s.classe.nom : '—'}">6ème A</td>
+                        <td class="mt-num" th:text="${s.moyenneAnnuelle != null} ? ${#numbers.formatDecimal(s.moyenneAnnuelle, 1, 'COMMA', 2, 'COMMA')} : '—'">12,40</td>
+                        <td th:text="${s.rang != null ? s.rang : '—'}">3</td>
+                        <td><span class="mt-pill" th:if="${s.decision != null}" th:classappend="${s.decision.name() == 'ADMIS'} ? 'ok' : (${s.decision.name() == 'REDOUBLE'} ? 'warn' : '')" th:text="${s.decision.libelle}">Admis(e)</span></td>
+                        <td th:text="${s.classeSuivante != null ? s.classeSuivante.nom : '—'}">5ème A</td>
+                    </tr>
+                </tbody>
+            </table>
         </section>
     </div>
 </main>

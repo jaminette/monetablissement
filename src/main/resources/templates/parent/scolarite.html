@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Frais de scolarité')}"></head>
+<body class="mt">
+<header th:replace="~{fragments/layout :: appbar('parent', 'scolarite')}"></header>
+
+<div class="mt-control"><div class="in">
+    <div class="mt-crumbs"><span class="cur">Frais de scolarité</span></div>
+    <span class="mt-count" th:text="'Année ' + ${annee}">Année</span>
+    <div class="mt-actions" style="margin-left:auto"><a class="mt-btn" th:href="@{/parent/banque}"><i class="fas fa-credit-card"></i>Payer en ligne</a></div>
+</div></div>
+
+<main class="mt-page">
+    <div class="mt-empty mt-card" th:if="${comptes.empty}"><p class="mb-0">Aucun enfant rattaché à votre compte.</p></div>
+
+    <section class="mt-card" th:each="c : ${comptes}" th:with="s=${c.situation}">
+        <div class="mt-card-h"><div class="mt-who">
+            <span class="mt-av" th:with="photo=${@photoService.url(s.photoPath)}">
+                <img th:if="${photo != null}" th:src="@{${photo}}" alt="">
+                <th:block th:if="${photo == null}" th:text="${s.prenom.substring(0,1)}">J</th:block></span>
+            <div><h2 class="m-0" th:text="${s.prenom + ' ' + s.nom}">Enfant</h2><span class="mt-t2" th:text="${s.classe}">6ème A</span></div></div>
+            <span class="ms-auto mt-pill late" th:if="${s.enRetard > 0}" th:text="${@montants.f(s.enRetard)} + ' en retard'">Retard</span>
+            <span class="ms-auto mt-pill ok" th:if="${s.enRetard == 0 and s.du > 0}" th:text="${s.reste == 0} ? 'Soldé' : 'À jour'">À jour</span></div>
+        <div class="mt-card-b">
+            <div class="mt-solde mb-3">
+                <div><span>Total de l'année</span><b th:text="${@montants.f(s.du)}">0</b></div>
+                <div><span>Déjà réglé</span><b th:text="${@montants.f(s.paye)}">0</b></div>
+                <div th:classappend="${s.enRetard > 0} ? 'retard'"><span>Reste à payer</span><b th:text="${@montants.f(s.reste)}">0</b></div>
+            </div>
+            <p class="mb-3" th:if="${s.prochaine() != null}">Prochaine échéance :
+                <b th:text="${s.prochaine().frais + ' – ' + s.prochaine().tranche + ', ' + @montants.f(s.prochaine().reste()) + ' avant le ' + #temporals.format(s.prochaine().dateLimite, 'dd/MM/yyyy')}">—</b></p>
+            <div class="mt-scroll">
+                <table class="mt-table">
+                    <thead><tr><th>Frais</th><th>Échéance</th><th>Date limite</th><th class="r">Montant</th><th class="r">Reste</th><th>État</th></tr></thead>
+                    <tbody><tr th:each="e : ${s.echeances}">
+                        <td class="mt-t1" th:text="${e.frais}">Scolarité</td><td th:text="${e.tranche}">1re tranche</td>
+                        <td th:text="${#temporals.format(e.dateLimite, 'dd/MM/yyyy')}">—</td>
+                        <td class="r mt-num" th:text="${@montants.f(e.du)}">0</td><td class="r mt-num mt-t1" th:text="${@montants.f(e.reste())}">0</td>
+                        <td><span class="mt-pill" th:classappend="${e.reste() == 0} ? 'ok' : (${e.enRetard()} ? 'late' : (${e.paye > 0} ? 'warn' : ''))" th:text="${e.statut()}">À venir</span></td>
+                    </tr></tbody>
+                </table>
+                <p class="mt-t2 m-0 py-2" th:if="${s.echeances.empty}">Aucun frais pour le moment.</p>
+            </div>
+            <h3 class="mt-t1 mt-4 mb-2" style="font-size:15px" th:if="${!c.paiements.empty}">Paiements et reçus</h3>
+            <table class="mt-table" th:if="${!c.paiements.empty}">
+                <tbody><tr th:each="p : ${c.paiements}" th:classappend="${p.annule} ? 'annule'">
+                    <td th:text="${#temporals.format(p.datePaiement, 'dd/MM/yyyy')}">—</td>
+                    <td class="mt-num" th:text="${p.numero}">R</td><td th:text="${p.mode.libelle}">Espèces</td>
+                    <td class="r mt-num mt-t1" th:text="${@montants.f(p.montant)}">0</td>
+                    <td class="act"><a class="mt-btn2 sm" target="_blank" th:unless="${p.annule}" th:href="@{'/parent/scolarite/paiements/' + ${p.id} + '/recu'}"><i class="fas fa-receipt"></i>Reçu</a>
+                        <span class="mt-pill late" th:if="${p.annule}">Annulé</span></td>
+                </tr></tbody>
+            </table>
+        </div>
+    </section>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

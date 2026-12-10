@@ -177,14 +177,27 @@ public class DirigeantMvcController {
         return "dirigeant/statistiques";
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private mon_etab.ci.projet_mon_etab_v11.repository.UtilisateurRepository utilisateurRepositoryProfil;
+    @org.springframework.beans.factory.annotation.Autowired
+    private mon_etab.ci.projet_mon_etab_v11.service.DoubleAuthService envoiMailProfil;
+
     @GetMapping("/profil")
-    public String profil(Model model, Principal principal) {
+    public String profil(Model model, Principal principal, jakarta.servlet.http.HttpSession session) {
+        var compteDA = utilisateurRepositoryProfil.findByEmail(principal.getName()).orElse(null);
+        model.addAttribute("doubleAuthActive", compteDA != null && compteDA.isDoubleAuthActive());
+        model.addAttribute("doubleAuthActivation", session.getAttribute(mon_etab.ci.projet_mon_etab_v11.service.DoubleAuthService.ACTIVATION));
+        model.addAttribute("emailConfigure", envoiMailProfil.emailDisponible());
         try {
             var dirigeant = dirigeantService.getDirigeantByEmail(principal.getName());
             model.addAttribute("dirigeant", dirigeant);
         } catch (Exception e) {
-            model.addAttribute("error", "Erreur lors du chargement du profil: " + e.getMessage());
-            model.addAttribute("dirigeant", null);
+            // Personnel administratif : même page de profil, à partir de son compte
+            var compte = utilisateurRepositoryProfil.findByEmail(principal.getName()).orElse(null);
+            if (compte == null) {
+                model.addAttribute("error", "Erreur lors du chargement du profil: " + e.getMessage());
+            }
+            model.addAttribute("dirigeant", compte);
         }
         
         return "dirigeant/profil";

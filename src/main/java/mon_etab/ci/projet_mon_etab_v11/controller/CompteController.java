@@ -61,7 +61,7 @@ public class CompteController {
             return "eleve";
         }
         return switch (u.getRole()) {
-            case ADMIN -> "dirigeant";
+            case ADMIN, STAFF -> "dirigeant";
             case TEACHER -> "enseignant";
             case PARENT -> "parent";
             case STUDENT -> "eleve";

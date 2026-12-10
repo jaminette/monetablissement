@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Barème et notation')}"></head>
+<body class="mt">
+<header th:replace="~{fragments/layout :: appbar('dirigeant', 'bareme')}"></header>
+<div class="mt-control"><div class="in">
+    <div class="mt-crumbs"><span class="cur">Barème et notation</span></div>
+    <span class="mt-count" th:text="${type.libelle}">Collège / lycée</span>
+    <form class="ms-auto" method="post" th:action="@{/dirigeant/bareme/retablir}" th:if="${personnalise}"
+          onsubmit="return confirm('Revenir au barème recommandé pour ce type d\'établissement ?')">
+        <button class="mt-btn2" type="submit"><i class="fas fa-rotate-left"></i>Rétablir le barème recommandé</button></form>
+</div></div>
+
+<main class="mt-page" style="max-width:980px">
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+    <div class="mt-alert mb-3" th:classappend="${personnalise} ? 'warn' : 'ok'">
+        <i class="fas fa-circle-info"></i>
+        <div th:unless="${personnalise}">Barème recommandé pour un établissement de type <b th:text="${type.libelle}">secondaire</b>.
+            Il change avec le type choisi dans les <a th:href="@{/dirigeant/parametres}">paramètres</a>. Modifiez-le ci-dessous pour l'adapter à vos règles.</div>
+        <div th:if="${personnalise}">Barème personnalisé : il ne suit plus le type d'établissement.</div>
+    </div>
+
+    <form method="post" th:action="@{/dirigeant/bareme}" class="mt-card">
+        <div class="mt-card-h"><h2>Règles de notation</h2></div>
+        <div class="mt-card-b">
+            <div class="row g-3">
+                <div class="col-md-6 mt-field mb-0"><label for="systeme">Calcul de la moyenne générale</label>
+                    <select class="form-select" id="systeme" name="systeme">
+                        <option th:each="s : ${systemes}" th:value="${s}" th:text="${s.libelle}" th:selected="${s == b.systeme}">Moyennes</option></select></div>
+                <div class="col-md-3 mt-field mb-0"><label for="echelle">Notes sur</label>
+                    <select class="form-select" id="echelle" name="echelle">
+                        <option th:each="e : ${ {10, 20, 100} }" th:value="${e}" th:text="${e}" th:selected="${e == b.echelle}">20</option></select></div>
+                <div class="col-md-3 mt-field mb-0"><label for="adm">Moyenne d'admission</label>
+                    <input class="form-control mt-num" type="number" step="0.25" min="0" id="adm" name="seuilAdmission" th:value="${b.seuilAdmission}" required></div>
+
+                <div class="col-md-6 mt-field mb-0"><label for="style">Mentions</label>
+                    <select class="form-select" id="style" name="styleMention">
+                        <option th:each="s : ${styles}" th:value="${s}" th:text="${s.libelle}" th:selected="${s == b.styleMention}">Distinctions</option></select></div>
+                <div class="col-md-2 mt-field mb-0"><label for="m1" data-m="1">1re mention</label>
+                    <input class="form-control mt-num" type="number" step="0.25" min="0" id="m1" name="seuilMention1" th:value="${b.seuilMention1}" required></div>
+                <div class="col-md-2 mt-field mb-0"><label for="m2" data-m="2">2e mention</label>
+                    <input class="form-control mt-num" type="number" step="0.25" min="0" id="m2" name="seuilMention2" th:value="${b.seuilMention2}" required></div>
+                <div class="col-md-2 mt-field mb-0"><label for="m3" data-m="3">3e mention</label>
+                    <input class="form-control mt-num" type="number" step="0.25" min="0" id="m3" name="seuilMention3" th:value="${b.seuilMention3}" required></div>
+
+                <div class="col-md-4 mt-field mb-0"><label for="avert">Avertissement travail en dessous de</label>
+                    <input class="form-control mt-num" type="number" step="0.25" min="0" id="avert" name="seuilAvertissement" th:value="${b.seuilAvertissement}" required></div>
+                <div class="col-md-8 d-flex align-items-end">
+                    <div class="form-check"><input class="form-check-input" type="checkbox" id="rang" name="afficherRang" value="true" th:checked="${b.afficherRang}">
+                        <label class="form-check-label" for="rang">Afficher le rang des élèves sur les bulletins</label></div>
+                    <input type="hidden" name="_afficherRang" value="on">
+                </div>
+            </div>
+
+            <fieldset class="mt-4" id="lmd">
+                <legend class="mt-t1" style="font-size:15px">Système LMD</legend>
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-6"><div class="form-check"><input class="form-check-input" type="checkbox" id="comp" name="compensation" value="true" th:checked="${b.compensation}">
+                        <label class="form-check-label" for="comp">Compensation : un semestre dont la moyenne atteint le seuil valide toutes ses UE</label></div>
+                        <input type="hidden" name="_compensation" value="on"></div>
+                    <div class="col-md-3 mt-field mb-0"><label for="elim">Note éliminatoire d'UE</label>
+                        <input class="form-control mt-num" type="number" step="0.25" min="0" id="elim" name="eliminatoire" th:value="${b.noteEliminatoire}" placeholder="Aucune"></div>
+                </div>
+                <p class="mt-t2 mt-2 mb-0">Chaque classe regroupe ses matières en unités d'enseignement (UE) dotées de crédits :</p>
+                <div class="d-flex flex-wrap gap-2 mt-2">
+                    <a class="mt-btn2 sm" th:each="c : ${classes}" th:href="@{'/dirigeant/classes/' + ${c.id} + '/ues'}" th:text="${c.nom}">L1 Info</a></div>
+            </fieldset>
+        </div>
+        <div class="mt-card-b d-flex justify-content-between align-items-center flex-wrap gap-2" style="border-top:1px solid var(--mt-line)">
+            <span class="mt-t2" th:text="'Recommandé pour ce type : notes sur ' + ${recommande.echelle} + ', admission à ' + ${recommande.seuilAdmission} + (${recommande.afficherRang} ? ', rang affiché' : ', sans rang')">—</span>
+            <button class="mt-btn" type="submit"><i class="fas fa-check"></i>Enregistrer le barème</button></div>
+    </form>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:inline="none">
+(function () {
+    var sys = document.getElementById('systeme'), style = document.getElementById('style'), lmd = document.getElementById('lmd');
+    var noms = { DISTINCTIONS: ["Tableau d'honneur", 'Encouragements', 'Félicitations'], MENTIONS: ['Assez bien', 'Bien', 'Très bien'] };
+    function maj() {
+        lmd.hidden = sys.value !== 'CREDITS';
+        document.querySelectorAll('[data-m]').forEach(function (l) { l.textContent = noms[style.value][l.dataset.m - 1]; });
+        document.getElementById('avert').closest('.mt-field').hidden = style.value !== 'DISTINCTIONS';
+    }
+    sys.addEventListener('change', maj); style.addEventListener('change', maj); maj();
+})();
+</script>
+</body>
+</html>

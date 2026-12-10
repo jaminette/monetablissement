@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Conseil de classe')}"></head>
+<body class="mt">
+<header th:replace="~{fragments/layout :: appbar('dirigeant', 'conseil')}"></header>
+<div class="mt-control"><div class="in">
+    <div class="mt-crumbs"><span class="cur">Conseil de classe</span></div>
+    <form method="get" th:action="@{/dirigeant/conseil}" class="d-flex gap-2 align-items-center">
+        <input type="hidden" name="periode" th:value="${periode}">
+        <label class="mt-sr" for="cl">Classe</label>
+        <select class="form-select" id="cl" name="classe" onchange="this.form.submit()" style="min-width:160px">
+            <option th:each="c : ${classes}" th:value="${c.id}" th:text="${c.nom}" th:selected="${c.id == classeId}">6ème A</option></select>
+    </form>
+    <div class="mt-seg" role="group" aria-label="Période">
+        <a th:each="p : ${@calendrierScolaire.periodes}" th:href="@{/dirigeant/conseil(classe=${classeId},periode=${p.ordre})}"
+           th:classappend="${p.ordre == periode} ? 'on'" th:text="${p.libelle}">1er trimestre</a></div>
+    <a class="mt-btn2 ms-auto" th:if="${classeId != null}" th:href="@{/dirigeant/bulletins(classe=${classeId},periode=${periode})}"><i class="fas fa-file-lines"></i>Bulletins</a>
+</div></div>
+
+<main class="mt-page" th:if="${conseil != null}" th:with="s=${conseil.synthese}">
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+    <section class="mt-acc-kpis">
+        <div class="mt-acc-kpi"><div class="tx"><div class="t">Moyenne de la classe</div>
+            <div class="v" th:text="${s.moyenneClasse != null} ? ${#numbers.formatDecimal(s.moyenneClasse, 1, 2, 'COMMA')} : '—'">12,40</div>
+            <div class="a" th:text="${s.min != null} ? 'De ' + ${#numbers.formatDecimal(s.min, 1, 2, 'COMMA')} + ' à ' + ${#numbers.formatDecimal(s.max, 1, 2, 'COMMA')} : 'Pas encore de notes'">—</div></div></div>
+        <div class="mt-acc-kpi"><div class="tx"><div class="t" th:text="'Moyenne ≥ ' + ${#numbers.formatDecimal(s.seuil, 1, 'DEFAULT', 0, 'COMMA')}">Moyenne ≥ 10</div>
+            <div class="v" th:text="${s.taux()} + ' %'">60 %</div>
+            <div class="a" th:text="${s.moyenneSuperieure10} + ' sur ' + ${s.effectif} + ' élève(s)'">—</div></div></div>
+        <div class="mt-acc-kpi"><div class="tx"><div class="t">Distinctions</div>
+            <div class="v" th:text="${s.distinctions()}">4</div>
+            <div class="a">Félicitations, encouragements, tableau d'honneur</div></div></div>
+        <div class="mt-acc-kpi"><div class="tx"><div class="t">Avertissements et blâmes</div>
+            <div class="v" th:text="${s.avertissements()}">1</div>
+            <div class="a" th:text="${conseil.tenu} ? 'Décisions enregistrées' : 'Propositions automatiques'">—</div></div></div>
+    </section>
+
+    <form class="mt-card" method="post" th:action="@{/dirigeant/conseil}">
+        <input type="hidden" name="classe" th:value="${classeId}"><input type="hidden" name="periode" th:value="${periode}">
+        <div class="mt-card-h"><h2>Décisions du conseil</h2>
+            <span class="mt-t2 ms-auto">Distinctions proposées d'après la moyenne et la conduite ; modifiez-les si besoin. Elles figurent ensuite sur les bulletins.</span></div>
+        <div class="mt-scroll"><table class="mt-table">
+            <thead><tr><th>Rang</th><th>Élève</th><th class="r">Moyenne</th><th>Assiduité et conduite</th><th>Distinction</th><th style="min-width:280px">Appréciation du conseil</th></tr></thead>
+            <tbody><tr th:each="l : ${conseil.lignes}">
+                <td class="mt-num" th:text="${l.rang != null} ? ${l.rang} : '—'">1</td>
+                <td><div class="mt-who">
+                    <span class="mt-av sm" th:with="photo=${@photoService.url(l.photoPath)}">
+                        <img th:if="${photo != null}" th:src="@{${photo}}" alt="">
+                        <th:block th:if="${photo == null}" th:text="${l.prenom.substring(0,1) + l.nom.substring(0,1)}">JD</th:block></span>
+                    <span class="mt-t1" th:text="${l.prenom + ' ' + l.nom}">Jean Dupont</span></div></td>
+                <td class="r mt-num mt-t1" th:text="${l.moyenne != null} ? ${#numbers.formatDecimal(l.moyenne, 1, 2, 'COMMA')} : '—'">12,50</td>
+                <td class="mt-t2">
+                    <div th:text="${l.absencesNonJustifiees} + ' abs. non justifiée(s) · ' + ${l.retards} + ' retard(s)'">—</div>
+                    <div th:if="${l.incidents > 0}" th:text="${l.incidents} + ' incident(s)' + (${l.sanctions != null} ? ' : ' + ${l.sanctions} : '')">—</div></td>
+                <td><select class="form-select form-select-sm" th:name="'distinction_' + ${l.eleveId}" th:aria-label="'Distinction de ' + ${l.prenom}">
+                        <option th:each="d : ${distinctions}" th:value="${d}" th:selected="${d == l.distinction}"
+                                th:text="${d.libelle} + (${d == l.proposee and !l.enregistree} ? ' (proposé)' : '')">Aucune</option></select></td>
+                <td><textarea class="form-control form-control-sm" rows="2" maxlength="400" th:name="'appreciation_' + ${l.eleveId}"
+                              th:aria-label="'Appréciation de ' + ${l.prenom}" th:text="${l.appreciation}"></textarea></td>
+            </tr></tbody>
+        </table>
+        <div class="mt-empty" th:if="${conseil.lignes.empty}" style="padding:24px"><p class="mb-0">Aucun élève dans cette classe.</p></div></div>
+        <div class="mt-card-b d-flex justify-content-end" style="border-top:1px solid var(--mt-line)" th:unless="${conseil.lignes.empty}">
+            <button class="mt-btn" type="submit"><i class="fas fa-check"></i>Enregistrer les décisions</button></div>
+    </form>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

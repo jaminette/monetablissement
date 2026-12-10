@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Cahier de textes')}"></head>
+<body class="mt">
+<header th:replace="~{fragments/layout :: appbar('enseignant', 'cahier')}"></header>
+
+<div class="mt-control"><div class="in">
+    <div class="mt-crumbs"><span class="cur">Cahier de textes</span></div>
+</div></div>
+
+<main class="mt-page">
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+    <div class="mt-empty mt-card" th:if="${enseignements.empty}"><div class="ic"><i class="fas fa-book"></i></div>
+        <h3>Aucun cours attribué</h3><p>Le cahier de textes se remplit pour les classes et matières de votre emploi du temps.</p></div>
+
+    <div class="mt-acc-grille" th:unless="${enseignements.empty}">
+        <form class="mt-card mt-acc-col" method="post" th:action="@{/enseignant/cahier}" style="min-width:0">
+            <input type="hidden" name="id" th:if="${edition != null}" th:value="${edition.id}">
+            <div class="mt-card-h"><h2 th:text="${edition != null} ? 'Modifier la séance' : 'Nouvelle séance'">Nouvelle séance</h2>
+                <a class="mt-btn2 sm ms-auto" th:if="${edition != null}" th:href="@{/enseignant/cahier}">Annuler</a></div>
+            <div class="mt-card-b">
+                <div class="row g-3">
+                    <div class="col-sm-8 mt-field mb-0"><label for="ens">Classe et matière</label>
+                        <select class="form-select" id="ens" name="enseignement" required>
+                            <option th:each="e : ${enseignements}" th:value="${e.cle()}" th:text="${e.classe + ' – ' + e.matiere}"
+                                    th:selected="${edition != null and edition.classe.id == e.classeId and edition.matiere.id == e.matiereId}">6ème A – Maths</option></select></div>
+                    <div class="col-sm-4 mt-field mb-0"><label for="date">Date de la séance</label>
+                        <input class="form-control" type="date" id="date" name="date" required th:value="${edition != null} ? ${edition.date} : ${aujourdhui}"></div>
+                    <div class="col-12 mt-field mb-0"><label for="contenu">Fait en classe</label>
+                        <textarea class="form-control" id="contenu" name="contenu" rows="3" maxlength="2000" placeholder="Titre de la leçon, notions vues, exercices corrigés…"
+                                  th:text="${edition != null} ? ${edition.contenu}"></textarea></div>
+                    <div class="col-sm-8 mt-field mb-0"><label for="travail">Travail à faire</label>
+                        <textarea class="form-control" id="travail" name="travail" rows="3" maxlength="2000" placeholder="Exercices, leçon à apprendre… (facultatif)"
+                                  th:text="${edition != null} ? ${edition.travail}"></textarea></div>
+                    <div class="col-sm-4 mt-field mb-0"><label for="pourLe">Pour le</label>
+                        <input class="form-control" type="date" id="pourLe" name="pourLe" th:value="${edition != null} ? ${edition.pourLe}"></div>
+                </div>
+                <p class="mt-t2 mt-3 mb-0">Les élèves de la classe sont prévenus du travail à faire, qui apparaît aussi dans l'espace des parents.</p>
+            </div>
+            <div class="mt-card-b d-flex justify-content-end" style="border-top:1px solid var(--mt-line)">
+                <button class="mt-btn" type="submit"><i class="fas fa-check"></i>Enregistrer</button></div>
+        </form>
+
+        <section class="mt-card mt-acc-col">
+            <div class="mt-card-h"><h2>Mes dernières séances</h2></div>
+            <ul class="mt-devoirs" style="padding:0 20px 8px">
+                <li th:each="s : ${seances}">
+                    <div class="d-flex gap-2 align-items-start">
+                        <div class="flex-grow-1" style="min-width:0">
+                            <div class="qd" th:text="${#temporals.format(s.date, 'dd/MM/yyyy')} + ' · ' + ${s.classe.nom}">Lundi 08/12 · 6ème A</div>
+                            <div class="mat" th:text="${s.matiere.nom}">Maths</div>
+                            <div class="txt" th:if="${s.contenu != null}" th:text="${s.contenu}">Contenu</div>
+                            <div class="txt" th:if="${s.travail != null}"><b th:text="'À faire pour le ' + ${#temporals.format(s.pourLe, 'dd/MM')} + ' : '">À faire :</b><span th:text="${s.travail}">Ex. 3</span></div>
+                        </div>
+                        <a class="mt-btn2 sm" th:href="@{/enseignant/cahier(modifier=${s.id})}"><i class="fas fa-pen"></i><span class="mt-sr">Modifier</span></a>
+                        <form method="post" th:action="@{'/enseignant/cahier/' + ${s.id} + '/supprimer'}" onsubmit="return confirm('Supprimer cette séance ?')">
+                            <button class="mt-btn2 sm" type="submit"><i class="fas fa-trash"></i><span class="mt-sr">Supprimer</span></button></form>
+                    </div>
+                </li>
+            </ul>
+            <div class="mt-empty" th:if="${seances.empty}" style="padding:24px"><p class="mb-0">Aucune séance saisie.</p></div>
+        </section>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

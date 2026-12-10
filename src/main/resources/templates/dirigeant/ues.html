@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Unités d\'enseignement')}"></head>
+<body class="mt">
+<header th:replace="~{fragments/layout :: appbar('dirigeant', 'bareme')}"></header>
+<div class="mt-control"><div class="in">
+    <div class="mt-crumbs"><a th:href="@{/dirigeant/bareme}">Barème et notation</a><span class="sep">/</span>
+        <span class="cur" th:text="'UE · ' + ${classe.nom}">UE</span></div>
+    <span class="mt-count" th:text="${#aggregates.sum(ues.![credits]) ?: 0} + ' crédits'" th:if="${!ues.empty}">60 crédits</span>
+</div></div>
+<main class="mt-page">
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+    <div class="mt-alert warn mb-3" th:unless="${@baremeService.regles().lmd()}"><i class="fas fa-circle-info"></i>
+        <div>Les UE ne comptent que si le barème utilise le système LMD (<a th:href="@{/dirigeant/bareme}">Barème et notation</a>).</div></div>
+    <div class="mt-acc-grille">
+        <form class="mt-card mt-acc-col" method="post" th:action="@{'/dirigeant/classes/' + ${classe.id} + '/ues/affecter'}" style="min-width:0">
+            <div class="mt-card-h"><h2>Matières de la classe</h2></div>
+            <div class="mt-scroll"><table class="mt-table">
+                <thead><tr><th>Matière (ECUE)</th><th class="r">Coef.</th><th>Unité d'enseignement</th></tr></thead>
+                <tbody><tr th:each="mc : ${matieres}">
+                    <td class="mt-t1" th:text="${mc.matiere.nom}">Algorithmique</td>
+                    <td class="r mt-num" th:text="${mc.coefficient}">2</td>
+                    <td><select class="form-select form-select-sm" th:name="'ue_' + ${mc.id}" th:aria-label="'UE de ' + ${mc.matiere.nom}">
+                        <option value="">Aucune (unité à part)</option>
+                        <option th:each="u : ${ues}" th:value="${u.id}" th:text="${u.code + ' – ' + u.intitule}" th:selected="${mc.ue != null and mc.ue.id == u.id}">UE1</option></select></td>
+                </tr></tbody>
+            </table>
+            <div class="mt-empty" th:if="${matieres.empty}" style="padding:24px"><p class="mb-0">Aucune matière n'est affectée à cette classe (page Matières).</p></div></div>
+            <div class="mt-card-b d-flex justify-content-end" style="border-top:1px solid var(--mt-line)" th:unless="${matieres.empty}">
+                <button class="mt-btn" type="submit"><i class="fas fa-check"></i>Enregistrer</button></div>
+        </form>
+        <aside class="mt-acc-col">
+            <section class="mt-card">
+                <div class="mt-card-h"><h2>Unités d'enseignement</h2></div>
+                <ul class="mt-devoirs" style="padding:0 20px 8px">
+                    <li th:each="u : ${ues}" class="d-flex align-items-start gap-2">
+                        <div class="flex-grow-1"><div class="qd" th:text="${u.code} + ' · ' + ${u.credits} + ' crédits' + (${u.periode != null} ? ' · semestre ' + ${u.periode} : '')">UE1</div>
+                            <div class="mat" th:text="${u.intitule}">Intitulé</div></div>
+                        <form method="post" th:action="@{'/dirigeant/ues/' + ${u.id} + '/supprimer'}" onsubmit="return confirm('Supprimer cette UE ?')">
+                            <button class="mt-btn2 sm" type="submit"><i class="fas fa-trash"></i><span class="mt-sr">Supprimer</span></button></form>
+                    </li>
+                </ul>
+                <div class="mt-empty" th:if="${ues.empty}" style="padding:20px"><p class="mb-0">Aucune UE.</p></div>
+            </section>
+            <form class="mt-card" method="post" th:action="@{'/dirigeant/classes/' + ${classe.id} + '/ues'}">
+                <div class="mt-card-h"><h2>Nouvelle UE</h2></div>
+                <div class="mt-card-b">
+                    <div class="row g-2">
+                        <div class="col-5 mt-field"><label for="code">Code</label><input class="form-control" id="code" name="code" maxlength="20" required placeholder="UE1"></div>
+                        <div class="col-3 mt-field"><label for="cr">Crédits</label><input class="form-control mt-num" type="number" id="cr" name="credits" min="1" max="60" value="6" required></div>
+                        <div class="col-4 mt-field"><label for="sem">Semestre</label>
+                            <select class="form-select" id="sem" name="periode"><option value="">Tous</option>
+                                <option th:each="p : ${@calendrierScolaire.periodes}" th:value="${p.ordre}" th:text="${p.libelle}">1er semestre</option></select></div>
+                    </div>
+                    <div class="mt-field"><label for="int">Intitulé</label><input class="form-control" id="int" name="intitule" maxlength="120" required placeholder="Fondamentaux de l'informatique"></div>
+                    <button class="mt-btn w-100 justify-content-center" type="submit"><i class="fas fa-plus"></i>Créer l'UE</button>
+                </div>
+            </form>
+        </aside>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

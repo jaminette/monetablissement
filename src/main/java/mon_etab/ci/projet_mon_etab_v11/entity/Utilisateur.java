@@ -41,4 +41,11 @@ public abstract class Utilisateur {
     @Enumerated(EnumType.STRING)
     private UserRole role;
 
+    /** Double authentification : un code envoyé par e-mail est demandé à chaque connexion. */
+    @Column(name = "double_auth")
+    private Boolean doubleAuth;
+
+    public boolean isDoubleAuthActive() {
+        return Boolean.TRUE.equals(doubleAuth);
+    }
 }

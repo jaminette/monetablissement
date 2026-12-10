@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Sauvegardes')}"></head>
+<body class="mt">
+<header th:replace="~{fragments/layout :: appbar('dirigeant', 'sauvegardes')}"></header>
+<div class="mt-control"><div class="in">
+    <div class="mt-crumbs"><span class="cur">Sauvegardes</span></div>
+    <span class="mt-count" th:text="${fichiers.size()} + ' sauvegarde(s)'">0</span>
+    <form class="ms-auto" method="post" th:action="@{/dirigeant/sauvegardes}" th:if="${base != null}">
+        <button class="mt-btn" type="submit" onclick="this.disabled=true;this.form.submit();this.innerHTML='Sauvegarde en cours…'"><i class="fas fa-database"></i>Sauvegarder maintenant</button></form>
+</div></div>
+<main class="mt-page">
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+    <div class="mt-alert warn mb-3" th:if="${base == null}"><i class="fas fa-triangle-exclamation"></i>
+        <div>La base utilisée n'est pas PostgreSQL : les sauvegardes ne sont pas disponibles dans cet environnement.</div></div>
+    <div class="mt-acc-grille">
+        <section class="mt-card mt-acc-col" style="min-width:0">
+            <div class="mt-card-h"><h2>Sauvegardes disponibles</h2>
+                <span class="mt-t2 ms-auto" th:text="'Les ' + ${conserver} + ' plus récentes sont gardées'">14 gardées</span></div>
+            <div class="mt-scroll"><table class="mt-table">
+                <thead><tr><th>Fichier</th><th>Date</th><th class="r">Taille</th><th class="act"></th></tr></thead>
+                <tbody><tr th:each="f : ${fichiers}">
+                    <td class="mt-t1 mt-num" th:text="${f.nom}">monetab.dump</td>
+                    <td th:text="${f.date != null} ? ${#temporals.format(f.date, 'dd/MM/yyyy HH:mm')} : '—'">—</td>
+                    <td class="r mt-num" th:text="${f.tailleLisible()}">1 Mo</td>
+                    <td class="act"><a class="mt-btn2 sm" th:href="@{'/dirigeant/sauvegardes/' + ${f.nom}}"><i class="fas fa-download"></i>Télécharger</a></td>
+                </tr></tbody>
+            </table>
+            <div class="mt-empty" th:if="${fichiers.empty}"><div class="ic"><i class="fas fa-database"></i></div>
+                <h3>Aucune sauvegarde</h3><p>Créez la première avec « Sauvegarder maintenant ».</p></div></div>
+        </section>
+        <aside class="mt-acc-col">
+            <section class="mt-card"><div class="mt-card-h"><h2>Réglages</h2></div>
+                <div class="mt-card-b mt-t2" style="font-size:14px">
+                    <p><b class="text-body">Sauvegarde automatique :</b>
+                        <span th:text="${auto} ? 'chaque nuit à 2 h 30' : 'désactivée'">désactivée</span></p>
+                    <p><b class="text-body">Base :</b> <span th:text="${base != null} ? ${base} : '—'">base</span></p>
+                    <p><b class="text-body">Dossier :</b> <code th:text="${dossier}">/home/…</code></p>
+                    <p class="mb-0">Réglages dans <code>application.properties</code> : <code>app.sauvegarde.auto=true</code>,
+                        <code>app.sauvegarde.dossier</code>, <code>app.sauvegarde.conserver</code>, <code>app.sauvegarde.cron</code>.
+                        Copiez aussi régulièrement ce dossier sur un autre support (disque externe, cloud) : une sauvegarde sur le même serveur ne protège pas d'une panne du disque.</p>
+                </div></section>
+            <section class="mt-card"><div class="mt-card-h"><h2>Restaurer</h2></div>
+                <div class="mt-card-b mt-t2" style="font-size:14px">
+                    <p>La restauration remplace toutes les données actuelles : elle se fait sur le serveur, application arrêtée.</p>
+                    <ol class="ps-3">
+                        <li>Arrêter MonEtab.</li>
+                        <li>Lancer (mot de passe de la base demandé) :<br><code style="word-break:break-all" th:text="${restauration}">pg_restore …</code></li>
+                        <li>Redémarrer MonEtab et vérifier quelques fiches.</li>
+                    </ol>
+                </div></section>
+        </aside>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

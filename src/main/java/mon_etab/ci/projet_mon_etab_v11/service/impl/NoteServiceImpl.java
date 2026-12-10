@@ -32,6 +32,7 @@ public class NoteServiceImpl implements NoteService {
     private final NoteEvaluationRepository noteEvaluationRepository;
     private final EleveRepository eleveRepository;
     private final MatiereRepository matiereRepository;
+    private final mon_etab.ci.projet_mon_etab_v11.service.CalendrierScolaire calendrier;
 
     @Override
     public NoteDTO saveNote(NoteDTO dto) {
@@ -66,6 +67,7 @@ public class NoteServiceImpl implements NoteService {
         return noteEvaluationRepository.findByEleveOrderByEvaluationDateEvaluationDesc(eleve)
                 .stream()
                 .filter(noteEval -> noteEval.getStatut() == NoteEvaluation.StatutNote.NOTEE)
+                .filter(noteEval -> calendrier.dansAnnee(noteEval.getEvaluation().getDateEvaluation()))
                 .map(this::mapNoteEvaluationToDTO)
                 .collect(Collectors.toList());
     }
@@ -79,7 +81,7 @@ public class NoteServiceImpl implements NoteService {
         return noteEvaluationRepository.findByEleveOrderByEvaluationDateEvaluationDesc(eleve)
                 .stream()
                 .filter(noteEval -> noteEval.getStatut() == NoteEvaluation.StatutNote.NOTEE)
-                .filter(noteEval -> determinerTrimestreFromDate(noteEval.getEvaluation().getDateEvaluation()).equals(trimestre))
+                .filter(noteEval -> trimestre == determinerTrimestreFromDate(noteEval.getEvaluation().getDateEvaluation()))
                 .map(this::mapNoteEvaluationToDTO)
                 .collect(Collectors.toList());
     }
@@ -95,6 +97,7 @@ public class NoteServiceImpl implements NoteService {
         return noteEvaluationRepository.findByEleveOrderByEvaluationDateEvaluationDesc(eleve)
                 .stream()
                 .filter(noteEval -> noteEval.getStatut() == NoteEvaluation.StatutNote.NOTEE)
+                .filter(noteEval -> calendrier.dansAnnee(noteEval.getEvaluation().getDateEvaluation()))
                 .filter(noteEval -> noteEval.getEvaluation().getMatiere().getId().equals(matiereId))
                 .map(this::mapNoteEvaluationToDTO)
                 .collect(Collectors.toList());
@@ -123,7 +126,7 @@ public class NoteServiceImpl implements NoteService {
         List<NoteEvaluation> notes = noteEvaluationRepository.findByEleveOrderByEvaluationDateEvaluationDesc(eleve)
                 .stream()
                 .filter(noteEval -> noteEval.getStatut() == NoteEvaluation.StatutNote.NOTEE)
-                .filter(noteEval -> determinerTrimestreFromDate(noteEval.getEvaluation().getDateEvaluation()).equals(trimestre))
+                .filter(noteEval -> trimestre == determinerTrimestreFromDate(noteEval.getEvaluation().getDateEvaluation()))
                 .collect(Collectors.toList());
                 
         return notes.isEmpty() ? 0.0 :
@@ -142,7 +145,7 @@ public class NoteServiceImpl implements NoteService {
                 .stream()
                 .filter(noteEval -> noteEval.getStatut() == NoteEvaluation.StatutNote.NOTEE)
                 .filter(noteEval -> noteEval.getEvaluation().getMatiere().getId().equals(matiereId))
-                .filter(noteEval -> determinerTrimestreFromDate(noteEval.getEvaluation().getDateEvaluation()).equals(trimestre))
+                .filter(noteEval -> trimestre == determinerTrimestreFromDate(noteEval.getEvaluation().getDateEvaluation()))
                 .collect(Collectors.toList());
                 
         return notes.isEmpty() ? null :
@@ -168,7 +171,7 @@ public class NoteServiceImpl implements NoteService {
                             .stream()
                             .filter(noteEval -> noteEval.getStatut() == NoteEvaluation.StatutNote.NOTEE)
                             .filter(noteEval -> noteEval.getEvaluation().getMatiere().getId().equals(matiereId))
-                            .filter(noteEval -> determinerTrimestreFromDate(noteEval.getEvaluation().getDateEvaluation()).equals(trimestre))
+                            .filter(noteEval -> trimestre == determinerTrimestreFromDate(noteEval.getEvaluation().getDateEvaluation()))
                             .collect(Collectors.toList());
                     return notes.isEmpty() ? 0.0 :
                             notes.stream().mapToDouble(noteEval -> noteEval.getNoteObtenue().doubleValue()).average().orElse(0.0);
@@ -225,16 +228,15 @@ public class NoteServiceImpl implements NoteService {
                             determinerTrimestreFromDate(noteEval.getEvaluation().getDateEvaluation());
                         log.info("📅 Note date: {}, Trimestre calculé: {}, Trimestre recherché: {}", 
                             noteEval.getEvaluation().getDateEvaluation(), trimestreNote, trimestre);
-                        return trimestreNote.equals(trimestre);
+                        return trimestre == trimestreNote;
                     })
                     .collect(Collectors.toList());
             
             log.info("📝 Notes d'évaluation trouvées pour ce trimestre: {}", notesEvaluations.size());
 
-            // Si aucune note pour ce trimestre, essayer avec toutes les notes comme fallback
+            // Période sans note : bulletin vide (on n'affiche pas les notes d'autres périodes ou années)
             if (notesEvaluations.isEmpty() && !notesNotees.isEmpty()) {
-                log.warn("⚠️ FALLBACK - Aucune note pour le trimestre {}, utilisation de toutes les notes notées", trimestre);
-                notesEvaluations = notesNotees;
+                return List.of();
             }
 
             if (!notesEvaluations.isEmpty()) {
@@ -290,11 +292,6 @@ public class NoteServiceImpl implements NoteService {
         List<Note> anciennesNotes = noteRepository.findByEleveAndTrimestre(eleve, trimestre);
         log.info("📝 Anciennes notes trouvées: {}", anciennesNotes.size());
 
-        if (anciennesNotes.isEmpty()) {
-            // Essayer avec toutes les notes de l'élève
-            anciennesNotes = noteRepository.findByEleve(eleve);
-            log.info("📝 Toutes les anciennes notes de l'élève: {}", anciennesNotes.size());
-        }
 
         // Grouper par matière
         Map<Matiere, List<Note>> notesParMatiere = anciennesNotes.stream()
@@ -384,11 +381,12 @@ public class NoteServiceImpl implements NoteService {
 
     // Méthodes utilitaires
     private LocalDate[] calculerPeriodeTrimestre(mon_etab.ci.projet_mon_etab_v11.enums.Trimestre trimestre) {
-        return trimestre.periode(mon_etab.ci.projet_mon_etab_v11.enums.Trimestre.anneeScolaire(LocalDate.now()));
+        return calendrier.bornes(trimestre);
     }
 
     private mon_etab.ci.projet_mon_etab_v11.enums.Trimestre determinerTrimestreFromDate(LocalDate dateEvaluation) {
-        return mon_etab.ci.projet_mon_etab_v11.enums.Trimestre.fromDate(dateEvaluation);
+        // Période de l'année en cours ; null pour une évaluation d'une autre année (exclue des moyennes)
+        return calendrier.periodeDe(dateEvaluation);
     }
 
     // Méthode utilitaire pour convertir String vers GradeType

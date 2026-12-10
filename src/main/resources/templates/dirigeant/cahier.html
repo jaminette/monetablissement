@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Cahiers de textes')}"></head>
+<body class="mt">
+<header th:replace="~{fragments/layout :: appbar('dirigeant', 'cahier')}"></header>
+<div class="mt-control"><div class="in">
+    <div class="mt-crumbs"><span class="cur">Cahiers de textes</span></div>
+    <form method="get" th:action="@{/dirigeant/cahier}" class="d-flex gap-2 align-items-center">
+        <input type="hidden" name="semaine" th:value="${lundi}">
+        <label class="mt-sr" for="cl">Classe</label>
+        <select class="form-select" id="cl" name="classe" onchange="this.form.submit()" style="min-width:160px">
+            <option th:each="c : ${classes}" th:value="${c.id}" th:text="${c.nom}" th:selected="${c.id == classeId}">6ème A</option></select>
+    </form>
+    <div class="mt-seg ms-auto" role="group" aria-label="Semaine">
+        <a th:href="@{/dirigeant/cahier(classe=${classeId}, semaine=${lundi.minusWeeks(1)})}" aria-label="Semaine précédente"><i class="fas fa-chevron-left"></i></a>
+        <a class="on" th:text="'Semaine du ' + ${#temporals.format(lundi, 'dd/MM')}">Semaine du</a>
+        <a th:href="@{/dirigeant/cahier(classe=${classeId}, semaine=${lundi.plusWeeks(1)})}" aria-label="Semaine suivante"><i class="fas fa-chevron-right"></i></a>
+    </div>
+</div></div>
+<main class="mt-page">
+    <div class="mt-acc-grille">
+        <section class="mt-card mt-acc-col" style="min-width:0">
+            <div class="mt-card-h"><h2>Séances de la semaine</h2></div>
+            <div class="mt-scroll"><table class="mt-table">
+                <thead><tr><th>Date</th><th>Matière</th><th>Fait en classe</th><th>Travail à faire</th></tr></thead>
+                <tbody><tr th:each="s : ${seances}">
+                    <td style="white-space:nowrap" th:text="${#temporals.format(s.date, 'dd/MM/yyyy')}">—</td>
+                    <td><span class="mt-t1" th:text="${s.matiere.nom}">Maths</span><div class="mt-t2" th:text="${s.enseignant.prenom + ' ' + s.enseignant.nom}">Prof</div></td>
+                    <td style="white-space:pre-line" th:text="${s.contenu}">—</td>
+                    <td style="white-space:pre-line"><b th:if="${s.pourLe != null}" th:text="'Pour le ' + ${#temporals.format(s.pourLe, 'dd/MM')} + ' : '"></b><span th:text="${s.travail}"></span></td>
+                </tr></tbody>
+            </table>
+            <div class="mt-empty" th:if="${seances.empty}" style="padding:24px"><p class="mb-0">Aucune séance saisie cette semaine pour cette classe.</p></div></div>
+        </section>
+        <aside class="mt-acc-col">
+            <section class="mt-card">
+                <div class="mt-card-h"><h2>Travail à venir</h2></div>
+                <ul class="mt-devoirs" style="padding:0 20px 8px">
+                    <li th:each="s : ${aFaire}"><div class="qd" th:text="'Pour le ' + ${#temporals.format(s.pourLe, 'dd/MM')}">Pour le</div>
+                        <div class="mat" th:text="${s.matiere.nom}">Maths</div><div class="txt" th:text="${s.travail}">Travail</div></li>
+                </ul>
+                <div class="mt-empty" th:if="${aFaire.empty}" style="padding:24px"><p class="mb-0">Rien à rendre.</p></div>
+            </section>
+        </aside>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

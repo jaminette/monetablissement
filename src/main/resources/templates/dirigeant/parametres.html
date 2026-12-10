@@ -62,8 +62,13 @@
             <section class="mt-card mt-settings-bloc" id="annee">
                 <h2>Année scolaire</h2>
                 <div class="mt-setting">
-                    <div><div class="titre">Année en cours</div><div class="desc">Trimestres : septembre–décembre, janvier–mars, avril–juin.</div></div>
-                    <div class="mt-field"><label for="anneeScolaire">Année</label><input class="form-control" id="anneeScolaire" name="anneeScolaire" placeholder="2026-2027" pattern="\d{4}-\d{4}" th:value="${p.anneeScolaire}"></div>
+                    <div><div class="titre">Année en cours</div><div class="desc">Dates, trimestres ou semestres, verrouillage des notes et passage en classe supérieure.</div></div>
+                    <div class="d-flex align-items-center gap-3 flex-wrap">
+                        <input type="hidden" name="anneeScolaire" th:value="${p.anneeScolaire}">
+                        <b th:text="${@calendrierScolaire.libelleAnnee}">2026-2027</b>
+                        <span class="mt-t2" th:text="${@calendrierScolaire.nombrePeriodes} + ' ' + ${@calendrierScolaire.nomPeriode} + 's'">3 trimestres</span>
+                        <a class="mt-btn2 sm" th:href="@{/dirigeant/annees}"><i class="fas fa-calendar-days"></i>Gérer les années</a>
+                    </div>
                 </div>
                 <div class="mt-setting">
                     <div><div class="titre">Frais d'inscription</div><div class="desc">Montant demandé aux parents lors du paiement en ligne.</div></div>

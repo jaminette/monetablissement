@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:replace="~{auth/cadre :: page('Mot de passe oublié', ~{::#contenu})}">
+<body>
+<div id="contenu">
+    <h2>Mot de passe oublié</h2>
+    <th:block th:if="${envoye}">
+        <div class="mt-alert ok" role="status"><i class="fas fa-envelope-circle-check"></i>
+            <div><b>Demande enregistrée.</b><p>Si un compte existe avec cette adresse, un e-mail contenant un lien vient d'être envoyé.
+                Le lien est valable une heure. Pensez à regarder dans les courriers indésirables.</p></div></div>
+        <p class="mt-sub" style="margin-top:20px"><a th:href="@{/login}"><i class="fas fa-arrow-left me-1"></i>Retour à la connexion</a></p>
+    </th:block>
+    <th:block th:unless="${envoye}">
+        <p class="mt-sub">Indiquez l'adresse e-mail de votre compte : nous vous enverrons un lien pour choisir un nouveau mot de passe.</p>
+        <form th:action="@{/mot-de-passe-oublie}" method="post" class="mt-stack" style="gap:14px">
+            <div class="mt-field"><label for="email">Adresse e-mail</label>
+                <input type="email" id="email" name="email" class="form-control" required autofocus autocomplete="username" placeholder="nom@etablissement.ci"></div>
+            <button type="submit" class="mt-btn"><i class="fas fa-paper-plane"></i>Envoyer le lien</button>
+            <a class="mt-lien-discret" th:href="@{/login}">Retour à la connexion</a>
+        </form>
+    </th:block>
+</div>
+</body>
+</html>

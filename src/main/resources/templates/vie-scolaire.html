@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Devoirs et vie scolaire')}"></head>
+<body class="mt">
+<header th:replace="~{fragments/layout :: appbar(${espace}, 'vie-scolaire')}"></header>
+<div class="mt-control"><div class="in"><div class="mt-crumbs"><span class="cur">Devoirs et vie scolaire</span></div></div></div>
+<main class="mt-page">
+    <div class="mt-empty mt-card" th:if="${fiches.empty}"><p class="mb-0">Aucun élève rattaché à ce compte.</p></div>
+    <th:block th:each="f : ${fiches}">
+        <h2 class="mt-t1 mb-3" style="font-size:18px" th:if="${fiches.size() > 1}" th:text="${f.eleve.prenom + ' ' + f.eleve.nom} + (${f.eleve.classe != null} ? ' · ' + ${f.eleve.classe.nom} : '')">Enfant</h2>
+        <div class="mt-acc-grille mb-4">
+            <section class="mt-card mt-acc-col" style="min-width:0">
+                <div class="mt-card-h"><h2>Travail à faire</h2></div>
+                <ul class="mt-devoirs" style="padding:0 20px 8px">
+                    <li th:each="s : ${f.aFaire}">
+                        <div class="qd" th:text="'Pour le ' + ${#temporals.format(s.pourLe, 'dd/MM/yyyy')}">Pour le</div>
+                        <div class="mat" th:text="${s.matiere.nom}">Maths</div>
+                        <div class="txt" th:text="${s.travail}">Travail</div></li>
+                </ul>
+                <div class="mt-empty" th:if="${f.aFaire.empty}" style="padding:24px"><p class="mb-0">Aucun travail à rendre pour le moment.</p></div>
+            </section>
+            <aside class="mt-acc-col">
+                <section class="mt-card">
+                    <div class="mt-card-h"><h2>Vie scolaire</h2></div>
+                    <ul class="mt-devoirs" style="padding:0 20px 8px">
+                        <li th:each="i : ${f.incidents}">
+                            <div class="qd" style="color:#9A2F08" th:text="${#temporals.format(i.date, 'dd/MM/yyyy')} + ' · ' + ${i.sanction.libelle}">Date</div>
+                            <div class="mat" th:text="${i.nature.libelle}">Nature</div>
+                            <div class="txt" th:if="${i.detailSanction != null}" th:text="${i.detailSanction}">Précision</div></li>
+                    </ul>
+                    <div class="mt-empty" th:if="${f.incidents.empty}" style="padding:24px"><p class="mb-0">Aucune remarque de la vie scolaire.</p></div>
+                </section>
+            </aside>
+        </div>
+        <section class="mt-card mb-4">
+            <div class="mt-card-h"><h2>Cahier de textes (15 derniers jours)</h2></div>
+            <div class="mt-scroll"><table class="mt-table">
+                <thead><tr><th>Date</th><th>Matière</th><th>Fait en classe</th></tr></thead>
+                <tbody><tr th:each="s : ${f.recentes}" th:if="${s.contenu != null}">
+                    <td style="white-space:nowrap" th:text="${#temporals.format(s.date, 'dd/MM')}">—</td>
+                    <td class="mt-t1" th:text="${s.matiere.nom}">Maths</td>
+                    <td style="white-space:pre-line" th:text="${s.contenu}">—</td></tr></tbody>
+            </table>
+            <div class="mt-empty" th:if="${f.recentes.empty}" style="padding:24px"><p class="mb-0">Rien de noté ces deux dernières semaines.</p></div></div>
+        </section>
+    </th:block>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

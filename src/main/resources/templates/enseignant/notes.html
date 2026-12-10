@@ -73,8 +73,8 @@
                 <div class="mt-notes-grille">
                     <div class="mt-card mt-scroll">
                         <table class="mt-table">
-                            <thead><tr><th>Élève</th><th style="width:120px">Note / 20</th><th>Appréciation</th></tr></thead>
-                            <tbody id="corpsNotes"></tbody>
+                            <thead><tr><th>Élève</th><th style="width:120px" th:text="'Note / ' + ${@baremeService.regles().echelle}">Note / 20</th><th>Appréciation</th></tr></thead>
+                            <tbody id="corpsNotes" th:data-max="${@baremeService.regles().echelle}" th:data-seuil="${@baremeService.regles().seuilAdmission}"></tbody>
                         </table>
                         <div class="mt-card-f mt-t2">Entrée pour passer à l'élève suivant · laissez vide ou tapez « abs » pour un absent.</div>
                     </div>
@@ -155,8 +155,8 @@
         var notes = [], manq = 0, invalide = false;
         corps.querySelectorAll('input.note').forEach(function (i) {
             var n = lire(i.value);
-            var faux = (n !== null && (isNaN(n) || n < 0 || n > 20));
-            i.classList.toggle('faux', faux); i.classList.toggle('bas', !faux && n !== null && n < 10);
+            var faux = (n !== null && (isNaN(n) || n < 0 || n > Number(corps.dataset.max || 20)));
+            i.classList.toggle('faux', faux); i.classList.toggle('bas', !faux && n !== null && n < Number(corps.dataset.seuil || 10));
             if (faux) invalide = true;
             if (n === null) manq++; else if (!faux) notes.push(n);
         });
@@ -164,7 +164,11 @@
         document.getElementById('sMoy').textContent = fr(moy);
         document.getElementById('sMin').textContent = notes.length ? fr(Math.min.apply(null, notes)) : '—';
         document.getElementById('sMax').textContent = notes.length ? fr(Math.max.apply(null, notes)) : '—';
-        var tranches = [['0–5', 0, 5], ['5–10', 5, 10], ['10–12', 10, 12], ['12–15', 12, 15], ['15–20', 15, 20.01]];
+        // Tranches de la répartition, proportionnelles à l'échelle du barème (sur 10, 20 ou 100)
+        var k = Number(corps.dataset.max || 20) / 20;
+        var tranches = [[0, 5], [5, 10], [10, 12], [12, 15], [15, 20]].map(function (t, i) {
+            return [fr(t[0] * k) + '–' + fr(t[1] * k), t[0] * k, i === 4 ? t[1] * k + 0.01 : t[1] * k];
+        });
         var comptes = tranches.map(function (t) { return notes.filter(function (n) { return n >= t[1] && n < t[2]; }).length; });
         var maxi = Math.max.apply(null, comptes.concat([1]));
         document.getElementById('histo').innerHTML = tranches.map(function (t, k) {

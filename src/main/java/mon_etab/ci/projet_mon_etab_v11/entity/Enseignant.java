@@ -19,6 +19,16 @@ public class Enseignant extends Utilisateur {
     private String photoPath;
     private Integer anneesExperience;
     private Double salaire;
+
+    /** Vacataire : payé à l'heure effectuée (taux horaire), et non au salaire mensuel. */
+    private Boolean vacataire;
+
+    /** Taux horaire des vacations (FCFA). */
+    private Long tauxHoraire;
+
+    public boolean isVacataireActif() {
+        return Boolean.TRUE.equals(vacataire);
+    }
     private LocalDate dateEmbauche;
     private String numeroMatricule;
 

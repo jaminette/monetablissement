@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Vacations')}"></head>
+<body class="mt">
+<header th:replace="~{fragments/layout :: appbar('dirigeant', 'vacations')}"></header>
+<div class="mt-control"><div class="in" th:with="e=${etat.enseignant}">
+    <div class="mt-crumbs"><a th:href="@{/dirigeant/vacations(mois=${mois})}">Vacations</a><span class="sep">/</span>
+        <span class="cur" th:text="${e.prenom + ' ' + e.nom}">Nom</span></div>
+    <div class="mt-seg" role="group" aria-label="Mois">
+        <a th:href="@{'/dirigeant/vacations/' + ${e.id}(mois=${mois.minusMonths(1)})}" aria-label="Mois précédent"><i class="fas fa-chevron-left"></i></a>
+        <a class="on" th:text="${libelleMois}">décembre 2026</a>
+        <a th:href="@{'/dirigeant/vacations/' + ${e.id}(mois=${mois.plusMonths(1)})}" aria-label="Mois suivant"><i class="fas fa-chevron-right"></i></a></div>
+    <a class="mt-btn2 ms-auto" target="_blank" th:href="@{'/dirigeant/vacations/' + ${e.id} + '/etat.pdf'(mois=${mois})}"><i class="fas fa-file-pdf"></i>État de paiement</a>
+</div></div>
+<main class="mt-page" th:with="e=${etat.enseignant}">
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+    <div class="mt-alert warn mb-3" th:if="${e.tauxHoraire == null or e.tauxHoraire == 0}"><i class="fas fa-triangle-exclamation"></i>
+        <div>Aucun taux horaire : définissez-le sur la page <a th:href="@{/dirigeant/vacations(mois=${mois})}">Vacations</a> avant de valider.</div></div>
+    <section class="mt-acc-kpis">
+        <div class="mt-acc-kpi"><div class="tx"><div class="t">Heures du mois</div><div class="v" th:text="${#numbers.formatDecimal(etat.heures(), 1, 'DEFAULT', 1, 'COMMA')} + ' h'">0 h</div>
+            <div class="a" th:text="'Taux : ' + ${@montants.f(etat.taux)} + ' / heure'">—</div></div></div>
+        <div class="mt-acc-kpi"><div class="tx"><div class="t">À valider</div><div class="v" style="font-size:24px" th:text="${@montants.f(etat.montantAValider)}">0</div></div></div>
+        <div class="mt-acc-kpi"><div class="tx"><div class="t">Validé, à payer</div><div class="v" style="font-size:24px" th:text="${@montants.f(etat.montantValide)}">0</div></div></div>
+        <div class="mt-acc-kpi"><div class="tx"><div class="t">Payé</div><div class="v" style="font-size:24px" th:text="${@montants.f(etat.montantPaye)}">0</div></div></div>
+    </section>
+    <div class="mt-acc-grille">
+        <section class="mt-card mt-acc-col" style="min-width:0">
+            <div class="mt-card-h"><h2>Séances</h2>
+                <div class="ms-auto d-flex gap-2">
+                    <form method="post" th:action="@{'/dirigeant/vacations/' + ${e.id} + '/valider'}" th:if="${etat.minutesAValider > 0}">
+                        <input type="hidden" name="mois" th:value="${mois}"><button class="mt-btn sm" type="submit"><i class="fas fa-check"></i>Valider le mois</button></form>
+                    <form method="post" class="d-flex gap-2" th:action="@{'/dirigeant/vacations/' + ${e.id} + '/payer'}" th:if="${etat.montantValide > 0}"
+                          onsubmit="return confirm('Marquer les séances validées comme payées ?')">
+                        <input type="hidden" name="mois" th:value="${mois}">
+                        <input class="form-control form-control-sm" name="reference" placeholder="Réf. du virement" maxlength="80" style="width:160px" aria-label="Référence du paiement">
+                        <button class="mt-btn sm" type="submit"><i class="fas fa-money-bill-transfer"></i>Marquer payé</button></form>
+                </div></div>
+            <div class="mt-scroll"><table class="mt-table">
+                <thead><tr><th>Date</th><th>Classe</th><th>Matière / objet</th><th class="r">Durée</th><th>État</th><th class="r">Montant</th><th class="act"></th></tr></thead>
+                <tbody><tr th:each="h : ${lignes}">
+                    <td th:text="${#temporals.format(h.date, 'dd/MM/yyyy')}">—</td>
+                    <td th:text="${h.classe != null} ? ${h.classe.nom} : '—'">—</td>
+                    <td><span th:text="${h.matiere != null} ? ${h.matiere.nom} : ${h.libelle}">—</span><div class="mt-t2" th:if="${h.matiere != null}" th:text="${h.libelle}"></div></td>
+                    <td class="r mt-num" th:text="${h.minutes / 60} + ' h' + (${h.minutes % 60 > 0} ? ' ' + ${h.minutes % 60} : '')">1 h</td>
+                    <td><span class="mt-pill" th:classappend="${h.statut.name() == 'PAYEE'} ? 'ok' : (${h.statut.name() == 'VALIDEE'} ? 'info' : 'warn')" th:text="${h.statut.libelle}">À valider</span></td>
+                    <td class="r mt-num" th:text="${@montants.n(h.montantAuTaux(etat.taux))}">0</td>
+                    <td class="act"><form method="post" th:if="${h.statut.name() == 'A_VALIDER'}" th:action="@{'/dirigeant/vacations/lignes/' + ${h.id} + '/supprimer'}">
+                        <input type="hidden" name="enseignantId" th:value="${e.id}"><input type="hidden" name="mois" th:value="${mois}">
+                        <button class="mt-btn2 sm" type="submit" title="Retirer (séance non effectuée)"><i class="fas fa-xmark"></i><span class="mt-sr">Retirer</span></button></form></td>
+                </tr></tbody>
+            </table>
+            <div class="mt-empty" th:if="${lignes.empty}" style="padding:24px"><p class="mb-0">Aucune séance ce mois-ci. Utilisez « Relever depuis l'emploi du temps » ou ajoutez une séance.</p></div></div>
+        </section>
+        <aside class="mt-acc-col">
+            <form class="mt-card" method="post" th:action="@{'/dirigeant/vacations/' + ${e.id} + '/ajouter'}">
+                <div class="mt-card-h"><h2>Ajouter une séance</h2></div>
+                <div class="mt-card-b">
+                    <div class="row g-2">
+                        <div class="col-7 mt-field"><label for="vd">Date</label><input class="form-control" type="date" id="vd" name="date" required th:max="${aujourdhui}" th:value="${aujourdhui}"></div>
+                        <div class="col-5 mt-field"><label for="vm">Minutes</label><input class="form-control mt-num" type="number" id="vm" name="minutes" min="15" max="600" step="15" value="60" required></div>
+                    </div>
+                    <div class="mt-field"><label for="vc">Classe</label><select class="form-select" id="vc" name="classeId"><option value="">—</option>
+                        <option th:each="c : ${classes}" th:value="${c.id}" th:text="${c.nom}">6ème A</option></select></div>
+                    <div class="mt-field"><label for="vma">Matière</label><select class="form-select" id="vma" name="matiereId"><option value="">—</option>
+                        <option th:each="m : ${matieres}" th:value="${m.id}" th:text="${m.nom}">Maths</option></select></div>
+                    <div class="mt-field"><label for="vl">Objet</label><input class="form-control" id="vl" name="libelle" maxlength="160" placeholder="Rattrapage, surveillance d'examen…"></div>
+                    <button class="mt-btn w-100 justify-content-center" type="submit"><i class="fas fa-plus"></i>Ajouter</button>
+                </div>
+            </form>
+        </aside>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

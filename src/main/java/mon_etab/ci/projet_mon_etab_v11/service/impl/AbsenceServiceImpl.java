@@ -26,6 +26,7 @@ import mon_etab.ci.projet_mon_etab_v11.enums.AbsenceType;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
+@lombok.extern.slf4j.Slf4j
 @Service
 @RequiredArgsConstructor
 public class AbsenceServiceImpl implements AbsenceService {
@@ -33,6 +34,7 @@ public class AbsenceServiceImpl implements AbsenceService {
     private final AbsenceRepository absenceRepository;
     private final EleveRepository eleveRepository;
     private final CoursRepository coursRepository;
+    private final mon_etab.ci.projet_mon_etab_v11.service.NotificationService notifications;
 
     @Override
     public List<AbsenceDTO> getAbsencesByEleve(Long eleveId) {
@@ -92,7 +94,26 @@ public class AbsenceServiceImpl implements AbsenceService {
                 .statut(dto.getStatut())
                 .cours(cours)
                 .build();
-        return mapToDTO(absenceRepository.save(absence));
+        Absence enregistree = absenceRepository.save(absence);
+        prevenirFamille(enregistree);
+        return mapToDTO(enregistree);
+    }
+
+    /** Prévient le parent d'une absence ou d'un retard (application, e-mail, SMS). */
+    private void prevenirFamille(Absence a) {
+        try {
+            Eleve e = a.getEleve();
+            boolean retard = a.getType() == AbsenceType.LATE;
+            String quand = (a.getDate() != null ? a.getDate() : LocalDate.now()).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+                    + (a.getCours() != null && a.getCours().getMatiere() != null ? " en " + a.getCours().getMatiere().getNom() : "")
+                    + (a.getCours() != null && a.getCours().getHeureDebut() != null ? " (" + a.getCours().getHeureDebut() + ")" : "");
+            notifications.notifierFamille(e, mon_etab.ci.projet_mon_etab_v11.enums.TypeNotification.ABSENCE,
+                    (retard ? "Retard de " : "Absence de ") + e.getPrenom(),
+                    e.getPrenom() + " " + e.getNom() + (retard ? " est arrivé(e) en retard le " : " a été noté(e) absent(e) le ") + quand + ".",
+                    "/parent/enfant/" + e.getId() + "/absences", "/eleve/absences", false);
+        } catch (RuntimeException ex) {
+            log.warn("Notification d'absence non envoyée : {}", ex.getMessage());
+        }
     }
 
     @Override
@@ -155,8 +176,9 @@ public class AbsenceServiceImpl implements AbsenceService {
                 .motif(motif)
                 .cours(cours)
                 .build();
-        
-        return mapToDTO(absenceRepository.save(absence));
+        Absence enregistree = absenceRepository.save(absence);
+        prevenirFamille(enregistree);
+        return mapToDTO(enregistree);
     }
 
     @Override

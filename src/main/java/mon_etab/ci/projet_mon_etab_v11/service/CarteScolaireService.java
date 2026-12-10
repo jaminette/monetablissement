@@ -26,6 +26,7 @@ public class CarteScolaireService {
 
     private final EleveRepository eleveRepository;
     private final ParametresService parametresService;
+    private final CalendrierScolaire calendrier;
 
     /** Données imprimées sur une carte. */
     public record Carte(Long id, String prenom, String nom, String initiales, String photoUrl,
@@ -41,13 +42,7 @@ public class CarteScolaireService {
 
     public Entete entete() {
         var p = parametresService.get();
-        String annee = StringUtils.hasText(p.getAnneeScolaire()) ? p.getAnneeScolaire() : ParametresService.anneeScolaireCourante();
-        int fin = Trimestre.anneeScolaire(LocalDate.now()) + 1;
-        try {
-            fin = Integer.parseInt(annee.substring(annee.length() - 4));
-        } catch (Exception ignore) {
-            // format libre : on garde l'année scolaire courante
-        }
+        String annee = calendrier.getLibelleAnnee();
         // Modèle ivoirien : en-tête République / ministère / DRENA (pays non renseigné = Côte d'Ivoire)
         String pays = p.getPays() == null ? "" : java.text.Normalizer.normalize(p.getPays(), java.text.Normalizer.Form.NFD)
                 .replaceAll("\\p{M}", "").toLowerCase();
@@ -61,7 +56,7 @@ public class CarteScolaireService {
         boolean etudiant = "Étudiant".equals(parametresService.libelleEleve());
         String intitule = etudiant ? "Carte d'étudiant" : (ivoirien ? "Carte d'identité scolaire" : "Carte scolaire");
         return new Entete(parametresService.nomEtablissement(), p.getSigle(), p.getVille(), p.getTelephone(), annee,
-                LocalDate.of(fin, 8, 31), intitule, p.getAdresse(), p.getEmail(),
+                calendrier.getAnnee().fin(), intitule, p.getAdresse(), p.getEmail(),
                 ivoirien, ministere, p.getDirectionRegionale(), p.getCodeEtablissement());
     }
 

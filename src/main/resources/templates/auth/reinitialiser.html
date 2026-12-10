@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:replace="~{auth/cadre :: page('Nouveau mot de passe', ~{::#contenu})}">
+<body>
+<div id="contenu">
+    <h2>Nouveau mot de passe</h2>
+    <th:block th:unless="${valide}">
+        <div class="mt-alert late" role="alert"><i class="fas fa-link-slash"></i>
+            <div><b>Ce lien n'est plus valable.</b><p>Il a expiré ou a déjà servi. Refaites une demande.</p></div></div>
+        <p class="mt-sub" style="margin-top:20px"><a th:href="@{/mot-de-passe-oublie}">Nouvelle demande</a></p>
+    </th:block>
+    <th:block th:if="${valide}">
+        <p class="mt-sub" th:text="'Au moins ' + ${longueur} + ' caractères. Il remplacera l\'ancien immédiatement.'">8 caractères</p>
+        <div class="mt-alert late" role="alert" th:if="${erreur != null}"><i class="fas fa-circle-exclamation"></i><div th:text="${erreur}">Erreur</div></div>
+        <form th:action="@{/reinitialiser}" method="post" class="mt-stack" style="gap:14px">
+            <input type="hidden" name="jeton" th:value="${jeton}">
+            <div class="mt-field"><label for="nouveau">Nouveau mot de passe</label>
+                <input type="password" id="nouveau" name="nouveau" class="form-control" required th:minlength="${longueur}" autocomplete="new-password" autofocus></div>
+            <div class="mt-field"><label for="confirmation">Confirmation</label>
+                <input type="password" id="confirmation" name="confirmation" class="form-control" required th:minlength="${longueur}" autocomplete="new-password"></div>
+            <button type="submit" class="mt-btn"><i class="fas fa-key"></i>Enregistrer</button>
+        </form>
+    </th:block>
+</div>
+</body>
+</html>

@@ -17,6 +17,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class DirigeantAlertController {
 
     private final AlertRepository alertRepository;
+    private final mon_etab.ci.projet_mon_etab_v11.service.ScolariteService scolariteService;
 
     // Charge les alertes en attente et réutilise la page dirigeant/banque
     @GetMapping
@@ -34,6 +35,12 @@ public class DirigeantAlertController {
         }
         alert.setStatus(AlertStatus.CONFIRMED);
         alertRepository.save(alert);
+        // Le paiement confirmé devient un encaissement de scolarité (avec reçu)
+        try {
+            scolariteService.enregistrerPaiementEnLigne(alert);
+        } catch (RuntimeException ignore) {
+            // pas d'année ou d'élève : la confirmation reste valable
+        }
         ra.addFlashAttribute("success", "Paiement confirmé pour l'alerte #" + id);
         return "redirect:/dirigeant/banque/alertes";
     }

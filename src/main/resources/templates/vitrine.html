@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('MonEtab, la gestion scolaire en ligne')}"></head>
+<body class="mt mt-vit">
+
+<header class="mt-vit-barre">
+    <a th:href="@{/}" class="mt-side-brand">
+        <span class="ic"><i class="fas fa-graduation-cap"></i></span>
+        <span class="nm"><b>MonEtab</b><small th:text="${nomEtablissement != null} ? ${nomEtablissement} : 'Smart Academy'">Smart Academy</small></span>
+    </a>
+    <nav aria-label="Sections">
+        <a href="#atouts">Fonctionnalités</a><a href="#roles">Rôles et modules</a><a href="#demarrer">Démarrer</a>
+    </nav>
+    <a class="mt-btn" th:href="${moi != null} ? @{/} : @{/login}"><i class="fas fa-arrow-right-to-bracket"></i>
+        <th:block th:text="${moi != null} ? 'Mon espace' : 'Se connecter'">Se connecter</th:block></a>
+</header>
+
+<main>
+    <!-- Présentation -->
+    <section class="mt-vit-hero">
+        <div class="tx">
+            <span class="sur">Gestion scolaire en ligne · Côte d'Ivoire</span>
+            <h1>Tout votre établissement, dans une seule application.</h1>
+            <p>MonEtab réunit la direction, l'administration, les enseignants, les parents et les élèves autour des mêmes informations :
+                inscriptions, notes, bulletins, absences, devoirs et paiements, du primaire à l'université.</p>
+            <div class="act">
+                <a class="mt-btn" th:href="${moi != null} ? @{/} : @{/login}"><th:block th:text="${moi != null} ? 'Ouvrir mon espace' : 'Se connecter'">Se connecter</th:block></a>
+                <a class="mt-btn2" href="#roles">Voir les rôles et modules</a>
+            </div>
+        </div>
+        <div class="chiffres" aria-label="MonEtab en chiffres">
+            <div><b th:text="${roles.size()}">5</b><span>rôles, un espace chacun</span></div>
+            <div><b th:text="${nbModules}">54</b><span>modules au total</span></div>
+            <div><b>4</b><span>types d'établissement : primaire, secondaire, supérieur, professionnel</span></div>
+            <div><b>3</b><span>canaux d'alerte : application, e-mail, SMS</span></div>
+        </div>
+    </section>
+
+    <!-- À quoi ça sert -->
+    <section class="mt-vit-sec" id="atouts">
+        <h2>À quoi sert MonEtab ?</h2>
+        <p class="intro">Remplacer les registres, les cahiers de notes et les reçus papier par un outil partagé, à jour et accessible depuis un téléphone.</p>
+        <div class="mt-vit-atouts">
+            <article th:each="a : ${atouts}">
+                <span class="ic"><i class="fas" th:classappend="${a.icone}"></i></span>
+                <h3 th:text="${a.titre}">Titre</h3>
+                <p th:text="${a.texte}">Texte</p>
+            </article>
+        </div>
+    </section>
+
+    <!-- Rôles -->
+    <section class="mt-vit-sec" id="roles">
+        <h2 th:text="${roles.size()} + ' rôles, un espace adapté à chacun'">5 rôles</h2>
+        <p class="intro">Chaque personne se connecte avec son e-mail et ne voit que les modules utiles à son rôle.</p>
+        <div class="mt-vit-onglets" role="tablist" aria-label="Rôles">
+            <button type="button" role="tab" th:each="r, it : ${roles}" th:classappend="${it.first} ? 'on'" th:aria-selected="${it.first}"
+                    th:data-role="${r.code}" th:style="'--c:' + ${r.couleur}">
+                <i class="fas" th:classappend="${r.icone}"></i><span th:text="${r.nom}">Direction</span>
+                <small th:text="${r.modules.size()} + (${r.code == 'personnel'} ? ' domaines' : ' modules')">23 modules</small></button>
+        </div>
+        <article class="mt-vit-role" th:each="r, it : ${roles}" th:data-role="${r.code}" th:hidden="${!it.first}" role="tabpanel" th:style="'--c:' + ${r.couleur}">
+            <div class="g">
+                <div>
+                    <span class="badge-role"><i class="fas" th:classappend="${r.icone}"></i><th:block th:text="${r.nom}">Direction</th:block></span>
+                    <p class="qui" th:text="${r.pourQui}">Pour qui</p>
+                    <h3>Usage au quotidien</h3>
+                    <ul class="usages"><li th:each="u : ${r.usages}" th:text="${u}">Usage</li></ul>
+                </div>
+                <div>
+                    <h3 th:text="${r.code == 'personnel'} ? ${r.modules.size()} + ' domaines, ouverts au cas par cas par la direction' : ${r.modules.size()} + ' modules'">23 modules</h3>
+                    <div class="mods">
+                        <div class="mod" th:each="m : ${r.modules}">
+                            <span class="ic"><i class="fas" th:classappend="${m.icone}"></i></span>
+                            <span><b th:text="${m.titre}">Module</b><small th:text="${m.description}">Description</small></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </article>
+    </section>
+
+    <!-- Démarrer -->
+    <section class="mt-vit-sec" id="demarrer">
+        <h2>Démarrer en quatre étapes</h2>
+        <ol class="mt-vit-etapes">
+            <li><b>Configurer</b><span>La direction renseigne l'établissement, son type, l'année scolaire et le barème.</span></li>
+            <li><b>Organiser</b><span>Classes, matières, enseignants et emplois du temps ; les comptes du personnel avec leurs accès.</span></li>
+            <li><b>Inscrire</b><span>Les élèves et leurs parents reçoivent leurs identifiants ; les frais sont définis en tranches.</span></li>
+            <li><b>Vivre l'année</b><span>Appel, notes, devoirs, paiements, puis bulletins et conseils de classe à chaque période.</span></li>
+        </ol>
+    </section>
+
+    <section class="mt-vit-fin">
+        <h2>Vous avez déjà un compte ?</h2>
+        <p>Connectez-vous avec l'e-mail et le mot de passe fournis par votre établissement.</p>
+        <a class="mt-btn" th:href="${moi != null} ? @{/} : @{/login}"><th:block th:text="${moi != null} ? 'Ouvrir mon espace' : 'Se connecter'">Se connecter</th:block></a>
+    </section>
+</main>
+<footer class="mt-vit-pied"><span th:text="'MonEtab · ' + (${nomEtablissement != null} ? ${nomEtablissement} : 'Smart Academy')">MonEtab</span></footer>
+
+<script th:inline="none">
+(function () {
+    var onglets = document.querySelectorAll('.mt-vit-onglets [data-role]');
+    onglets.forEach(function (b) {
+        b.addEventListener('click', function () {
+            onglets.forEach(function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); });
+            document.querySelectorAll('.mt-vit-role').forEach(function (p) { p.hidden = p.dataset.role !== b.dataset.role; });
+        });
+    });
+})();
+</script>
+</body>
+</html>

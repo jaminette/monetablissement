@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Fin d\'année')}"></head>
+<body class="mt">
+<header th:replace="~{fragments/layout :: appbar('dirigeant', 'annees')}"></header>
+
+<div class="mt-control"><div class="in">
+    <div class="mt-crumbs"><a th:href="@{/dirigeant/annees}">Années scolaires</a><span class="sep">/</span>
+        <span class="cur" th:text="'Fin d\'année · ' + ${classe.nom}">Fin d'année · 6ème A</span></div>
+    <span class="mt-count" th:text="${lignes.size()} + ' élève(s) · ' + ${nbAdmis} + ' admis'">25 élèves</span>
+    <div class="mt-actions" style="margin-left:auto">
+        <button type="submit" form="fPassage" class="mt-btn"><i class="fas fa-check"></i>Enregistrer les décisions</button>
+    </div>
+</div></div>
+
+<main class="mt-page">
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+
+    <div class="mt-alert warn" th:if="${suivante == null}"><i class="fas fa-circle-info"></i>
+        <div>L'année suivante n'est pas encore préparée : vous pouvez enregistrer les décisions maintenant et la préparer avant la clôture.</div></div>
+
+    <!-- Propositions : seuil d'admission et classe des admis -->
+    <form class="mt-card mt-card-b d-flex flex-wrap align-items-end gap-3 mb-4" method="get" th:action="@{'/dirigeant/annees/passage/' + ${classe.id}}" th:if="${!dejaEnregistre}">
+        <div class="mt-field mb-0"><label for="seuil">Moyenne d'admission</label>
+            <input type="number" class="form-control mt-num" id="seuil" name="seuil" min="0" th:max="${@baremeService.regles().echelle}" step="0.25" th:value="${seuil}" style="width:120px"></div>
+        <div class="mt-field mb-0"><label for="vers">Classe des admis l'an prochain</label>
+            <select class="form-select" id="vers" name="vers">
+                <option value="">Choisir…</option>
+                <option th:each="c : ${classes}" th:value="${c.id}" th:text="${c.nom}" th:selected="${vers != null and vers == c.id}">5ème A</option>
+            </select></div>
+        <button type="submit" class="mt-btn2">Appliquer aux propositions</button>
+        <p class="mt-t2 mb-0 w-100">Proposition automatique : admis si la moyenne annuelle atteint le seuil, redoublant sinon. Chaque ligne reste modifiable.</p>
+    </form>
+
+    <form id="fPassage" method="post" th:action="@{'/dirigeant/annees/passage/' + ${classe.id}}">
+        <section class="mt-card mt-scroll">
+            <table class="mt-table">
+                <thead><tr><th>Élève</th><th>Moyenne annuelle</th><th>Rang</th><th>Décision</th><th>Classe l'an prochain</th></tr></thead>
+                <tbody>
+                    <tr th:each="l : ${lignes}">
+                        <td><div class="mt-who">
+                            <span class="mt-av sm" th:with="photo=${@photoService.url(l.photoPath)}">
+                                <img th:if="${photo != null}" th:src="@{${photo}}" alt="">
+                                <th:block th:if="${photo == null}" th:text="${(l.prenom != null and !l.prenom.isEmpty() ? l.prenom.substring(0,1) : '') + (l.nom != null and !l.nom.isEmpty() ? l.nom.substring(0,1) : '')}">JD</th:block></span>
+                            <span class="mt-t1" th:text="${l.prenom + ' ' + l.nom}">Jean Dupont</span></div></td>
+                        <td class="mt-num" th:classappend="${l.moyenne != null and l.moyenne < seuil} ? 'text-danger'"
+                            th:text="${l.moyenne != null} ? ${#numbers.formatDecimal(l.moyenne, 1, 'COMMA', 2, 'COMMA')} : 'Sans note'">12,40</td>
+                        <td th:text="${l.rang != null} ? ${l.rang} + (${l.rang == 1} ? 'er' : 'e') : '—'">3e</td>
+                        <td><select class="form-select decision" th:name="'decision_' + ${l.eleveId}" required th:attr="aria-label='Décision pour ' + ${l.prenom}">
+                            <option th:each="d : ${decisions}" th:value="${d.name()}" th:text="${d.libelle}" th:selected="${d == l.decision}"
+                                    th:attr="data-reste=${d.resteInscrit}">Admis(e)</option>
+                        </select></td>
+                        <td><select class="form-select suivante" th:name="'classe_' + ${l.eleveId}" th:attr="aria-label='Classe de l\'an prochain pour ' + ${l.prenom}">
+                            <option value="">—</option>
+                            <option th:each="c : ${classes}" th:value="${c.id}" th:text="${c.nom}" th:selected="${l.classeSuivanteId != null and l.classeSuivanteId == c.id}">5ème A</option>
+                        </select></td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+    </form>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:inline="none">
+// Une classe n'est demandée que si l'élève reste inscrit (admis, redoublant, orienté)
+document.querySelectorAll('select.decision').forEach(function (s) {
+    var suivante = s.closest('tr').querySelector('select.suivante');
+    function maj() {
+        var reste = s.selectedOptions[0].getAttribute('data-reste') === 'true';
+        suivante.disabled = !reste; suivante.required = reste;
+        if (!reste) suivante.value = '';
+    }
+    s.addEventListener('change', maj); maj();
+});
+</script>
+</body>
+</html>

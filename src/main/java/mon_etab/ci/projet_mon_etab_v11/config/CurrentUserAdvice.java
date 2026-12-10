@@ -19,6 +19,30 @@ public class CurrentUserAdvice {
 
     private final UtilisateurRepository utilisateurRepository;
     private final mon_etab.ci.projet_mon_etab_v11.service.ParametresService parametresService;
+    private final mon_etab.ci.projet_mon_etab_v11.service.NotificationService notificationService;
+    private final mon_etab.ci.projet_mon_etab_v11.service.EspaceService espaceService;
+
+    /** Nombre de tâches par lien de module (pastilles du menu latéral). */
+    @ModelAttribute("badges")
+    public java.util.Map<String, Long> badges() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || auth instanceof AnonymousAuthenticationToken) {
+            return java.util.Map.of();
+        }
+        try {
+            return espaceService.badges(auth);
+        } catch (Exception e) {
+            return java.util.Map.of();
+        }
+    }
+
+    private long nonLues(Long id) {
+        try {
+            return notificationService.nonLues(id);
+        } catch (Exception e) {
+            return 0;
+        }
+    }
 
     /** Nom de l'établissement affiché dans la barre d'application. */
     @ModelAttribute("nomEtablissement")
@@ -55,7 +79,13 @@ public class CurrentUserAdvice {
         }
     }
 
-    public record UtilisateurConnecte(String nomComplet, String prenom, String email, String initiales, String role) {}
+    public record UtilisateurConnecte(String nomComplet, String prenom, String email, String initiales, String role, Long id, long nonLues,
+                                     boolean admin, java.util.Set<String> droits) {
+        /** Accès à un domaine de l'espace Direction (toujours vrai pour le chef d'établissement). */
+        public boolean peut(String module) {
+            return admin || (droits != null && droits.contains(module));
+        }
+    }
 
     @ModelAttribute("moi")
     public UtilisateurConnecte moi() {
@@ -71,8 +101,11 @@ public class CurrentUserAdvice {
                             + (nom.isEmpty() ? "" : nom.substring(0, 1));
                     String role = u.getRole() == null ? "" : u.getRole().getDisplayName();
                     return new UtilisateurConnecte((prenom + " " + nom).trim(), prenom, u.getEmail(),
-                            initiales.isEmpty() ? "?" : initiales.toUpperCase(), role);
+                            initiales.isEmpty() ? "?" : initiales.toUpperCase(), role, u.getId(), nonLues(u.getId()),
+                            u.getRole() == mon_etab.ci.projet_mon_etab_v11.enums.UserRole.ADMIN,
+                            u instanceof mon_etab.ci.projet_mon_etab_v11.entity.Personnel p
+                                    ? p.getModules().stream().map(Enum::name).collect(java.util.stream.Collectors.toSet()) : java.util.Set.of());
                 })
-                .orElse(new UtilisateurConnecte(auth.getName(), auth.getName(), auth.getName(), "?", ""));
+                .orElse(new UtilisateurConnecte(auth.getName(), auth.getName(), auth.getName(), "?", "", null, 0, false, java.util.Set.of()));
     }
 }

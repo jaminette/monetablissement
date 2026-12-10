@@ -34,4 +34,9 @@ public class MatiereClasse {
 
     // Optionnel : importance de la matière dans cette classe
     private String importance; // PRINCIPALE, SECONDAIRE, OPTIONNELLE
+
+    /** Unité d'enseignement (système LMD) ; null hors LMD. */
+    @ManyToOne
+    @JoinColumn(name = "ue_id")
+    private UniteEnseignement ue;
 }

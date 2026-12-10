@@ -164,3 +164,51 @@
 
   window.MT = { calendrier: calendrier, couleur: couleur };
 })();
+
+/* Cloche des notifications : panneau chargé à l'ouverture, onglets, « Tout marquer lu » */
+(function () {
+    var panneau = document.querySelector('.mt-notif-panneau');
+    if (!panneau) return;
+    var bouton = panneau.parentElement.querySelector('.mt-cloche-b');
+    var csrf = document.querySelector('meta[name="_csrf"]'), csrfH = document.querySelector('meta[name="_csrf_header"]');
+
+    function charger() {
+        fetch(panneau.dataset.url, { headers: { 'X-Requested-With': 'fetch' }, credentials: 'same-origin' })
+            .then(function (r) { return r.ok ? r.text() : Promise.reject(); })
+            .then(function (html) { panneau.innerHTML = html; brancher(); })
+            .catch(function () { panneau.innerHTML = '<div class="mt-notif-charge">Impossible de charger les notifications.</div>'; });
+    }
+
+    function filtrer(f) {
+        var visibles = 0;
+        panneau.querySelectorAll('.liste li').forEach(function (li) {
+            var ok = f === 'tout' || (f === 'nonlues' && li.dataset.lue === 'false') || (f === 'traiter' && li.dataset.traiter === 'true');
+            li.hidden = !ok;
+            if (ok) visibles++;
+        });
+        var vide = panneau.querySelector('.vide');
+        if (vide) vide.classList.toggle('on', visibles === 0);
+    }
+
+    function brancher() {
+        panneau.querySelectorAll('[data-notif-filtre]').forEach(function (b) {
+            b.addEventListener('click', function () {
+                panneau.querySelectorAll('[data-notif-filtre]').forEach(function (x) {
+                    x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b);
+                });
+                filtrer(b.dataset.notifFiltre);
+            });
+        });
+        var lire = panneau.querySelector('[data-notif-lire]');
+        if (lire) lire.addEventListener('click', function () {
+            var h = { 'X-Requested-With': 'fetch' };
+            if (csrf && csrfH) h[csrfH.content] = csrf.content;
+            fetch(panneau.dataset.lire, { method: 'POST', headers: h, credentials: 'same-origin' }).then(function () {
+                document.querySelectorAll('.mt-cloche-b .nb').forEach(function (n) { n.remove(); });
+                charger();
+            });
+        });
+    }
+
+    bouton.addEventListener('show.bs.dropdown', charger);
+})();

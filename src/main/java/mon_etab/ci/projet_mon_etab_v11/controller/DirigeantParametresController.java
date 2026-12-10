@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 public class DirigeantParametresController {
 
     private final ParametresService parametresService;
+    private final mon_etab.ci.projet_mon_etab_v11.service.BaremeService baremeService;
 
     @GetMapping
     public String afficher(Model model) {
@@ -31,6 +32,7 @@ public class DirigeantParametresController {
     @PostMapping
     public String enregistrer(@ModelAttribute ParametresEtablissement saisie) {
         parametresService.enregistrer(saisie);
+        baremeService.oublier(); // le barème recommandé suit le type d'établissement
         return Redirections.message("/dirigeant/parametres", "success", "Paramètres enregistrés.");
     }
 }

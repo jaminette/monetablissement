@@ -35,6 +35,8 @@ public class AuthMvcController {
             return "redirect:/parent/dashboard";
         } else if (authentication.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN"))) {
             return "redirect:/dirigeant/dashboard";
+        } else if (authentication.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_STAFF"))) {
+            return "redirect:" + AccueilController.espace(authentication);
         }
 
         // Par défaut, rediriger vers login

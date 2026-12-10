@@ -27,6 +27,31 @@
             </div>
         </section>
         <section th:replace="~{fragments/mot-de-passe :: carte}"></section>
+        <section class="mt-card">
+            <div class="mt-card-h"><h2><i class="fas fa-shield-halved me-2"></i>Double authentification</h2>
+                <span class="mt-pill ms-auto" th:classappend="${doubleAuthActive} ? 'ok' : 'warn'" th:text="${doubleAuthActive} ? 'Active' : 'Inactive'">Inactive</span></div>
+            <div class="mt-card-b">
+                <p class="mt-t2">À chaque connexion, après le mot de passe, un code à 6 chiffres est envoyé par e-mail (et par SMS si configuré).
+                    Un mot de passe volé ne suffit plus pour entrer dans l'espace Direction.</p>
+                <div class="mt-alert warn mb-3" th:unless="${emailConfigure}"><i class="fas fa-triangle-exclamation"></i>
+                    <div>Aucun serveur d'e-mail n'est configuré : les codes ne sont écrits que dans le journal du serveur.
+                        Configurez <code>spring.mail</code> avant d'activer en production.</div></div>
+                <th:block th:if="${doubleAuthActivation != null}">
+                    <form method="post" th:action="@{/compte/double-auth/confirmer}" class="d-flex flex-wrap gap-2 align-items-end">
+                        <div class="mt-field mb-0"><label for="codeDA" th:text="'Code envoyé à ' + ${doubleAuthActivation.destination}">Code</label>
+                            <input class="form-control mt-num" id="codeDA" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9 ]{6,7}" required style="width:160px;letter-spacing:.2em"></div>
+                        <button class="mt-btn" type="submit">Confirmer</button>
+                        <button class="mt-btn2" type="submit" th:formaction="@{/compte/double-auth/annuler}" formnovalidate>Annuler</button>
+                    </form>
+                </th:block>
+                <form method="post" th:action="@{/compte/double-auth/activer}" th:if="${!doubleAuthActive and doubleAuthActivation == null}">
+                    <button class="mt-btn" type="submit"><i class="fas fa-shield-halved"></i>Activer</button></form>
+                <form method="post" th:action="@{/compte/double-auth/desactiver}" th:if="${doubleAuthActive}" class="d-flex flex-wrap gap-2 align-items-end">
+                    <div class="mt-field mb-0"><label for="mdpDA">Mot de passe actuel</label>
+                        <input class="form-control" type="password" id="mdpDA" name="motDePasse" required autocomplete="current-password"></div>
+                    <button class="mt-btn2" type="submit">Désactiver</button></form>
+            </div>
+        </section>
     </div>
 </main>
 

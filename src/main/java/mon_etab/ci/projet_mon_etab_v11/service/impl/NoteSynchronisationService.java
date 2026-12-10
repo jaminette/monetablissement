@@ -20,6 +20,7 @@ import java.util.List;
 public class NoteSynchronisationService {
 
     private final NoteRepository noteRepository;
+    private final mon_etab.ci.projet_mon_etab_v11.service.CalendrierScolaire calendrier;
     private final EvaluationRepository evaluationRepository;
     private final NoteEvaluationRepository noteEvaluationRepository;
 
@@ -99,7 +100,8 @@ public class NoteSynchronisationService {
 
     // Méthode pour déterminer le trimestre selon la date
     private Trimestre determinerTrimestre(LocalDate dateEvaluation) {
-        return Trimestre.fromDate(dateEvaluation);
+        Trimestre t = calendrier.periodeDe(dateEvaluation);
+        return t != null ? t : Trimestre.fromDate(dateEvaluation);
     }
 
     // Mapper le type d'évaluation vers GradeType

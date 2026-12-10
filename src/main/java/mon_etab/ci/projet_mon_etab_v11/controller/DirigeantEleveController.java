@@ -36,6 +36,7 @@ public class DirigeantEleveController {
     private final EleveService eleveService;
     private final ParentService parentService;
     private final ClasseService classeService;
+    private final mon_etab.ci.projet_mon_etab_v11.service.AnneeScolaireService anneeScolaireService;
 
     @GetMapping("/eleves")
     public String eleves(Model model, Principal principal) {
@@ -236,6 +237,7 @@ public class DirigeantEleveController {
             
             var eleve = eleveService.getEleveById(id);
             model.addAttribute("eleve", eleve);
+            model.addAttribute("parcours", anneeScolaireService.parcours(id));
             
             // Données nécessaires pour le formulaire
             model.addAttribute("classes", classeService.getAllClasses());

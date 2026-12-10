@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Vacations')}"></head>
+<body class="mt">
+<header th:replace="~{fragments/layout :: appbar('dirigeant', 'vacations')}"></header>
+<div class="mt-control"><div class="in">
+    <div class="mt-crumbs"><span class="cur">Vacations</span></div>
+    <div class="mt-seg" role="group" aria-label="Mois">
+        <a th:href="@{/dirigeant/vacations(mois=${mois.minusMonths(1)})}" aria-label="Mois précédent"><i class="fas fa-chevron-left"></i></a>
+        <a class="on" th:text="${libelleMois}">décembre 2026</a>
+        <a th:href="@{/dirigeant/vacations(mois=${mois.plusMonths(1)})}" aria-label="Mois suivant"><i class="fas fa-chevron-right"></i></a></div>
+    <form class="ms-auto" method="post" th:action="@{/dirigeant/vacations/generer}">
+        <input type="hidden" name="mois" th:value="${mois}">
+        <button class="mt-btn" type="submit"><i class="fas fa-wand-magic-sparkles"></i>Relever depuis l'emploi du temps</button></form>
+</div></div>
+<main class="mt-page">
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+    <div class="mt-acc-grille">
+        <section class="mt-card mt-acc-col" style="min-width:0">
+            <div class="mt-card-h"><h2>Vacataires du mois</h2>
+                <span class="mt-t2 ms-auto">Les séances relevées sont « à valider » : retirez celles qui n'ont pas eu lieu (congés, absence), puis validez.</span></div>
+            <div class="mt-scroll"><table class="mt-table">
+                <thead><tr><th>Enseignant</th><th class="r">Taux</th><th class="r">Heures</th><th class="r">À valider</th><th class="r">Validé</th><th class="r">Payé</th><th class="act"></th></tr></thead>
+                <tbody><tr th:each="e : ${etats}">
+                    <td class="mt-t1" th:text="${e.enseignant.prenom + ' ' + e.enseignant.nom}">Nom</td>
+                    <td class="r mt-num" th:text="${@montants.n(e.taux)} + ' /h'">5 000</td>
+                    <td class="r mt-num" th:text="${#numbers.formatDecimal(e.heures(), 1, 'DEFAULT', 1, 'COMMA')} + ' h'">12 h</td>
+                    <td class="r mt-num" th:classappend="${e.minutesAValider > 0} ? 'text-warning-emphasis'" th:text="${@montants.n(e.montantAValider)}">0</td>
+                    <td class="r mt-num mt-t1" th:text="${@montants.n(e.montantValide)}">0</td>
+                    <td class="r mt-num" th:text="${@montants.n(e.montantPaye)}">0</td>
+                    <td class="act"><a class="mt-btn2 sm" th:href="@{'/dirigeant/vacations/' + ${e.enseignant.id}(mois=${mois})}">Détail</a></td>
+                </tr></tbody>
+            </table>
+            <div class="mt-empty" th:if="${etats.empty}"><div class="ic"><i class="fas fa-business-time"></i></div>
+                <h3>Aucun vacataire</h3><p>Déclarez les enseignants payés à l'heure avec le formulaire à droite.</p></div></div>
+        </section>
+        <aside class="mt-acc-col">
+            <form class="mt-card" method="post" th:action="@{/dirigeant/vacations/statut}">
+                <input type="hidden" name="mois" th:value="${mois}">
+                <div class="mt-card-h"><h2>Statut d'un enseignant</h2></div>
+                <div class="mt-card-b">
+                    <div class="mt-field"><label for="ens">Enseignant</label>
+                        <select class="form-select" id="ens" name="enseignantId" required>
+                            <option th:each="e : ${enseignants}" th:value="${e.id}" th:data-taux="${e.tauxHoraire}" th:data-vac="${e.vacataireActif}"
+                                    th:text="${e.nom + ' ' + e.prenom} + (${e.vacataireActif} ? ' (vacataire)' : '')">Nom</option></select></div>
+                    <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="vac" name="vacataire" value="true">
+                        <label class="form-check-label" for="vac">Vacataire (payé à l'heure)</label></div>
+                    <div class="mt-field"><label for="taux">Taux horaire (FCFA)</label>
+                        <input class="form-control mt-num" type="number" min="0" step="100" id="taux" name="taux" placeholder="5000"></div>
+                    <button class="mt-btn w-100 justify-content-center" type="submit">Enregistrer</button>
+                </div>
+            </form>
+        </aside>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:inline="none">
+(function () {
+    var s = document.getElementById('ens'); if (!s) return;
+    function maj() { var o = s.selectedOptions[0]; if (!o) return;
+        document.getElementById('vac').checked = o.dataset.vac === 'true'; document.getElementById('taux').value = o.dataset.taux || ''; }
+    s.addEventListener('change', maj); maj();
+})();
+</script>
+</body>
+</html>

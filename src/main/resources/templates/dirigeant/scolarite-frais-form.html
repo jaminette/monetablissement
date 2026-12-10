@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Frais')}"></head>
+<body class="mt">
+<header th:replace="~{fragments/layout :: appbar('dirigeant', 'scolarite')}"></header>
+
+<div class="mt-control"><div class="in">
+    <div class="mt-crumbs"><a th:href="@{/dirigeant/scolarite}">Scolarité</a><span class="sep">/</span>
+        <a th:href="@{/dirigeant/scolarite/frais}">Frais de l'année</a><span class="sep">/</span>
+        <span class="cur" th:text="${f != null} ? ${f.libelle} : 'Nouveau frais'">Nouveau frais</span></div>
+</div></div>
+
+<main class="mt-page" style="max-width:900px">
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+    <form method="post" th:action="@{/dirigeant/scolarite/frais}" class="mt-card">
+        <input type="hidden" name="id" th:if="${f != null}" th:value="${f.id}">
+        <div class="mt-card-h"><h2 th:text="${f != null} ? 'Modifier le frais' : 'Nouveau frais'">Nouveau frais</h2>
+            <span class="mt-t2 ms-auto" th:text="'Année ' + ${annee.libelle}">Année</span></div>
+        <div class="mt-card-b">
+            <div class="row g-3">
+                <div class="col-sm-6 mt-field mb-0"><label for="lib">Intitulé</label>
+                    <input class="form-control" id="lib" name="libelle" required maxlength="80" placeholder="Scolarité 2026-2027" th:value="${f != null} ? ${f.libelle}"></div>
+                <div class="col-sm-3 mt-field mb-0"><label for="type">Type</label>
+                    <select class="form-select" id="type" name="type">
+                        <option th:each="t : ${types}" th:value="${t}" th:text="${t.libelle}" th:selected="${f != null and f.type == t}">Scolarité</option></select></div>
+                <div class="col-sm-3 mt-field mb-0"><label for="classe">Classe</label>
+                    <select class="form-select" id="classe" name="classeId">
+                        <option value="">Toutes les classes</option>
+                        <option th:each="c : ${classes}" th:value="${c.id}" th:text="${c.nom}" th:selected="${f != null and f.classe != null and f.classe.id == c.id}">6ème A</option></select></div>
+                <div class="col-12">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" id="oblig" name="obligatoire" value="true" th:checked="${f == null or f.obligatoire}">
+                        <label class="form-check-label" for="oblig">Dû par tous les élèves de la classe (décochez pour un service facultatif : cantine, transport…)</label>
+                    </div>
+                </div>
+            </div>
+
+            <h3 class="mt-t1 mt-4 mb-2" style="font-size:15px">Tranches</h3>
+            <table class="mt-table mt-tranches">
+                <thead><tr><th>Intitulé (facultatif)</th><th class="r">Montant</th><th>Date limite</th><th class="act"></th></tr></thead>
+                <tbody id="tranches">
+                    <tr th:each="e : ${f != null ? f.echeances : {}}">
+                        <td><input class="form-control form-control-sm" name="trancheLibelle" th:value="${e.libelle}" aria-label="Intitulé"></td>
+                        <td><input class="form-control form-control-sm text-end" name="trancheMontant" inputmode="numeric" th:value="${e.montant}" aria-label="Montant"></td>
+                        <td><input class="form-control form-control-sm" type="date" name="trancheDate" th:value="${e.dateLimite}" aria-label="Date limite"></td>
+                        <td class="act"><button type="button" class="mt-btn2 sm" data-retirer><i class="fas fa-xmark"></i><span class="mt-sr">Retirer</span></button></td>
+                    </tr>
+                    <tr th:if="${f == null}">
+                        <td><input class="form-control form-control-sm" name="trancheLibelle" placeholder="1re tranche" aria-label="Intitulé"></td>
+                        <td><input class="form-control form-control-sm text-end" name="trancheMontant" inputmode="numeric" placeholder="50000" aria-label="Montant"></td>
+                        <td><input class="form-control form-control-sm" type="date" name="trancheDate" th:value="${annee.dateDebut}" aria-label="Date limite"></td>
+                        <td class="act"><button type="button" class="mt-btn2 sm" data-retirer><i class="fas fa-xmark"></i><span class="mt-sr">Retirer</span></button></td>
+                    </tr>
+                </tbody>
+                <tfoot><tr><td><button type="button" class="mt-btn2 sm" id="ajouter"><i class="fas fa-plus"></i>Ajouter une tranche</button></td>
+                    <td class="r mt-t1 mt-num" id="total">—</td><td colspan="2" class="mt-t2">Total du frais</td></tr></tfoot>
+            </table>
+        </div>
+        <div class="mt-card-b d-flex gap-2 justify-content-end" style="border-top:1px solid var(--mt-line)">
+            <a class="mt-btn2" th:href="@{/dirigeant/scolarite/frais}">Annuler</a>
+            <button class="mt-btn" type="submit"><i class="fas fa-check"></i>Enregistrer</button>
+        </div>
+    </form>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:inline="none">
+(function () {
+    var corps = document.getElementById('tranches'), total = document.getElementById('total');
+    function calculer() {
+        var t = 0;
+        corps.querySelectorAll('[name=trancheMontant]').forEach(function (i) { t += parseInt((i.value || '').replace(/\D/g, ''), 10) || 0; });
+        total.textContent = t.toLocaleString('fr-FR') + ' FCFA';
+    }
+    document.getElementById('ajouter').addEventListener('click', function () {
+        var modele = corps.querySelector('tr');
+        var ligne = modele.cloneNode(true);
+        ligne.querySelectorAll('input').forEach(function (i) { i.value = ''; });
+        corps.appendChild(ligne);
+        ligne.querySelector('input').focus();
+    });
+    corps.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-retirer]');
+        if (b && corps.rows.length > 1) { b.closest('tr').remove(); calculer(); }
+    });
+    corps.addEventListener('input', calculer);
+    calculer();
+})();
+</script>
+</body>
+</html>

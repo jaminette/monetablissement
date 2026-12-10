@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="panneau" class="mt-notif-c">
+    <div class="h">
+        <div><h2>Notifications</h2>
+            <span th:text="${nonLues} + (${nonLues > 1} ? ' non lues' : ' non lue') + ' · 30 derniers jours'">0 non lue</span></div>
+        <button type="button" class="lire" data-notif-lire th:if="${nonLues > 0}"><i class="fas fa-check-double"></i>Tout marquer lu</button>
+    </div>
+    <div class="onglets" role="tablist">
+        <button type="button" class="on" data-notif-filtre="tout" role="tab" aria-selected="true">Tout</button>
+        <button type="button" data-notif-filtre="nonlues" role="tab" aria-selected="false">Non lues</button>
+        <button type="button" data-notif-filtre="traiter" role="tab" aria-selected="false">À traiter
+            <b th:if="${aTraiter > 0}" th:text="${aTraiter}">1</b></button>
+    </div>
+    <ul class="liste">
+        <li th:each="n : ${notifications}" th:classappend="${!n.lue} ? 'nonlue'"
+            th:data-lue="${n.lue}" th:data-traiter="${!n.lue and n.type != null and n.type.isATraiter()}">
+            <a th:href="@{'/notifications/' + ${n.id}}">
+                <span class="ic"><i class="fas" th:classappend="${n.type != null} ? ${n.type.icone} : 'fa-circle-info'"></i></span>
+                <span class="tx">
+                    <b th:text="${n.titre}">Titre</b>
+                    <span class="t" th:if="${n.texte != null}" th:text="${n.texte}">Texte</span>
+                    <span class="m"><em th:text="${n.type != null} ? ${n.type.libelle} : 'Information'">Info</em>
+                        <th:block th:text="${@notificationService.quand(n.creeLe)}">hier</th:block></span>
+                </span>
+                <span class="pt" th:unless="${n.lue}" aria-label="Non lue"></span>
+            </a>
+        </li>
+    </ul>
+    <div class="vide" th:classappend="${notifications.empty} ? 'on'"><i class="far fa-bell-slash"></i><span>Aucune notification</span></div>
+    <a class="tout" th:href="@{/notifications}">Voir tout l'historique</a>
+</div>
+<div th:fragment="vide"></div>
+</body>
+</html>

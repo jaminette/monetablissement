@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Journal de caisse')}"></head>
+<body class="mt">
+<header th:replace="~{fragments/layout :: appbar('dirigeant', 'scolarite')}"></header>
+
+<div class="mt-control"><div class="in">
+    <div class="mt-crumbs"><a th:href="@{/dirigeant/scolarite}">Scolarité</a><span class="sep">/</span><span class="cur">Journal de caisse</span></div>
+    <form method="get" th:action="@{/dirigeant/scolarite/journal}" class="d-flex gap-2 align-items-center ms-auto flex-wrap">
+        <label for="du" class="mt-t2">Du</label><input class="form-control form-control-sm" type="date" id="du" name="du" th:value="${du}">
+        <label for="au" class="mt-t2">au</label><input class="form-control form-control-sm" type="date" id="au" name="au" th:value="${au}">
+        <button class="mt-btn2 sm" type="submit">Afficher</button>
+        <a class="mt-btn2 sm" th:href="@{/dirigeant/scolarite/journal.csv(du=${du}, au=${au})}"><i class="fas fa-file-excel"></i>Excel</a>
+    </form>
+</div></div>
+
+<main class="mt-page">
+    <section class="mt-acc-kpis">
+        <div class="mt-acc-kpi"><div class="tx"><div class="t">Total encaissé</div><div class="v" style="font-size:24px" th:text="${@montants.f(total)}">0</div>
+            <div class="a" th:text="${#temporals.format(du, 'dd/MM/yyyy')} + ' – ' + ${#temporals.format(au, 'dd/MM/yyyy')}">—</div></div></div>
+        <div class="mt-acc-kpi" th:each="e : ${parMode}"><div class="tx"><div class="t" th:text="${e.key.libelle}">Espèces</div>
+            <div class="v" style="font-size:24px" th:text="${@montants.f(e.value)}">0</div></div></div>
+    </section>
+    <section class="mt-card">
+        <div class="mt-scroll">
+            <table class="mt-table">
+                <thead><tr><th>Date</th><th>Reçu</th><th>Élève</th><th>Objet</th><th>Mode</th><th>Encaissé par</th><th class="r">Montant</th><th class="act"></th></tr></thead>
+                <tbody><tr th:each="p : ${paiements}" th:classappend="${p.annule} ? 'annule'">
+                    <td th:text="${#temporals.format(p.datePaiement, 'dd/MM/yyyy HH:mm')}">—</td>
+                    <td class="mt-num" th:text="${p.numero}">R</td>
+                    <td><a class="mt-t1" th:href="@{'/dirigeant/scolarite/eleves/' + ${p.eleve.id}}" th:text="${p.eleve.prenom + ' ' + p.eleve.nom}">—</a></td>
+                    <td th:text="${p.frais != null} ? ${p.frais.libelle} : 'Scolarité'">—</td>
+                    <td th:text="${p.mode.libelle}">Espèces</td>
+                    <td th:text="${p.encaissePar}">—</td>
+                    <td class="r mt-num mt-t1" th:text="${@montants.f(p.montant)}">0</td>
+                    <td class="act"><a class="mt-btn2 sm" target="_blank" th:href="@{'/dirigeant/scolarite/paiements/' + ${p.id} + '/recu'}"><i class="fas fa-receipt"></i><span class="mt-sr">Reçu</span></a></td>
+                </tr></tbody>
+            </table>
+            <div class="mt-empty" th:if="${paiements.empty}"><p class="mb-0">Aucun encaissement sur cette période.</p></div>
+        </div>
+    </section>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

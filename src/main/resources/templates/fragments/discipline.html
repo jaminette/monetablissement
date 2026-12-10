@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<body>
+<form th:fragment="signaler(action)" class="mt-card" method="post" th:action="@{${action}}">
+    <div class="mt-card-h"><h2>Signaler un incident</h2></div>
+    <div class="mt-card-b">
+        <div class="mt-field"><label for="sEleve">Élève</label>
+            <select class="form-select" id="sEleve" name="eleveId" required>
+                <option value="">Choisir…</option>
+                <option th:each="e : ${eleves}" th:value="${e.id}" th:text="${e.nom + ' ' + e.prenom + ' (' + e.classe.nom + ')'}">Élève</option></select></div>
+        <div class="row g-2">
+            <div class="col-7 mt-field"><label for="sNature">Nature</label>
+                <select class="form-select" id="sNature" name="nature"><option th:each="n : ${natures}" th:value="${n}" th:text="${n.libelle}">Comportement</option></select></div>
+            <div class="col-5 mt-field"><label for="sDate">Date</label>
+                <input class="form-control" type="date" id="sDate" name="date" th:value="${aujourdhui}" th:max="${aujourdhui}"></div>
+        </div>
+        <div class="mt-field"><label for="sDesc">Faits</label>
+            <textarea class="form-control" id="sDesc" name="description" rows="3" maxlength="1000" required placeholder="Ce qui s'est passé, en quelques lignes"></textarea></div>
+        <button class="mt-btn w-100 justify-content-center" type="submit"><i class="fas fa-paper-plane"></i>Transmettre</button>
+    </div>
+</form>
+
+<td th:fragment="etat(i)">
+    <span class="mt-pill warn" th:unless="${i.traite}">À traiter</span>
+    <span class="mt-pill" th:if="${i.traite}" th:classappend="${i.sanction.name() == 'SANS_SUITE'} ? '' : 'late'"
+          th:text="${i.sanction.libelle + (i.detailSanction != null ? ' · ' + i.detailSanction : '')}">Avertissement</span>
+</td>
+</body>
+</html>

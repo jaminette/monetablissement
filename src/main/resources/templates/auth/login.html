@@ -27,6 +27,14 @@
                 <i class="fas fa-circle-exclamation"></i>
                 <div><b>Connexion refusée.</b><p>Adresse e-mail ou mot de passe incorrect.</p></div>
             </div>
+            <div th:if="${param.reinitialise}" class="mt-alert ok" role="status">
+                <i class="fas fa-circle-check"></i>
+                <div>Mot de passe changé : connectez-vous avec le nouveau.</div>
+            </div>
+            <div th:if="${param.expire}" class="mt-alert late" role="alert">
+                <i class="fas fa-circle-exclamation"></i>
+                <div>Trop d'essais de code ou code expiré : reconnectez-vous.</div>
+            </div>
             <div th:if="${param.logout}" class="mt-alert ok" role="status">
                 <i class="fas fa-circle-check"></i>
                 <div>Vous êtes déconnecté.</div>
@@ -44,13 +52,14 @@
                            autocomplete="current-password">
                 </div>
                 <button type="submit" class="mt-btn"><i class="fas fa-arrow-right-to-bracket"></i>Se connecter</button>
+                <a class="mt-lien-discret" th:href="@{/mot-de-passe-oublie}">Mot de passe oublié ?</a>
             </form>
 
             <div class="mt-demo" th:if="${demoActif}">
                 <b>Mode démonstration</b> — mot de passe <code>123456</code> :
                 <code>admin@gmail.com</code> · <code>prof@etab.ci</code> · <code>parent@etab.ci</code> · <code>eleve@etab.ci</code>
             </div>
-            <p class="mt-sub" style="margin-top:28px;text-align:center">© Smart Academy</p>
+            <p class="mt-sub" style="margin-top:28px;text-align:center"><a th:href="@{/}">Découvrir MonEtab</a> · © Smart Academy</p>
         </div>
     </section>
 </main>

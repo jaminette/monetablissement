@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Bulletins')}"></head>
+<body class="mt">
+<header th:replace="~{fragments/layout :: appbar('dirigeant', 'bulletins')}"></header>
+
+<div class="mt-control"><div class="in">
+    <div class="mt-crumbs"><span class="cur">Bulletins</span></div>
+    <form method="get" th:action="@{/dirigeant/bulletins}" class="d-flex gap-2 align-items-center">
+        <input type="hidden" name="periode" th:value="${periode}">
+        <label class="mt-sr" for="choixClasse">Classe</label>
+        <select class="form-select" id="choixClasse" name="classe" onchange="this.form.submit()" style="min-width:160px">
+            <option th:each="c : ${classes}" th:value="${c.id}" th:text="${c.nom}" th:selected="${c.id == classeId}">6ème A</option>
+        </select>
+    </form>
+    <div class="mt-seg" role="group" aria-label="Période">
+        <a th:each="p : ${@calendrierScolaire.periodes}" th:href="@{/dirigeant/bulletins(classe=${classeId},periode=${p.ordre})}"
+           th:classappend="${p.ordre == periode} ? 'on'" th:text="${p.libelle}">1er trimestre</a>
+    </div>
+    <div class="mt-actions" style="margin-left:auto" th:if="${classeId != null and !bulletins.empty}">
+        <a class="mt-btn2" th:href="@{'/dirigeant/classes/' + ${classeId} + '/liste.csv'}"><i class="fas fa-file-csv"></i>Liste (Excel)</a>
+        <a class="mt-btn" target="_blank" th:href="@{'/dirigeant/bulletins/classe/' + ${classeId} + '/pdf'(periode=${periode})}"><i class="fas fa-file-pdf"></i>Tous les bulletins (PDF)</a>
+    </div>
+</div></div>
+
+<main class="mt-page">
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+
+    <div class="mt-alert" th:classappend="${periodeInfo != null and periodeInfo.verrouillee} ? 'ok' : 'warn'" th:if="${periodeInfo != null}">
+        <i class="fas" th:classappend="${periodeInfo.verrouillee} ? 'fa-lock' : 'fa-lock-open'"></i>
+        <div th:if="${periodeInfo.verrouillee}"><b th:text="${periodeInfo.libelle} + ' verrouillé :'">Verrouillé</b> notes définitives. Les élèves et les parents peuvent télécharger leur bulletin.</div>
+        <div th:unless="${periodeInfo.verrouillee}"><b th:text="${periodeInfo.libelle} + ' ouvert :'">Ouvert</b> les bulletins sont provisoires et visibles par la direction seulement.
+            Verrouillez la période dans <a th:href="@{/dirigeant/annees}">Années scolaires</a> pour les publier aux familles.</div>
+    </div>
+
+    <section class="mt-card" th:if="${classes.empty}">
+        <div class="mt-empty"><div class="ic"><i class="fas fa-file-lines"></i></div><h3>Aucune classe</h3><p>Créez des classes pour éditer des bulletins.</p></div>
+    </section>
+
+    <section class="mt-card mt-scroll" th:if="${!bulletins.empty}">
+        <table class="mt-table">
+            <thead><tr><th>Élève</th><th th:text="'Moyenne /' + ${bulletins[0].echelle}">Moyenne</th><th th:if="${bulletins[0].afficherRang}">Rang</th>
+                <th th:if="${bulletins[0].lmd}">Crédits</th><th>Mention</th><th>Absences</th><th class="act"></th></tr></thead>
+            <tbody>
+                <tr th:each="b : ${bulletins}">
+                    <td><div class="mt-who">
+                        <span class="mt-av sm" th:with="photo=${@photoService.url(b.photoPath)}">
+                            <img th:if="${photo != null}" th:src="@{${photo}}" alt="">
+                            <th:block th:if="${photo == null}" th:text="${(b.prenom != null and !b.prenom.isEmpty() ? b.prenom.substring(0,1) : '') + (b.nom != null and !b.nom.isEmpty() ? b.nom.substring(0,1) : '')}">JD</th:block></span>
+                        <span class="mt-t1" th:text="${b.prenom + ' ' + b.nom}">Jean Dupont</span></div></td>
+                    <td class="mt-num" th:classappend="${b.moyenne != null and b.moyenne < @baremeService.regles().seuilAdmission} ? 'text-danger'"
+                        th:text="${b.moyenne != null} ? ${#numbers.formatDecimal(b.moyenne, 1, 'COMMA', 2, 'COMMA')} : 'Sans note'">12,45</td>
+                    <td class="mt-num" th:if="${b.afficherRang}" th:text="${b.rang != null} ? ${b.rang} + (${b.rang == 1} ? 'er' : 'e') : '—'">1er</td>
+                    <td th:if="${b.lmd}"><span class="mt-num" th:text="${b.creditsAcquis != null} ? ${b.creditsAcquis} + ' / ' + ${b.creditsTotal} : '—'">30 / 30</span>
+                        <span class="mt-pill" th:if="${b.resultatPeriode != null}" th:classappend="${b.resultatPeriode.endsWith('non validé')} ? 'late' : 'ok'" th:text="${b.resultatPeriode}">Validé</span></td>
+                    <td><span class="mt-pill" th:if="${b.mention != null}" th:classappend="${b.mention.startsWith('Avertissement') or b.mention.startsWith('Blâme')} ? 'late' : 'ok'" th:text="${b.mention}">Tableau d'honneur</span></td>
+                    <td th:text="${b.absencesJustifiees + b.absencesNonJustifiees} + (${b.retards > 0} ? ' · ' + ${b.retards} + ' retard(s)' : '')">2</td>
+                    <td class="act">
+                        <a class="mt-ib" target="_blank" title="Certificat de scolarité" aria-label="Certificat de scolarité"
+                           th:href="@{'/dirigeant/eleves/' + ${b.eleveId} + '/certificat'}"><i class="fas fa-file-signature"></i></a>
+                        <a class="mt-btn2 sm" target="_blank" th:href="@{'/dirigeant/bulletins/eleve/' + ${b.eleveId} + '/pdf'(periode=${periode})}"><i class="fas fa-file-pdf"></i>Bulletin</a>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+        <div class="mt-card-f mt-t2" th:with="b0=${bulletins[0]}">
+            <th:block th:text="'Moyenne de la classe : ' + (${b0.moyenneClasse != null} ? ${#numbers.formatDecimal(b0.moyenneClasse, 1, 'COMMA', 2, 'COMMA')} : '—')
+                + ' · plus forte : ' + (${b0.maxClasse != null} ? ${#numbers.formatDecimal(b0.maxClasse, 1, 'COMMA', 2, 'COMMA')} : '—')
+                + ' · plus faible : ' + (${b0.minClasse != null} ? ${#numbers.formatDecimal(b0.minClasse, 1, 'COMMA', 2, 'COMMA')} : '—')
+                + (${b0.lmd} ? ' · moyennes pondérées par les crédits des UE' : ' · moyennes pondérées par les coefficients de la classe')">Moyenne de la classe</th:block>
+        </div>
+    </section>
+
+    <section class="mt-card" th:if="${classeId != null and bulletins.empty}">
+        <div class="mt-empty"><div class="ic"><i class="fas fa-users"></i></div><h3>Aucun élève dans cette classe</h3></div>
+    </section>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

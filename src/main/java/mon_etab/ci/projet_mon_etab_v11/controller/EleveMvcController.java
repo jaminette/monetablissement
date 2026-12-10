@@ -24,6 +24,7 @@ public class EleveMvcController {
     private final AbsenceService absenceService;
     private final CoursService coursService;
     private final EvaluationService evaluationService;
+    private final mon_etab.ci.projet_mon_etab_v11.service.CalendrierScolaire calendrier;
 
     @GetMapping("/dashboard")
     public String dashboard(Model model, Principal principal) {
@@ -55,8 +56,8 @@ public class EleveMvcController {
             model.addAttribute("coursDuJour", coursDuJour);
             model.addAttribute("hero", AccueilController.hero(coursDuJour, false));
             model.addAttribute("maintenant", java.time.LocalTime.now());
-            var courant = mon_etab.ci.projet_mon_etab_v11.enums.Trimestre.fromDate(auj);
-            model.addAttribute("trimestre", switch (courant.ordinal()) { case 0 -> "1er trimestre"; case 1 -> "2e trimestre"; default -> "3e trimestre"; });
+            var courant = calendrier.trimestreCourant();
+            model.addAttribute("trimestre", calendrier.libelle(courant));
             Double moyenne = null;
             try {
                 moyenne = noteService.calculerMoyenneTrimestrielle(eleve.getId(), courant);
@@ -161,6 +162,7 @@ public class EleveMvcController {
             model.addAttribute("moyenneT3", 0.0);
         }
         
+        model.addAttribute("urlBulletin", "/eleve/bulletin/pdf");
         return "eleve/notes";
     }
 
@@ -289,9 +291,7 @@ public class EleveMvcController {
                 model.addAttribute("numeroEleve", numeroEleve);
                 
                 // Année scolaire actuelle
-                int anneeActuelle = java.time.Year.now().getValue();
-                String anneeScolaire = (anneeActuelle - 1) + "-" + anneeActuelle;
-                model.addAttribute("anneeScolaire", anneeScolaire);
+                model.addAttribute("anneeScolaire", calendrier.getLibelleAnnee());
             }
             
         } catch (Exception e) {
@@ -302,7 +302,7 @@ public class EleveMvcController {
             model.addAttribute("moyenneGenerale", "0.00");
             model.addAttribute("nbNotes", 0);
             model.addAttribute("numeroEleve", "ELV00000");
-            model.addAttribute("anneeScolaire", "2023-2024");
+            model.addAttribute("anneeScolaire", calendrier.getLibelleAnnee());
         }
         
         return "eleve/profil";

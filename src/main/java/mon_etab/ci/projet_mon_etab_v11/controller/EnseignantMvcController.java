@@ -36,6 +36,7 @@ public class EnseignantMvcController {
     private final EvaluationService evaluationService;
     private final BankIntegrationService bankIntegrationService;
     private final AppSettingService appSettingService;
+    private final mon_etab.ci.projet_mon_etab_v11.service.CalendrierScolaire calendrier;
 
 
 
@@ -349,9 +350,7 @@ public class EnseignantMvcController {
                 model.addAttribute("identifiantEnseignant", identifiantEnseignant);
 
                 // Année scolaire actuelle
-                int anneeActuelle = java.time.Year.now().getValue();
-                String anneeScolaire = (anneeActuelle - 1) + "-" + anneeActuelle;
-                model.addAttribute("anneeScolaire", anneeScolaire);
+                model.addAttribute("anneeScolaire", calendrier.getLibelleAnnee());
             }
 
         } catch (Exception e) {
@@ -365,7 +364,7 @@ public class EnseignantMvcController {
             model.addAttribute("nbEvaluationsAnnoncees", 0);
             model.addAttribute("nbEvaluationsTerminees", 0);
             model.addAttribute("identifiantEnseignant", "ENS00000");
-            model.addAttribute("anneeScolaire", "2023-2024");
+            model.addAttribute("anneeScolaire", calendrier.getLibelleAnnee());
         }
 
         return "enseignant/profil";

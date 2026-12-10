@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Scolarité de l\'élève')}"></head>
+<body class="mt">
+<header th:replace="~{fragments/layout :: appbar('dirigeant', 'scolarite')}"></header>
+
+<div class="mt-control"><div class="in">
+    <div class="mt-crumbs"><a th:href="@{/dirigeant/scolarite}">Scolarité</a><span class="sep">/</span>
+        <span class="cur" th:text="${eleve.prenom + ' ' + eleve.nom}">Élève</span></div>
+    <span class="mt-count" th:text="${sit.classe}">6ème A</span>
+    <div class="mt-actions" style="margin-left:auto">
+        <a class="mt-btn2" th:if="${sit.enRetard > 0}" target="_blank" th:href="@{/dirigeant/scolarite/relances/avis(eleve=${eleve.id})}"><i class="fas fa-print"></i>Avis de relance</a>
+        <form method="post" th:if="${sit.enRetard > 0}" th:action="@{/dirigeant/scolarite/relances}">
+            <input type="hidden" name="eleve" th:value="${eleve.id}">
+            <button class="mt-btn2" type="submit"><i class="fas fa-bell"></i>Relancer</button></form>
+        <a class="mt-btn2" th:href="@{'/dirigeant/eleves/' + ${eleve.id} + '/modifier'}"><i class="fas fa-user"></i>Fiche élève</a>
+    </div>
+</div></div>
+
+<main class="mt-page">
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+
+    <div class="mt-alert ok mb-3" th:if="${recu != null}" role="status">
+        <i class="fas fa-receipt"></i><span>Le paiement est enregistré.</span>
+        <a class="mt-btn sm ms-auto" target="_blank" th:href="@{'/dirigeant/scolarite/paiements/' + ${recu} + '/recu'}"><i class="fas fa-print"></i>Imprimer le reçu</a>
+    </div>
+
+    <div class="mt-acc-grille">
+        <div class="mt-acc-col" style="min-width:0">
+            <section class="mt-card">
+                <div class="mt-card-h"><div class="mt-who">
+                    <span class="mt-av" th:with="photo=${@photoService.url(eleve.photoPath)}">
+                        <img th:if="${photo != null}" th:src="@{${photo}}" alt="">
+                        <th:block th:if="${photo == null}" th:text="${eleve.prenom.substring(0,1) + eleve.nom.substring(0,1)}">JD</th:block></span>
+                    <div><h2 class="m-0" th:text="${eleve.prenom + ' ' + eleve.nom}">Jean Dupont</h2>
+                        <span class="mt-t2" th:text="${(eleve.matricule != null ? 'Matricule ' + eleve.matricule + ' · ' : '') + (eleve.parent != null ? 'Parent : ' + eleve.parent.prenom + ' ' + eleve.parent.nom : 'Aucun parent rattaché')}">—</span></div></div></div>
+                <div class="mt-card-b">
+                    <div class="mt-solde">
+                        <div><span>Total dû</span><b th:text="${@montants.f(sit.du)}">0</b></div>
+                        <div><span>Réglé</span><b th:text="${@montants.f(sit.paye)}">0</b></div>
+                        <div th:classappend="${sit.enRetard > 0} ? 'retard'"><span th:text="${sit.enRetard > 0} ? 'Reste (dont ' + ${@montants.f(sit.enRetard)} + ' échus)' : 'Reste à payer'">Reste</span>
+                            <b th:text="${@montants.f(sit.reste)}">0</b></div>
+                    </div>
+                    <p class="mt-t2 mt-2 mb-0" th:if="${sit.avance > 0}" th:text="'Avance à valoir : ' + ${@montants.f(sit.avance)}">Avance</p>
+                </div>
+            </section>
+
+            <section class="mt-card">
+                <div class="mt-card-h"><h2>Échéancier</h2></div>
+                <div class="mt-scroll">
+                    <table class="mt-table">
+                        <thead><tr><th>Frais</th><th>Échéance</th><th>Date limite</th><th class="r">Dû</th><th class="r">Réglé</th><th class="r">Reste</th><th>État</th></tr></thead>
+                        <tbody><tr th:each="e : ${sit.echeances}">
+                            <td class="mt-t1" th:text="${e.frais}">Scolarité</td><td th:text="${e.tranche}">1re tranche</td>
+                            <td th:text="${#temporals.format(e.dateLimite, 'dd/MM/yyyy')}">01/10</td>
+                            <td class="r mt-num" th:text="${@montants.f(e.du)}">0</td><td class="r mt-num" th:text="${@montants.f(e.paye)}">0</td>
+                            <td class="r mt-num mt-t1" th:text="${@montants.f(e.reste())}">0</td>
+                            <td><span class="mt-pill" th:classappend="${e.reste() == 0} ? 'ok' : (${e.enRetard()} ? 'late' : (${e.paye > 0} ? 'warn' : ''))" th:text="${e.statut()}">À venir</span></td>
+                        </tr></tbody>
+                    </table>
+                    <div class="mt-empty" th:if="${sit.echeances.empty}" style="padding:24px"><p class="mb-0">Aucun frais ne concerne cet élève pour l'instant.</p></div>
+                </div>
+            </section>
+
+            <section class="mt-card">
+                <div class="mt-card-h"><h2>Paiements</h2></div>
+                <div class="mt-scroll">
+                    <table class="mt-table">
+                        <thead><tr><th>Reçu</th><th>Date</th><th>Objet</th><th>Mode</th><th class="r">Montant</th><th class="etat">État</th><th class="act"></th></tr></thead>
+                        <tbody><tr th:each="p : ${paiements}" th:classappend="${p.annule} ? 'annule'">
+                            <td class="mt-num" th:text="${p.numero}">R2026-000001</td>
+                            <td th:text="${#temporals.format(p.datePaiement, 'dd/MM/yyyy HH:mm')}">—</td>
+                            <td th:text="${p.frais != null} ? ${p.frais.libelle} : 'Réparti sur les échéances'">—</td>
+                            <td th:text="${p.mode.libelle + (p.reference != null ? ' · ' + p.reference : '')}">Espèces</td>
+                            <td class="r mt-num mt-t1" th:text="${@montants.f(p.montant)}">0</td>
+                            <td class="etat"><span class="mt-pill late" th:if="${p.annule}" th:title="${p.motifAnnulation}">Annulé</span><span class="mt-pill ok" th:unless="${p.annule}">Valide</span></td>
+                            <td class="act" style="white-space:nowrap">
+                                <a class="mt-btn2 sm" target="_blank" th:href="@{'/dirigeant/scolarite/paiements/' + ${p.id} + '/recu'}"><i class="fas fa-receipt"></i><span class="mt-sr">Reçu</span></a>
+                                <form method="post" class="d-inline" th:unless="${p.annule}" th:action="@{'/dirigeant/scolarite/paiements/' + ${p.id} + '/annuler'}"
+                                      onsubmit="var m = prompt('Motif de l\'annulation ?'); if (!m) return false; this.motif.value = m; return true;">
+                                    <input type="hidden" name="motif"><button class="mt-btn2 sm" type="submit" title="Annuler ce paiement"><i class="fas fa-ban"></i><span class="mt-sr">Annuler</span></button></form>
+                            </td>
+                        </tr></tbody>
+                    </table>
+                    <div class="mt-empty" th:if="${paiements.empty}" style="padding:24px"><p class="mb-0">Aucun paiement cette année.</p></div>
+                </div>
+            </section>
+        </div>
+
+        <aside class="mt-acc-col">
+            <form class="mt-card" method="post" th:action="@{'/dirigeant/scolarite/eleves/' + ${eleve.id} + '/encaisser'}">
+                <div class="mt-card-h"><h2>Encaisser un paiement</h2></div>
+                <div class="mt-card-b">
+                    <div class="mt-field"><label for="montant">Montant</label>
+                        <input class="form-control" id="montant" name="montant" required inputmode="numeric" th:placeholder="${sit.enRetard > 0} ? ${sit.enRetard} : (${sit.prochaine() != null} ? ${sit.prochaine().reste()} : '')"></div>
+                    <div class="mt-field"><label for="mode">Mode</label>
+                        <select class="form-select" id="mode" name="mode"><option th:each="m : ${modes}" th:value="${m}" th:text="${m.libelle}">Espèces</option></select></div>
+                    <div class="mt-field"><label for="ref">Référence <span class="mt-t2">(sauf espèces)</span></label>
+                        <input class="form-control" id="ref" name="reference" maxlength="80" placeholder="N° de transaction, de chèque…"></div>
+                    <div class="mt-field"><label for="objet">Imputer sur</label>
+                        <select class="form-select" id="objet" name="fraisId"><option value="">Les échéances les plus anciennes</option>
+                            <option th:each="f : ${frais}" th:value="${f.id}" th:text="${f.libelle}">Cantine</option></select></div>
+                    <div class="mt-field"><label for="payeur">Versé par</label>
+                        <input class="form-control" id="payeur" name="payeur" maxlength="120" th:value="${payeurDefaut}"></div>
+                    <button class="mt-btn w-100 justify-content-center" type="submit"><i class="fas fa-check"></i>Enregistrer et éditer le reçu</button>
+                </div>
+            </form>
+
+            <section class="mt-card" th:if="${!frais.empty}">
+                <div class="mt-card-h"><h2>Remises et services</h2></div>
+                <div class="mt-card-b">
+                    <form method="post" th:each="f : ${frais}" class="mb-3 pb-3" style="border-bottom:1px solid var(--mt-line)"
+                          th:action="@{'/dirigeant/scolarite/eleves/' + ${eleve.id} + '/ajuster'}" th:with="aj=${ajustements[f.id]}">
+                        <input type="hidden" name="fraisId" th:value="${f.id}">
+                        <div class="d-flex justify-content-between"><b th:text="${f.libelle}">Scolarité</b><span class="mt-t2 mt-num" th:text="${@montants.f(f.montant)}">0</span></div>
+                        <div class="form-check mt-1" th:unless="${f.obligatoire}">
+                            <input class="form-check-input" type="checkbox" name="souscrit" value="true" th:id="'s' + ${f.id}" th:checked="${aj != null and aj.souscrit}">
+                            <label class="form-check-label" th:for="'s' + ${f.id}">Abonné à ce service</label></div>
+                        <div class="d-flex gap-2 mt-2">
+                            <input class="form-control form-control-sm" name="remise" inputmode="numeric" placeholder="Remise" th:value="${aj != null and aj.remise > 0} ? ${aj.remise}" th:aria-label="'Remise sur ' + ${f.libelle}">
+                            <input class="form-control form-control-sm" name="motif" maxlength="120" placeholder="Motif (bourse…)" th:value="${aj != null} ? ${aj.motif}" aria-label="Motif">
+                            <button class="mt-btn2 sm" type="submit">OK</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <section class="mt-card" th:if="${!relances.empty}">
+                <div class="mt-card-h"><h2>Relances</h2></div>
+                <ul class="list-unstyled m-0" style="padding:8px 20px 16px">
+                    <li th:each="r : ${relances}" class="py-1 mt-t2"
+                        th:text="${#temporals.format(r.date, 'dd/MM/yyyy') + ' · ' + r.canal + ' · ' + @montants.f(r.montantEnRetard)}">—</li></ul>
+            </section>
+        </aside>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

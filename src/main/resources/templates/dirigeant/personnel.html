@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Personnel et accès')}"></head>
+<body class="mt">
+<header th:replace="~{fragments/layout :: appbar('dirigeant', 'personnel')}"></header>
+<div class="mt-control"><div class="in">
+    <div class="mt-crumbs"><span class="cur">Personnel et accès</span></div>
+    <span class="mt-count" th:text="${personnels.size()} + ' compte(s)'">0</span>
+</div></div>
+<main class="mt-page">
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+    <div class="mt-alert ok mb-3" th:if="${identifiants != null}" role="status"><i class="fas fa-key"></i>
+        <div>Identifiants de <b th:text="${identifiants[0]}">Nom</b> : <b th:text="${identifiants[1]}">e-mail</b> /
+            mot de passe provisoire <code style="font-size:15px" th:text="${identifiants[2]}">xxxx</code>.
+            Notez-le maintenant : il ne sera plus affiché. La personne pourra le changer depuis son profil.</div></div>
+
+    <div class="mt-acc-grille">
+        <section class="mt-card mt-acc-col" style="min-width:0">
+            <div class="mt-card-h"><h2>Personnel administratif</h2>
+                <span class="mt-t2 ms-auto">Chaque personne n'accède qu'aux domaines cochés. Paramètres et comptes restent réservés au chef d'établissement.</span></div>
+            <ul class="mt-devoirs" style="padding:0 20px 8px">
+                <li th:each="p : ${personnels}">
+                    <form method="post" th:action="@{'/dirigeant/personnel/' + ${p.id}}">
+                        <div class="d-flex flex-wrap gap-2 align-items-center">
+                            <div class="flex-grow-1"><span class="mat" th:text="${p.prenom + ' ' + p.nom}">Nom</span>
+                                <span class="mt-pill late ms-1" th:unless="${p.actif}">Désactivé</span>
+                                <div class="mt-t2" th:text="${p.email + (p.telephone != null ? ' · ' + p.telephone : '')}">e-mail</div></div>
+                            <select class="form-select form-select-sm" name="fonction" style="width:auto" th:aria-label="'Fonction de ' + ${p.prenom}">
+                                <option th:each="f : ${fonctions}" th:value="${f}" th:text="${f.libelle}" th:selected="${f == p.fonction}">Secrétaire</option></select>
+                        </div>
+                        <div class="d-flex flex-wrap gap-3 mt-2">
+                            <div class="form-check" th:each="m : ${modules}">
+                                <input class="form-check-input" type="checkbox" name="modules" th:value="${m}" th:id="'m' + ${p.id} + ${m}" th:checked="${p.modules.contains(m)}">
+                                <label class="form-check-label" th:for="'m' + ${p.id} + ${m}" th:text="${m.libelle}">Domaine</label></div>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2 align-items-center mt-2">
+                            <div class="form-check me-auto"><input class="form-check-input" type="checkbox" name="actif" value="true" th:id="'a' + ${p.id}" th:checked="${p.actif}">
+                                <label class="form-check-label" th:for="'a' + ${p.id}">Compte actif</label></div>
+                            <button class="mt-btn2 sm" type="submit" th:form="'mdp' + ${p.id}"><i class="fas fa-key"></i>Nouveau mot de passe</button>
+                            <button class="mt-btn sm" type="submit">Enregistrer</button>
+                        </div>
+                    </form>
+                    <form th:id="'mdp' + ${p.id}" method="post" th:action="@{'/dirigeant/personnel/' + ${p.id} + '/mot-de-passe'}" hidden
+                          onsubmit="return confirm('Créer un nouveau mot de passe provisoire ? L\'ancien ne fonctionnera plus.')"></form>
+                </li>
+            </ul>
+            <div class="mt-empty" th:if="${personnels.empty}"><div class="ic"><i class="fas fa-id-badge"></i></div>
+                <h3>Aucun membre du personnel</h3><p>Créez les comptes du censeur, de la secrétaire, de l'économe, des éducateurs…</p></div>
+        </section>
+        <aside class="mt-acc-col">
+            <form class="mt-card" method="post" th:action="@{/dirigeant/personnel}">
+                <div class="mt-card-h"><h2>Nouveau compte</h2></div>
+                <div class="mt-card-b">
+                    <div class="row g-2">
+                        <div class="col-6 mt-field"><label for="pp">Prénom</label><input class="form-control" id="pp" name="prenom" required maxlength="60"></div>
+                        <div class="col-6 mt-field"><label for="pn">Nom</label><input class="form-control" id="pn" name="nom" required maxlength="60"></div>
+                    </div>
+                    <div class="mt-field"><label for="pe">E-mail (identifiant)</label><input class="form-control" type="email" id="pe" name="email" required></div>
+                    <div class="mt-field"><label for="pt">Téléphone</label><input class="form-control" id="pt" name="telephone" maxlength="30"></div>
+                    <div class="mt-field"><label for="pf">Fonction</label>
+                        <select class="form-select" id="pf" name="fonction">
+                            <option th:each="f : ${fonctions}" th:value="${f}" th:text="${f.libelle}"
+                                    th:data-modules="${#strings.listJoin(f.modulesParDefaut.![name()], ',')}">Secrétaire</option></select></div>
+                    <fieldset class="mb-3"><legend class="mt-t2" style="font-size:13px;font-weight:600">Domaines ouverts</legend>
+                        <div class="form-check" th:each="m : ${modules}">
+                            <input class="form-check-input" type="checkbox" name="modules" th:value="${m}" th:id="'n' + ${m}">
+                            <label class="form-check-label" th:for="'n' + ${m}" th:text="${m.libelle}">Domaine</label></div>
+                    </fieldset>
+                    <button class="mt-btn w-100 justify-content-center" type="submit"><i class="fas fa-user-plus"></i>Créer le compte</button>
+                    <p class="mt-t2 mt-2 mb-0">Un mot de passe provisoire est créé et affiché une seule fois.</p>
+                </div>
+            </form>
+        </aside>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:inline="none">
+// La fonction choisie coche les domaines habituels (modifiables)
+(function () {
+    var f = document.getElementById('pf');
+    function maj() {
+        var m = (f.selectedOptions[0].dataset.modules || '').split(',');
+        document.querySelectorAll('input[id^="n"][name="modules"]').forEach(function (c) { c.checked = m.indexOf(c.value) >= 0; });
+    }
+    f.addEventListener('change', maj); maj();
+})();
+</script>
+</body>
+</html>

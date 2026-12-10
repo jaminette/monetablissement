@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Années scolaires')}"></head>
+<body class="mt">
+<header th:replace="~{fragments/layout :: appbar('dirigeant', 'annees')}"></header>
+
+<div class="mt-control"><div class="in">
+    <div class="mt-crumbs"><span class="cur">Années scolaires</span></div>
+    <span class="mt-count" th:if="${courante != null}" th:text="'Année en cours : ' + ${courante.libelle}">Année en cours : 2026-2027</span>
+</div></div>
+
+<main class="mt-page">
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+
+    <div class="mt-stack" style="gap:24px">
+        <!-- Calendrier : année en cours puis année en préparation -->
+        <th:block th:each="a : ${ {courante, suivante} }" th:if="${a != null}">
+            <section class="mt-card">
+                <div class="mt-card-h">
+                    <h2 th:text="'Année ' + ${a.libelle}">Année 2026-2027</h2>
+                    <span class="mt-pill" th:classappend="${a.statut.name() == 'EN_COURS'} ? 'ok' : 'warn'" th:text="${a.statut.libelle}">En cours</span>
+                    <form class="ms-auto" th:if="${a.statut.name() == 'EN_PREPARATION'}" th:action="@{'/dirigeant/annees/' + ${a.id} + '/supprimer'}" method="post"
+                          onsubmit="return confirm('Supprimer cette année en préparation ?')">
+                        <button type="submit" class="mt-btn2 sm"><i class="fas fa-trash"></i>Supprimer</button>
+                    </form>
+                </div>
+                <form th:action="@{'/dirigeant/annees/' + ${a.id} + '/modifier'}" method="post" class="mt-card-b">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-sm-4 mt-field mb-0"><label th:for="'deb' + ${a.id}">Rentrée</label>
+                            <input type="date" class="form-control" th:id="'deb' + ${a.id}" name="dateDebut" th:value="${a.dateDebut}" required></div>
+                        <div class="col-sm-4 mt-field mb-0"><label th:for="'fin' + ${a.id}">Fin d'année</label>
+                            <input type="date" class="form-control" th:id="'fin' + ${a.id}" name="dateFin" th:value="${a.dateFin}" required></div>
+                        <div class="col-sm-4 mt-field mb-0"><label th:for="'dec' + ${a.id}">Découpage</label>
+                            <select class="form-select" th:id="'dec' + ${a.id}" name="decoupage" data-decoupage th:data-initial="${a.decoupage.name()}">
+                                <option th:each="d : ${decoupages}" th:value="${d.name()}" th:text="${d.libelle} + ' (' + ${d.nombre} + ')'" th:selected="${d == a.decoupage}">Trimestres</option>
+                            </select></div>
+                    </div>
+                    <p class="mt-t2 mt-2 mb-3">Changer le découpage recrée les périodes avec des dates par défaut : ajustez-les si besoin, puis enregistrez.</p>
+                    <div class="mt-scroll">
+                        <table class="mt-table">
+                            <thead><tr><th>Période</th><th>Début</th><th>Fin</th><th>Saisie des notes</th><th class="act"></th></tr></thead>
+                            <tbody data-periodes>
+                                <tr th:each="p : ${a.periodes}">
+                                    <td class="mt-t1" th:text="${p.libelle}">1er trimestre</td>
+                                    <td><input type="date" class="form-control" name="periodeDebut" th:value="${p.dateDebut}" required th:attr="aria-label='Début du ' + ${p.libelle}"></td>
+                                    <td><input type="date" class="form-control" name="periodeFin" th:value="${p.dateFin}" required th:attr="aria-label='Fin du ' + ${p.libelle}"></td>
+                                    <td><span class="mt-pill" th:classappend="${p.verrouillee} ? 'late' : 'ok'" th:text="${p.verrouillee} ? 'Verrouillée' : 'Ouverte'">Ouverte</span></td>
+                                    <td class="act">
+                                        <button type="submit" class="mt-btn2 sm" th:attr="form='verrou' + ${p.id}"
+                                                th:text="${p.verrouillee} ? 'Rouvrir' : 'Verrouiller'">Verrouiller</button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="d-flex justify-content-end mt-3"><button type="submit" class="mt-btn"><i class="fas fa-check"></i>Enregistrer le calendrier</button></div>
+                </form>
+                <form th:each="p : ${a.periodes}" th:id="'verrou' + ${p.id}" th:action="@{'/dirigeant/annees/periodes/' + ${p.id} + '/verrou'}" method="post" hidden>
+                    <input type="hidden" name="verrou" th:value="${!p.verrouillee}">
+                </form>
+            </section>
+        </th:block>
+
+        <!-- Préparer l'année suivante -->
+        <section class="mt-card" th:if="${suivante == null and proposition != null}">
+            <div class="mt-card-h"><h2>Préparer l'année suivante</h2></div>
+            <form th:action="@{/dirigeant/annees/preparer}" method="post" class="mt-card-b">
+                <p class="mt-t2 mt-0">Créez la prochaine année avant la fin de l'année en cours : elle deviendra l'année en cours à la clôture.</p>
+                <div class="row g-3 align-items-end">
+                    <div class="col-sm-3 mt-field mb-0"><label for="pLib">Année</label>
+                        <input class="form-control" id="pLib" name="libelle" pattern="\d{4}-\d{4}" required th:value="${proposition[0]}"></div>
+                    <div class="col-sm-3 mt-field mb-0"><label for="pDeb">Rentrée</label>
+                        <input type="date" class="form-control" id="pDeb" name="dateDebut" required th:value="${proposition[1]}"></div>
+                    <div class="col-sm-3 mt-field mb-0"><label for="pFin">Fin d'année</label>
+                        <input type="date" class="form-control" id="pFin" name="dateFin" required th:value="${proposition[2]}"></div>
+                    <div class="col-sm-3 mt-field mb-0"><label for="pDec">Découpage</label>
+                        <select class="form-select" id="pDec" name="decoupage">
+                            <option th:each="d : ${decoupages}" th:value="${d.name()}" th:text="${d.libelle}" th:selected="${courante != null and d == courante.decoupage}">Trimestres</option>
+                        </select></div>
+                </div>
+                <div class="d-flex justify-content-end mt-3"><button type="submit" class="mt-btn"><i class="fas fa-plus"></i>Préparer l'année</button></div>
+            </form>
+        </section>
+
+        <!-- Fin d'année -->
+        <section class="mt-card" th:if="${courante != null and courante.statut.name() == 'EN_COURS'}">
+            <div class="mt-card-h"><h2>Fin d'année : passage en classe supérieure</h2>
+                <span class="mt-pill ms-auto" th:classappend="${classesCompletes == etatPassage.size()} ? 'ok' : 'warn'"
+                      th:text="${classesCompletes} + ' / ' + ${etatPassage.size()} + ' classe(s) traitée(s)'">0 / 6</span></div>
+            <div class="mt-card-b" style="padding-bottom:0">
+                <p class="mt-t2 mt-0">Pour chaque classe, validez la décision de chaque élève (admis, redouble, orienté…) et sa classe de l'an prochain.
+                    Rien ne change tant que l'année n'est pas clôturée.</p>
+            </div>
+            <div class="mt-scroll">
+                <table class="mt-table">
+                    <thead><tr><th>Classe</th><th>Élèves</th><th>Décisions</th><th class="act"></th></tr></thead>
+                    <tbody>
+                        <tr th:each="c : ${etatPassage}">
+                            <td class="mt-t1" th:text="${c.nom}">6ème A</td>
+                            <td th:text="${c.eleves}">25</td>
+                            <td><span class="mt-pill" th:classappend="${c.complete()} ? 'ok' : (${c.decisions > 0} ? 'warn' : '')"
+                                      th:text="${c.eleves == 0} ? 'Aucun élève' : ${c.decisions} + ' / ' + ${c.eleves}">0 / 25</span></td>
+                            <td class="act"><a class="mt-btn2 sm" th:if="${c.eleves > 0}" th:href="@{'/dirigeant/annees/passage/' + ${c.id}}"
+                                               th:text="${c.decisions > 0} ? 'Modifier' : 'Décider'">Décider</a></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="mt-card-f d-flex flex-wrap align-items-center gap-3">
+                <span class="mt-t2" th:if="${suivante == null}"><i class="fas fa-circle-info"></i> Préparez d'abord l'année suivante.</span>
+                <span class="mt-t2" th:if="${suivante != null and classesCompletes < etatPassage.size()}"><i class="fas fa-circle-info"></i> Toutes les classes doivent être traitées avant la clôture.</span>
+                <form class="ms-auto" th:action="@{/dirigeant/annees/cloturer}" method="post"
+                      onsubmit="return confirm(this.dataset.confirmer)"
+                      th:data-confirmer="'Clôturer l’année ' + ${courante.libelle} + ' ? Les élèves passeront dans leur nouvelle classe, les notes de l’année seront figées et ' + (${suivante != null} ? ${suivante.libelle} : 'la nouvelle année') + ' deviendra l’année en cours. Cette opération est définitive.'">
+                    <button type="submit" class="mt-btn" th:disabled="${suivante == null or classesCompletes < etatPassage.size()}">
+                        <i class="fas fa-flag-checkered"></i>Clôturer l'année</button>
+                </form>
+            </div>
+        </section>
+
+        <!-- Historique -->
+        <section class="mt-card" th:if="${annees.size() > 1}">
+            <div class="mt-card-h"><h2>Toutes les années</h2></div>
+            <table class="mt-table">
+                <thead><tr><th>Année</th><th>Dates</th><th>Découpage</th><th>Statut</th></tr></thead>
+                <tbody>
+                    <tr th:each="a : ${annees}">
+                        <td class="mt-t1" th:text="${a.libelle}">2025-2026</td>
+                        <td th:text="${#temporals.format(a.dateDebut, 'dd/MM/yyyy')} + ' → ' + ${#temporals.format(a.dateFin, 'dd/MM/yyyy')}">—</td>
+                        <td th:text="${a.decoupage.libelle}">Trimestres</td>
+                        <td><span class="mt-pill" th:classappend="${a.statut.name() == 'EN_COURS'} ? 'ok' : (${a.statut.name() == 'EN_PREPARATION'} ? 'warn' : '')" th:text="${a.statut.libelle}">Clôturée</span></td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+<script th:inline="none">
+// Changement de découpage : les périodes sont recréées tout de suite à l'écran (mêmes dates par défaut que le serveur)
+document.querySelectorAll('[data-decoupage]').forEach(function (choix) {
+    var form = choix.closest('form'), corps = form.querySelector('[data-periodes]');
+    var origine = corps.innerHTML;
+    var debutAnnee = form.querySelector('[name=dateDebut]'), finAnnee = form.querySelector('[name=dateFin]');
+    function iso(a, m, j) { return a + '-' + String(m).padStart(2, '0') + '-' + String(j).padStart(2, '0'); }
+    function nom(i, semestres) { return (i === 1 ? '1er ' : i + 'e ') + (semestres ? 'semestre' : 'trimestre'); }
+    function rafraichir() {
+        if (choix.value === choix.dataset.initial) { corps.innerHTML = origine; return; }
+        var deb = debutAnnee.value, fin = finAnnee.value, r = parseInt(deb.slice(0, 4), 10);
+        var semestres = choix.value === 'SEMESTRES';
+        var bornes = semestres ? [[deb, iso(r + 1, 1, 31)], [iso(r + 1, 2, 1), fin]]
+                               : [[deb, iso(r, 12, 31)], [iso(r + 1, 1, 1), iso(r + 1, 3, 31)], [iso(r + 1, 4, 1), fin]];
+        corps.innerHTML = '';
+        bornes.forEach(function (b, i) {
+            var tr = document.createElement('tr'), n = nom(i + 1, semestres);
+            tr.innerHTML = '<td class="mt-t1"></td>'
+                + '<td><input type="date" class="form-control" name="periodeDebut" required></td>'
+                + '<td><input type="date" class="form-control" name="periodeFin" required></td>'
+                + '<td><span class="mt-pill info">Nouvelle</span></td><td class="act"></td>';
+            tr.cells[0].textContent = n;
+            tr.cells[1].firstChild.value = b[0]; tr.cells[1].firstChild.setAttribute('aria-label', 'Début du ' + n);
+            tr.cells[2].firstChild.value = b[1]; tr.cells[2].firstChild.setAttribute('aria-label', 'Fin du ' + n);
+            corps.appendChild(tr);
+        });
+    }
+    choix.addEventListener('change', rafraichir);
+    [debutAnnee, finAnnee].forEach(function (c) { c.addEventListener('change', function () { if (choix.value !== choix.dataset.initial) rafraichir(); }); });
+});
+</script>
+</body>
+</html>

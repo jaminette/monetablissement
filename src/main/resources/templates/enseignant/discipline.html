@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Discipline')}"></head>
+<body class="mt">
+<header th:replace="~{fragments/layout :: appbar('enseignant', 'discipline')}"></header>
+<div class="mt-control"><div class="in"><div class="mt-crumbs"><span class="cur">Discipline</span></div></div></div>
+<main class="mt-page">
+    <th:block th:replace="~{fragments/layout :: flash}"></th:block>
+    <div class="mt-acc-grille">
+        <section class="mt-card mt-acc-col" style="min-width:0">
+            <div class="mt-card-h"><h2>Mes signalements</h2></div>
+            <div class="mt-scroll"><table class="mt-table">
+                <thead><tr><th>Date</th><th>Élève</th><th>Nature</th><th>Suite donnée</th></tr></thead>
+                <tbody><tr th:each="i : ${incidents}">
+                    <td th:text="${#temporals.format(i.date, 'dd/MM/yyyy')}">—</td>
+                    <td><span class="mt-t1" th:text="${i.eleve.prenom + ' ' + i.eleve.nom}">Élève</span>
+                        <div class="mt-t2" th:text="${i.description}">Faits</div></td>
+                    <td th:text="${i.nature.libelle}">Comportement</td>
+                    <td th:replace="~{fragments/discipline :: etat(${i})}"></td>
+                </tr></tbody>
+            </table>
+            <div class="mt-empty" th:if="${incidents.empty}" style="padding:24px"><p class="mb-0">Aucun incident signalé.</p></div></div>
+        </section>
+        <aside class="mt-acc-col">
+            <form th:replace="~{fragments/discipline :: signaler('/enseignant/discipline')}"></form>
+            <p class="mt-t2 px-1">La direction décide de la suite (rappel à l'ordre, consigne, avertissement…) et prévient la famille.</p>
+        </aside>
+    </div>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

@@ -73,9 +73,10 @@ public class CarteScolaireController {
     @PostMapping("/carte/{id}/photo")
     public String changerPhoto(@PathVariable Long id, @RequestParam("photo") MultipartFile photo,
                                @RequestParam(defaultValue = "/") String retour, Authentication auth) {
-        String role = auth.getAuthorities().stream().map(a -> a.getAuthority()).findFirst().orElse("");
+        String role = auth.getAuthorities().stream().map(a -> a.getAuthority()).filter(a -> a.startsWith("ROLE_")).findFirst().orElse("");
         boolean autorise = switch (role) {
             case "ROLE_ADMIN" -> true;
+            case "ROLE_STAFF" -> auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("MODULE_ELEVES"));
             case "ROLE_PARENT" -> auth.getName().equalsIgnoreCase(String.valueOf(carteService.emailParent(id)));
             case "ROLE_STUDENT" -> id.equals(carteService.idParEmail(auth.getName()));
             default -> false;

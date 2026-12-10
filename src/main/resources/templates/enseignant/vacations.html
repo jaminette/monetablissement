@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Mes vacations')}"></head>
+<body class="mt">
+<header th:replace="~{fragments/layout :: appbar('enseignant', 'vacations')}"></header>
+<div class="mt-control"><div class="in">
+    <div class="mt-crumbs"><span class="cur">Mes vacations</span></div>
+    <div class="mt-seg" role="group" aria-label="Mois" th:if="${enseignant != null and enseignant.vacataireActif}">
+        <a th:href="@{/enseignant/vacations(mois=${mois.minusMonths(1)})}" aria-label="Mois précédent"><i class="fas fa-chevron-left"></i></a>
+        <a class="on" th:text="${libelleMois}">décembre 2026</a>
+        <a th:href="@{/enseignant/vacations(mois=${mois.plusMonths(1)})}" aria-label="Mois suivant"><i class="fas fa-chevron-right"></i></a></div>
+    <a class="mt-btn2 ms-auto" target="_blank" th:if="${enseignant != null and !lignes.empty}" th:href="@{/enseignant/vacations/etat.pdf(mois=${mois})}"><i class="fas fa-file-pdf"></i>État du mois</a>
+</div></div>
+<main class="mt-page">
+    <div class="mt-empty mt-card" th:if="${enseignant == null or (!enseignant.vacataireActif and lignes.empty)}"><div class="ic"><i class="fas fa-business-time"></i></div>
+        <h3>Vous n'êtes pas vacataire</h3><p>Cette page concerne les enseignants payés à l'heure.</p></div>
+    <th:block th:if="${enseignant != null and (enseignant.vacataireActif or !lignes.empty)}">
+        <section class="mt-acc-kpis">
+            <div class="mt-acc-kpi"><div class="tx"><div class="t">Heures du mois</div><div class="v" th:text="${#numbers.formatDecimal(etat.heures(), 1, 'DEFAULT', 1, 'COMMA')} + ' h'">0 h</div>
+                <div class="a" th:text="'Taux : ' + ${@montants.f(etat.taux)} + ' / heure'">—</div></div></div>
+            <div class="mt-acc-kpi"><div class="tx"><div class="t">En attente de validation</div><div class="v" style="font-size:24px" th:text="${@montants.f(etat.montantAValider)}">0</div></div></div>
+            <div class="mt-acc-kpi"><div class="tx"><div class="t">Validé, à payer</div><div class="v" style="font-size:24px" th:text="${@montants.f(etat.montantValide)}">0</div></div></div>
+            <div class="mt-acc-kpi"><div class="tx"><div class="t">Payé</div><div class="v" style="font-size:24px" th:text="${@montants.f(etat.montantPaye)}">0</div></div></div>
+        </section>
+        <section class="mt-card">
+            <div class="mt-scroll"><table class="mt-table">
+                <thead><tr><th>Date</th><th>Classe</th><th>Matière / objet</th><th class="r">Durée</th><th>État</th></tr></thead>
+                <tbody><tr th:each="h : ${lignes}">
+                    <td th:text="${#temporals.format(h.date, 'dd/MM/yyyy')}">—</td>
+                    <td th:text="${h.classe != null} ? ${h.classe.nom} : '—'">—</td>
+                    <td th:text="${h.matiere != null} ? ${h.matiere.nom} : ${h.libelle}">—</td>
+                    <td class="r mt-num" th:text="${h.minutes / 60} + ' h' + (${h.minutes % 60 > 0} ? ' ' + ${h.minutes % 60} : '')">1 h</td>
+                    <td><span class="mt-pill" th:classappend="${h.statut.name() == 'PAYEE'} ? 'ok' : (${h.statut.name() == 'VALIDEE'} ? 'info' : 'warn')" th:text="${h.statut.libelle}">À valider</span></td>
+                </tr></tbody>
+            </table>
+            <div class="mt-empty" th:if="${lignes.empty}" style="padding:24px"><p class="mb-0">Aucune séance relevée pour ce mois.</p></div></div>
+        </section>
+    </th:block>
+</main>
+<th:block th:replace="~{fragments/layout :: scripts}"></th:block>
+</body>
+</html>

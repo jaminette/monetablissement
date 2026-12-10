@@ -4,7 +4,8 @@ public enum UserRole {
     STUDENT("Élève"),
     TEACHER("Enseignant"),
     PARENT("Parent"),
-    ADMIN("Dirigeant");
+    ADMIN("Dirigeant"),
+    STAFF("Personnel administratif");
 
     private final String displayName;
 

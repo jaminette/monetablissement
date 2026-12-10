@@ -21,6 +21,8 @@
         <article class="mt-kcard" th:each="classe : ${classes}"
                  th:with="nb=${classe.eleves != null ? classe.eleves.size() : 0}">
             <div class="menu">
+                <a class="mt-ib" th:href="@{'/dirigeant/classes/' + ${classe.id} + '/liste.csv'}" title="Liste de classe (Excel)" aria-label="Liste de classe (Excel)"><i class="fas fa-file-csv"></i></a>
+                <a class="mt-ib" th:href="@{/dirigeant/bulletins(classe=${classe.id})}" title="Bulletins" aria-label="Bulletins"><i class="fas fa-file-lines"></i></a>
                 <a class="mt-ib" th:href="@{'/dirigeant/classes/' + ${classe.id} + '/modifier'}" title="Renommer" aria-label="Renommer"><i class="fas fa-pen"></i></a>
                 <button type="button" class="mt-ib danger" title="Supprimer" aria-label="Supprimer"
                         th:attr="data-mt-supprimer=@{'/dirigeant/classes/' + ${classe.id} + '/supprimer'},data-mt-nom=${classe.nom}"><i class="fas fa-trash"></i></button>
