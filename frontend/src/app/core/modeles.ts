@@ -38,3 +38,34 @@ export interface Notif {
 }
 
 export interface Panneau { nonLues: number; aTraiter: number; notifications: Notif[]; }
+
+export interface Classe {
+  id: number; nom: string; filiereId: number | null; filiereNom: string | null; filiereCode: string | null; niveau: string | null;
+  eleves: { id: number; prenom: string; nom: string }[];
+}
+export interface FiliereCourte { id: number; nom: string; code: string | null; }
+export interface ContexteClasses { filieresObligatoires: boolean; filieres: FiliereCourte[]; classes: Classe[]; }
+export interface Matieres { matieres: { id: number; nom: string }[]; classes: FiliereCourte[]; coefficients: Record<string, number>; }
+export interface Filiere {
+  id: number | null; nom: string; code: string | null; departement: string | null; cycle: string | null;
+  dureeAnnees: number | null; description: string | null; classes: string[];
+}
+
+export interface Ref { id: number; nom: string; }
+export interface Personne {
+  id: number | null; prenom: string; nom: string; email: string; telephone: string | null; sexe: string | null; adresse: string | null;
+  ville: string | null; pays: string | null; dateNaissance: string | null; lieuNaissance: string | null; profession: string | null;
+  typeDocumentIdentite: string | null; numeroDocumentIdentite: string | null; compteBancaireId: string | null;
+  compteBancaireActif: boolean | null; dateCreationCompteBancaire: string | null;
+}
+export interface Enseignant extends Personne {
+  motDePasse: string | null; specialite: string | null; anneesExperience: number | null; salaire: number | null; dateEmbauche: string | null;
+  numeroMatricule: string | null; photo: string | null; classeIds: number[]; matiereIds: number[]; classes: Ref[]; matieres: Ref[];
+}
+export interface Parent extends Personne { enfants: { id: number; prenom: string; nom: string; classe: string | null }[]; }
+
+export interface Cours {
+  id: number; matiereId: number | null; matiere: string | null; classeId: number | null; classe: string | null;
+  enseignantId: number | null; enseignant: string | null; jour: string | null; heureDebut: string | null; dureeEnMinutes: number; salle: string | null;
+}
+export const JOURS: [string, string][] = [['MONDAY', 'Lundi'], ['TUESDAY', 'Mardi'], ['WEDNESDAY', 'Mercredi'], ['THURSDAY', 'Jeudi'], ['FRIDAY', 'Vendredi'], ['SATURDAY', 'Samedi']];

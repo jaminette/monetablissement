@@ -4,3 +4,11 @@ app-root { display: contents; }
 .mt-side-user .mt-menu-flottant { top: auto; bottom: calc(100% + 6px); left: 0; right: auto; }
 .mt-chargement { display: flex; justify-content: center; padding: 48px; color: var(--mt-mut, #64748b); font-size: 1.4rem; }
 .mt-code { letter-spacing: .5em; font-size: 1.4rem; text-align: center; font-variant-numeric: tabular-nums; }
+.mt-flash-fixe { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 1080; width: min(560px, calc(100vw - 32px)); }
+.mt-flash-fixe .mt-alert { box-shadow: 0 10px 30px rgba(15, 23, 42, .15); align-items: center; }
+.mt-kcard .menu button.mt-ib { border: 0; }
+/* Sections fournies par un composant (mt-champs-identite) : même espacement que les autres */
+mt-champs-identite { display: block; }
+.mt-section + mt-champs-identite { margin-top: 22px; }
+mt-champs-identite ~ .mt-section { margin-top: 22px; }
+.mt-control .mt-actions { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }

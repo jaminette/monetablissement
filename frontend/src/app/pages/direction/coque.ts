@@ -3,23 +3,24 @@ import { HttpClient } from '@angular/common/http';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Session } from '../../core/session';
 import { Panneau } from '../../core/modeles';
+import { RetourUi } from '../../partage/retour-ui';
 
 interface Lien { titre: string; icone: string; module: string | null; route?: string; href?: string; groupe?: string; }
 
 /** Menu de l'espace Direction : les pages déjà en Angular s'ouvrent ici, les autres restent servies par le serveur. */
 const MENU: Lien[] = [
   { titre: 'Tableau de bord', icone: 'fa-chart-pie', module: 'PILOTAGE', route: '/direction', href: '/dirigeant/dashboard' },
-  { titre: 'Statistiques', icone: 'fa-chart-column', module: 'PILOTAGE', href: '/dirigeant/statistiques' },
+  { titre: 'Statistiques', icone: 'fa-chart-column', module: 'PILOTAGE', route: '/direction/statistiques', href: '/dirigeant/statistiques' },
   { groupe: 'Scolarité', titre: 'Élèves', icone: 'fa-user-graduate', module: 'ELEVES', route: '/direction/eleves', href: '/dirigeant/eleves' },
-  { titre: 'Filières', icone: 'fa-sitemap', module: 'PEDAGOGIE', href: '/dirigeant/filieres' },
-  { titre: 'Classes', icone: 'fa-door-open', module: 'PEDAGOGIE', href: '/dirigeant/classes' },
-  { titre: 'Matières', icone: 'fa-layer-group', module: 'PEDAGOGIE', href: '/dirigeant/matieres' },
-  { titre: 'Cours', icone: 'fa-book-open', module: 'PEDAGOGIE', href: '/dirigeant/cours' },
-  { titre: 'Emplois du temps', icone: 'fa-calendar-week', module: 'PEDAGOGIE', href: '/dirigeant/cours/emploi-du-temps' },
-  { groupe: 'Personnes', titre: 'Enseignants', icone: 'fa-chalkboard-user', module: 'PERSONNEL', href: '/dirigeant/enseignants' },
+  { titre: 'Filières', icone: 'fa-sitemap', module: 'PEDAGOGIE', route: '/direction/filieres', href: '/dirigeant/filieres' },
+  { titre: 'Classes', icone: 'fa-door-open', module: 'PEDAGOGIE', route: '/direction/classes', href: '/dirigeant/classes' },
+  { titre: 'Matières', icone: 'fa-layer-group', module: 'PEDAGOGIE', route: '/direction/matieres', href: '/dirigeant/matieres' },
+  { titre: 'Cours', icone: 'fa-book-open', module: 'PEDAGOGIE', route: '/direction/cours', href: '/dirigeant/cours' },
+  { titre: 'Emplois du temps', icone: 'fa-calendar-week', module: 'PEDAGOGIE', route: '/direction/cours/emploi-du-temps', href: '/dirigeant/cours/emploi-du-temps' },
+  { groupe: 'Personnes', titre: 'Enseignants', icone: 'fa-chalkboard-user', module: 'PERSONNEL', route: '/direction/enseignants', href: '/dirigeant/enseignants' },
   { titre: 'Vacations', icone: 'fa-business-time', module: 'PERSONNEL', href: '/dirigeant/vacations' },
   { titre: 'Personnel et accès', icone: 'fa-id-badge', module: null, href: '/dirigeant/personnel' },
-  { titre: 'Parents', icone: 'fa-people-roof', module: 'ELEVES', href: '/dirigeant/parents' },
+  { titre: 'Parents', icone: 'fa-people-roof', module: 'ELEVES', route: '/direction/parents', href: '/dirigeant/parents' },
   { groupe: 'Vie scolaire', titre: 'Discipline', icone: 'fa-scale-balanced', module: 'VIE_SCOLAIRE', href: '/dirigeant/discipline' },
   { titre: 'Cahiers de textes', icone: 'fa-book', module: 'VIE_SCOLAIRE', href: '/dirigeant/cahier' },
   { titre: 'Conseils de classe', icone: 'fa-users-rectangle', module: 'PEDAGOGIE', href: '/dirigeant/conseil' },
@@ -36,7 +37,7 @@ const MENU: Lien[] = [
 
 @Component({
   selector: 'mt-coque',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, RetourUi],
   host: { '(document:click)': 'fermer($event)' },
   template: `
 <header class="mt-shell" data-espace="dirigeant">
@@ -88,7 +89,7 @@ const MENU: Lien[] = [
       @for (l of menu(); track l.titre) {
         @if (l.groupe) { <div class="grp">{{ l.groupe }}</div> }
         @if (l.route) {
-          <a [routerLink]="l.route" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: true }" (click)="menuOuvert.set(false)">
+          <a [routerLink]="l.route" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: l.route === '/direction' || l.route === '/direction/cours' }" (click)="menuOuvert.set(false)">
             <i class="fas" [class]="l.icone"></i><span>{{ l.titre === 'Élèves' ? libEleves() : l.titre }}</span>
             @if (badge(l)) { <b class="mt-nav-nb">{{ badge(l) }}</b> }</a>
         } @else {
@@ -114,7 +115,8 @@ const MENU: Lien[] = [
     </div>
   </aside>
 </header>
-<router-outlet />`,
+<router-outlet />
+<mt-retour />`,
 })
 export class Coque {
   protected readonly session = inject(Session);

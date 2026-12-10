@@ -29,6 +29,8 @@ public class DirectionWebController {
     private final ParametresService parametres;
     private final EspaceService espaces;
     private final JournalService journal;
+    private final NoteRepository noteRepository;
+    private final AbsenceRepository absenceRepository;
 
     public record Etape(String titre, String lien, boolean fait) {}
 
@@ -62,6 +64,31 @@ public class DirectionWebController {
 
     private static Tache tache(EspaceService.Tache t) {
         return new Tache(t.titre(), t.detail(), t.lien(), t.etiquette(), t.enRetard());
+    }
+
+    public record Barre(String nom, double valeur) {}
+
+    public record Statistiques(long eleves, long elevesSansClasse, long enseignants, long classes, long parents, long coursHebdo, double heuresHebdo,
+                               long notes, long absences, List<Barre> parClasse, List<Barre> heuresParMatiere) {}
+
+    @GetMapping("/statistiques")
+    public Statistiques statistiques() {
+        var eleves = eleveRepository.findAll();
+        var classes = classeRepository.findAll();
+        Map<Long, Long> parClasse = new HashMap<>();
+        eleves.stream().filter(e -> e.getClasse() != null).forEach(e -> parClasse.merge(e.getClasse().getId(), 1L, Long::sum));
+        var repartition = classes.stream().sorted(Comparator.comparing(c -> c.getNom(), String.CASE_INSENSITIVE_ORDER))
+                .map(c -> new Barre(c.getNom(), parClasse.getOrDefault(c.getId(), 0L))).toList();
+        var cours = coursRepository.findAll();
+        Map<String, Double> heures = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        int minutes = 0;
+        for (var c : cours) {
+            minutes += c.getDureeEnMinutes();
+            heures.merge(c.getMatiere() != null && c.getMatiere().getNom() != null ? c.getMatiere().getNom() : "Sans matière", c.getDureeEnMinutes() / 60.0, Double::sum);
+        }
+        return new Statistiques(eleves.size(), eleves.stream().filter(e -> e.getClasse() == null).count(), enseignantRepository.count(), classes.size(),
+                parentRepository.count(), cours.size(), minutes / 60.0, noteRepository.count(), absenceRepository.count(), repartition,
+                heures.entrySet().stream().map(e -> new Barre(e.getKey(), e.getValue())).toList());
     }
 
     public record LigneEleve(Long id, String matricule, String nom, String prenom, String sexe, LocalDate dateNaissance, Long classeId, String classe,
