@@ -7,7 +7,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 @Controller
 public class SpaController {
 
-    @GetMapping({"/app", "/app/", "/app/{a:[^.]*}", "/app/{a:[^.]*}/{b:[^.]*}", "/app/{a:[^.]*}/{b:[^.]*}/{c:[^.]*}"})
+    @GetMapping({"/app", "/app/", "/app/{a:[^.]*}", "/app/{a:[^.]*}/{b:[^.]*}", "/app/{a:[^.]*}/{b:[^.]*}/{c:[^.]*}",
+            "/app/{a:[^.]*}/{b:[^.]*}/{c:[^.]*}/{d:[^.]*}", "/app/{a:[^.]*}/{b:[^.]*}/{c:[^.]*}/{d:[^.]*}/{e:[^.]*}"})
     public String application() {
         return "forward:/app/index.html";
     }

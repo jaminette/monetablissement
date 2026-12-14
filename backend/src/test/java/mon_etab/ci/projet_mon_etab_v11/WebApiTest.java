@@ -99,6 +99,7 @@ class WebApiTest {
                 () -> "ROLE_STAFF", () -> "MODULE_ELEVES"))).andReturn().getResponse().getStatus()).isEqualTo(200);
         // L'application Angular est servie sous /app, toutes ses routes renvoient sa page d'entrée
         assertThat(mvc.perform(get("/app/direction/eleves")).andReturn().getResponse().getForwardedUrl()).isEqualTo("/app/index.html");
+        assertThat(mvc.perform(get("/app/direction/scolarite/frais/nouveau")).andReturn().getResponse().getForwardedUrl()).isEqualTo("/app/index.html");
         assertThat(mvc.perform(get("/").with(user("admin@gmail.com").roles("ADMIN"))).andReturn().getResponse().getRedirectedUrl()).isEqualTo("/app/direction");
     }
 

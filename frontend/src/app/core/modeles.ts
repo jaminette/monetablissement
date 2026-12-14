@@ -69,3 +69,71 @@ export interface Cours {
   enseignantId: number | null; enseignant: string | null; jour: string | null; heureDebut: string | null; dureeEnMinutes: number; salle: string | null;
 }
 export const JOURS: [string, string][] = [['MONDAY', 'Lundi'], ['TUESDAY', 'Mardi'], ['WEDNESDAY', 'Mercredi'], ['THURSDAY', 'Jeudi'], ['FRIDAY', 'Vendredi'], ['SATURDAY', 'Samedi']];
+
+// ── Scolarité et caisse ──
+export interface Code { code: string; libelle: string; }
+export interface ParMode { mode: string; libelle: string; montant: number; }
+export interface Echeance { fraisId: number; frais: string; tranche: string; dateLimite: string; du: number; paye: number; reste: number; enRetard: boolean; statut: string; }
+export interface Situation {
+  eleveId: number; prenom: string; nom: string; photo: string | null; classeId: number | null; classe: string | null;
+  du: number; paye: number; reste: number; enRetard: number; avance: number; prochaine: string | null; prochaineReste: number; echeances: Echeance[];
+}
+export interface LigneClasseCaisse { classeId: number; classe: string; eleves: number; du: number; paye: number; reste: number; enRetard: number; elevesEnRetard: number; taux: number; }
+export interface AccueilScolarite {
+  annee: string; devise: string; nbFrais: number; emailDisponible: boolean; situations: Situation[]; classes: Ref[];
+  tdb: { du: number; encaisse: number; reste: number; enRetard: number; elevesEnRetard: number; eleves: number; encaisseAujourdhui: number;
+    encaisse30j: number; taux: number; parMode: ParMode[]; classes: LigneClasseCaisse[] };
+}
+export interface Tranche { libelle: string | null; montant: number | null; dateLimite: string | null; }
+export interface Frais {
+  id: number | null; libelle: string; type: string; typeLibelle?: string; classeId: number | null; classe?: string | null;
+  obligatoire: boolean; montant?: number; tranches: Tranche[];
+}
+export interface Paiement {
+  id: number; numero: string; date: string; eleveId: number; eleve: string; classe: string | null; objet: string | null; mode: string;
+  modeLibelle: string; reference: string | null; payeur: string | null; encaissePar: string | null; montant: number; annule: boolean; motifAnnulation: string | null;
+}
+export interface ServiceEleve { fraisId: number; libelle: string; montant: number; obligatoire: boolean; remise: number; motif: string | null; souscrit: boolean; }
+export interface FicheScolarite {
+  eleve: { id: number; prenom: string; nom: string; matricule: string | null; photo: string | null; classe: string | null; parent: string | null };
+  devise: string; situation: Situation; paiements: Paiement[]; services: ServiceEleve[]; modes: Code[];
+  relances: { date: string; canal: string; montant: number }[]; payeurDefaut: string;
+}
+export interface JournalCaisse { du: string; au: string; devise: string; total: number; parMode: ParMode[]; paiements: Paiement[]; }
+export interface AlerteInscription {
+  id: number; message: string | null; eleveId: number | null; eleve: string | null; classe: string | null; montant: number | null;
+  devise: string; transaction: string | null; creeLe: string | null; traiteLe: string | null;
+}
+export interface Inscriptions {
+  aValider: AlerteInscription[]; confirmees: AlerteInscription[]; rejetees: AlerteInscription[];
+  payes: { id: number; prenom: string; nom: string; classe: string | null; photo: string | null }[];
+}
+
+// ── Bulletins, barème, années ──
+export interface PeriodeV { id: number | null; ordre: number; libelle: string; dateDebut: string; dateFin: string; verrouillee: boolean; }
+export interface Bulletins {
+  classes: Ref[]; periodes: PeriodeV[]; classeId: number | null; periode: number; verrouillee: boolean; echelle: number; seuil: number;
+  afficherRang: boolean; lmd: boolean; moyenneClasse: number | null; minClasse: number | null; maxClasse: number | null;
+  lignes: { eleveId: number; prenom: string; nom: string; photo: string | null; moyenne: number | null; rang: number | null; creditsAcquis: number | null;
+    creditsTotal: number | null; resultatPeriode: string | null; mention: string | null; absences: number; retards: number }[];
+}
+export interface Bareme {
+  systeme: string; styleMention: string; echelle: number; seuilAdmission: number; seuilMention1: number; seuilMention2: number; seuilMention3: number;
+  seuilAvertissement: number; afficherRang: boolean; compensation: boolean; noteEliminatoire: number | null;
+}
+export interface PageBareme { bareme: Bareme; type: string; recommande: Bareme; personnalise: boolean; systemes: Code[]; styles: Code[]; classes: Ref[]; }
+export interface Ue { id: number; code: string; intitule: string; credits: number; periode: number | null; }
+export interface PageUes { classe: Ref; lmd: boolean; ues: Ue[]; matieres: { id: number; matiere: string; coefficient: number | null; ueId: number | null }[]; periodes: PeriodeV[]; }
+export interface Annee {
+  id: number; libelle: string; dateDebut: string; dateFin: string; statut: string; statutLibelle: string; decoupage: string; decoupageLibelle: string; periodes: PeriodeV[];
+}
+export interface PageAnnees {
+  courante: Annee | null; suivante: Annee | null; toutes: Annee[]; decoupages: Code[];
+  etatPassage: { id: number; nom: string; eleves: number; decisions: number; complete: boolean }[];
+  proposition: { libelle: string; dateDebut: string; dateFin: string; decoupage: string } | null;
+}
+export interface PagePassage {
+  classe: Ref; seuil: number; echelle: number; vers: number | null; suivantePreparee: boolean; dejaEnregistre: boolean; classes: Ref[];
+  decisions: { code: string; libelle: string; resteInscrit: boolean }[];
+  lignes: { eleveId: number; prenom: string; nom: string; photo: string | null; moyenne: number | null; rang: number | null; decision: string | null; classeSuivanteId: number | null; enregistree: boolean }[];
+}

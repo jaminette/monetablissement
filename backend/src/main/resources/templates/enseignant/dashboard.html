@@ -45,7 +45,7 @@
                         <span class="pt"></span>
                         <span class="tx">
                             <b th:text="${(c.matiere != null ? c.matiere.nom : 'Cours') + ' · ' + (c.classe != null ? c.classe.nom : '')}">Maths · 3e A</b>
-                            <span th:text="${(c.salle != null and !c.salle.isEmpty() ? 'Salle ' + c.salle + ' · ' : '') + (fin.isBefore(maintenant) ? 'terminé' : (c.heureDebut.isAfter(maintenant) ? 'jusqu\'à ' + #temporals.format(fin, 'HH:mm') : 'en cours'))}">S12 · en cours</span>
+                            <span th:text="${(c.salle != null and !c.salle.isEmpty() ? 'Salle ' + c.salle + ' · ' : '') + (fin.isBefore(maintenant) ? 'terminé' : (c.heureDebut.isAfter(maintenant) ? 'jusqu''à ' + #temporals.format(fin, 'HH:mm') : 'en cours'))}">S12 · en cours</span>
                         </span>
                         <a class="mt-btn2 sm" th:unless="${c.heureDebut.isAfter(maintenant)}" th:href="@{/enseignant/appel(cours=${c.id})}">Appel</a>
                     </li>
