@@ -115,7 +115,8 @@ public class SecurityConfig {
                 .requestMatchers("/web-api/direction/tableau-de-bord", "/web-api/direction/statistiques").hasAnyAuthority("ROLE_ADMIN", "MODULE_PILOTAGE")
                 .requestMatchers(HttpMethod.GET, "/web-api/direction/classes/**").hasAnyAuthority("ROLE_ADMIN", "MODULE_ELEVES", "MODULE_PEDAGOGIE")
                 .requestMatchers("/web-api/direction/eleves/**").hasAnyAuthority("ROLE_ADMIN", "MODULE_ELEVES", "MODULE_PEDAGOGIE")
-                .requestMatchers("/web-api/direction/classes/**", "/web-api/direction/matieres/**", "/web-api/direction/filieres/**", "/web-api/direction/cours/**")
+                .requestMatchers("/web-api/direction/classes/**", "/web-api/direction/matieres/**", "/web-api/direction/filieres/**", "/web-api/direction/cours/**",
+                        "/web-api/direction/bulletins/**", "/web-api/direction/bareme/**", "/web-api/direction/ues/**", "/web-api/direction/annees/**")
                     .hasAnyAuthority("ROLE_ADMIN", "MODULE_PEDAGOGIE")
                 .requestMatchers("/web-api/direction/enseignants/**").hasAnyAuthority("ROLE_ADMIN", "MODULE_PERSONNEL")
                 .requestMatchers("/web-api/direction/parents/**", "/web-api/direction/inscriptions/**").hasAnyAuthority("ROLE_ADMIN", "MODULE_ELEVES")
