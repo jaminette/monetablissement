@@ -98,13 +98,13 @@
                 <div class="grp">Gestion</div>
                 <a th:if="${moi == null or moi.peut('ELEVES')}" th:href="@{/app/direction/inscriptions}" th:classappend="${actif == 'inscriptions'} ? 'on'"><i class="fas fa-file-signature"></i><span>Inscriptions</span><b class="mt-nav-nb" th:if="${badges != null and badges['/dirigeant/inscriptions'] != null}" th:text="${badges['/dirigeant/inscriptions'] > 99} ? '99+' : ${badges['/dirigeant/inscriptions']}">1</b></a>
                 <a th:if="${moi == null or moi.peut('FINANCES')}" th:href="@{/app/direction/scolarite}" th:classappend="${actif == 'scolarite'} ? 'on'"><i class="fas fa-coins"></i><span>Scolarité et caisse</span><b class="mt-nav-nb" th:if="${badges != null and badges['/dirigeant/scolarite'] != null}" th:text="${badges['/dirigeant/scolarite'] > 99} ? '99+' : ${badges['/dirigeant/scolarite']}">1</b></a>
-                <a th:if="${moi == null or moi.peut('FINANCES')}" th:href="@{/dirigeant/banque}" th:classappend="${actif == 'banque'} ? 'on'"><i class="fas fa-building-columns"></i><span>Banque</span><b class="mt-nav-nb" th:if="${badges != null and badges['/dirigeant/banque'] != null}" th:text="${badges['/dirigeant/banque'] > 99} ? '99+' : ${badges['/dirigeant/banque']}">1</b></a>
+                <a th:if="${moi == null or moi.peut('FINANCES')}" th:href="@{/app/direction/banque}" th:classappend="${actif == 'banque'} ? 'on'"><i class="fas fa-building-columns"></i><span>Banque</span><b class="mt-nav-nb" th:if="${badges != null and badges['/dirigeant/banque'] != null}" th:text="${badges['/dirigeant/banque'] > 99} ? '99+' : ${badges['/dirigeant/banque']}">1</b></a>
                 <a th:if="${moi == null or moi.peut('PEDAGOGIE')}" th:href="@{/app/direction/bulletins}" th:classappend="${actif == 'bulletins'} ? 'on'"><i class="fas fa-file-lines"></i><span>Bulletins</span><b class="mt-nav-nb" th:if="${badges != null and badges['/dirigeant/bulletins'] != null}" th:text="${badges['/dirigeant/bulletins'] > 99} ? '99+' : ${badges['/dirigeant/bulletins']}">1</b></a>
                 <a th:if="${moi == null or moi.peut('PEDAGOGIE')}" th:href="@{/app/direction/bareme}" th:classappend="${actif == 'bareme'} ? 'on'"><i class="fas fa-ruler"></i><span>Barème et notation</span><b class="mt-nav-nb" th:if="${badges != null and badges['/dirigeant/bareme'] != null}" th:text="${badges['/dirigeant/bareme'] > 99} ? '99+' : ${badges['/dirigeant/bareme']}">1</b></a>
                 <a th:if="${moi == null or moi.peut('PEDAGOGIE')}" th:href="@{/app/direction/annees}" th:classappend="${actif == 'annees'} ? 'on'"><i class="fas fa-calendar-days"></i><span>Années scolaires</span><b class="mt-nav-nb" th:if="${badges != null and badges['/dirigeant/annees'] != null}" th:text="${badges['/dirigeant/annees'] > 99} ? '99+' : ${badges['/dirigeant/annees']}">1</b></a>
-                <a th:if="${moi == null or moi.admin}" th:href="@{/dirigeant/parametres}" th:classappend="${actif == 'parametres'} ? 'on'"><i class="fas fa-gear"></i><span>Paramètres</span><b class="mt-nav-nb" th:if="${badges != null and badges['/dirigeant/parametres'] != null}" th:text="${badges['/dirigeant/parametres'] > 99} ? '99+' : ${badges['/dirigeant/parametres']}">1</b></a>
+                <a th:if="${moi == null or moi.admin}" th:href="@{/app/direction/parametres}" th:classappend="${actif == 'parametres'} ? 'on'"><i class="fas fa-gear"></i><span>Paramètres</span><b class="mt-nav-nb" th:if="${badges != null and badges['/dirigeant/parametres'] != null}" th:text="${badges['/dirigeant/parametres'] > 99} ? '99+' : ${badges['/dirigeant/parametres']}">1</b></a>
                 <a th:if="${moi == null or moi.admin}" th:href="@{/app/direction/journal}" th:classappend="${actif == 'journal'} ? 'on'"><i class="fas fa-clock-rotate-left"></i><span>Journal des actions</span></a>
-                <a th:if="${moi == null or moi.admin}" th:href="@{/dirigeant/sauvegardes}" th:classappend="${actif == 'sauvegardes'} ? 'on'"><i class="fas fa-database"></i><span>Sauvegardes</span></a>
+                <a th:if="${moi == null or moi.admin}" th:href="@{/app/direction/sauvegardes}" th:classappend="${actif == 'sauvegardes'} ? 'on'"><i class="fas fa-database"></i><span>Sauvegardes</span></a>
             </th:block>
 
             <th:block th:if="${espace == 'enseignant'}">
@@ -161,8 +161,8 @@
             </button>
             <ul class="dropdown-menu">
                 <li><h6 class="dropdown-header" th:text="${moi != null} ? ${moi.email} : 'Mon compte'">Mon compte</h6></li>
-                <li><a class="dropdown-item" th:href="@{'/' + ${espace} + '/profil'}"><i class="fas fa-id-card"></i>Mon profil</a></li>
-                <li th:if="${espace == 'dirigeant' and (moi == null or moi.admin)}"><a class="dropdown-item" th:href="@{/dirigeant/parametres}"><i class="fas fa-gear"></i>Paramètres</a></li>
+                <li><a class="dropdown-item" th:href="${espace == 'dirigeant'} ? @{/app/direction/profil} : @{'/' + ${espace} + '/profil'}"><i class="fas fa-id-card"></i>Mon profil</a></li>
+                <li th:if="${espace == 'dirigeant' and (moi == null or moi.admin)}"><a class="dropdown-item" th:href="@{/app/direction/parametres}"><i class="fas fa-gear"></i>Paramètres</a></li>
                 <li><hr class="dropdown-divider"></li>
                 <li>
                     <form th:action="@{/logout}" method="post" class="m-0">

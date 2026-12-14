@@ -44,7 +44,7 @@ const NIVEAUX = ['L1', 'L2', 'L3', 'M1', 'M2', 'BTS 1', 'BTS 2', 'CP1', 'CP2', '
     @if (classe()?.eleves?.length) {
       <section class="mt-section"><h3><i class="fas fa-user-graduate"></i>{{ libEleves() }} de la classe</h3>
         <div class="d-flex flex-wrap gap-2">
-          @for (e of classe()!.eleves; track e.id) { <a class="mt-pill info" [href]="'/dirigeant/eleves/' + e.id + '/modifier'">{{ e.prenom }} {{ e.nom }}</a> }
+          @for (e of classe()!.eleves; track e.id) { <a class="mt-pill info" [routerLink]="['/direction/eleves', e.id]">{{ e.prenom }} {{ e.nom }}</a> }
         </div></section>
     }
   </div>

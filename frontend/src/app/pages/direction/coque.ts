@@ -26,13 +26,13 @@ const MENU: Lien[] = [
   { titre: 'Conseils de classe', icone: 'fa-users-rectangle', module: 'PEDAGOGIE', route: '/direction/conseil', href: '/dirigeant/conseil' },
   { groupe: 'Gestion', titre: 'Inscriptions', icone: 'fa-file-signature', module: 'ELEVES', route: '/direction/inscriptions', href: '/dirigeant/inscriptions' },
   { titre: 'Scolarité et caisse', icone: 'fa-coins', module: 'FINANCES', route: '/direction/scolarite', href: '/dirigeant/scolarite' },
-  { titre: 'Banque', icone: 'fa-building-columns', module: 'FINANCES', href: '/dirigeant/banque' },
+  { titre: 'Banque', icone: 'fa-building-columns', module: 'FINANCES', route: '/direction/banque', href: '/dirigeant/banque' },
   { titre: 'Bulletins', icone: 'fa-file-lines', module: 'PEDAGOGIE', route: '/direction/bulletins', href: '/dirigeant/bulletins' },
   { titre: 'Barème et notation', icone: 'fa-ruler', module: 'PEDAGOGIE', route: '/direction/bareme', href: '/dirigeant/bareme' },
   { titre: 'Années scolaires', icone: 'fa-calendar-days', module: 'PEDAGOGIE', route: '/direction/annees', href: '/dirigeant/annees' },
-  { titre: 'Paramètres', icone: 'fa-gear', module: null, href: '/dirigeant/parametres' },
+  { titre: 'Paramètres', icone: 'fa-gear', module: null, route: '/direction/parametres', href: '/dirigeant/parametres' },
   { titre: 'Journal des actions', icone: 'fa-clock-rotate-left', module: null, route: '/direction/journal', href: '/dirigeant/journal' },
-  { titre: 'Sauvegardes', icone: 'fa-database', module: null, href: '/dirigeant/sauvegardes' },
+  { titre: 'Sauvegardes', icone: 'fa-database', module: null, route: '/direction/sauvegardes', href: '/dirigeant/sauvegardes' },
 ];
 
 @Component({
@@ -106,8 +106,8 @@ const MENU: Lien[] = [
       @if (compteOuvert()) {
         <ul class="dropdown-menu show mt-menu-flottant">
           <li><h6 class="dropdown-header">{{ moi()?.email }}</h6></li>
-          <li><a class="dropdown-item" href="/dirigeant/profil"><i class="fas fa-id-card"></i>Mon profil</a></li>
-          @if (moi()?.admin) { <li><a class="dropdown-item" href="/dirigeant/parametres"><i class="fas fa-gear"></i>Paramètres</a></li> }
+          <li><a class="dropdown-item" routerLink="/direction/profil" (click)="compteOuvert.set(false)"><i class="fas fa-id-card"></i>Mon profil</a></li>
+          @if (moi()?.admin) { <li><a class="dropdown-item" routerLink="/direction/parametres" (click)="compteOuvert.set(false)"><i class="fas fa-gear"></i>Paramètres</a></li> }
           <li><hr class="dropdown-divider"></li>
           <li><button type="button" class="dropdown-item danger" (click)="deconnecter()"><i class="fas fa-arrow-right-from-bracket"></i>Se déconnecter</button></li>
         </ul>

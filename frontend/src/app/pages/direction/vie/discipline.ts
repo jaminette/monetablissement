@@ -1,3 +1,4 @@
+import { RouterLink } from '@angular/router';
 import { Component, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
@@ -9,7 +10,7 @@ import { Discipline as Donnees, Incident } from '../../../core/modeles';
 /** Discipline : incidents à traiter (décision envoyée à la famille), décisions récentes, signalement par la direction. */
 @Component({
   selector: 'mt-discipline',
-  imports: [DatePipe, FormsModule],
+  imports: [RouterLink, DatePipe, FormsModule],
   template: `
 <div class="mt-control"><div class="in">
   <div class="mt-crumbs"><span class="cur">Discipline</span></div>
@@ -24,7 +25,7 @@ import { Discipline as Donnees, Incident } from '../../../core/modeles';
           <ul class="mt-devoirs" style="padding:0 20px 8px">@for (i of v.aTraiter; track i.id) {
             <li>
               <div class="qd">{{ i.date | date: 'dd/MM/yyyy' }} · {{ i.natureLibelle }}{{ i.signalePar ? ' · signalé par ' + i.signalePar : '' }}</div>
-              <div class="mat"><a [href]="'/dirigeant/eleves/' + i.eleveId + '/modifier'">{{ i.eleve }}</a> @if (i.classe) { <span class="mt-t2">({{ i.classe }})</span> }</div>
+              <div class="mat"><a [routerLink]="['/direction/eleves', i.eleveId]">{{ i.eleve }}</a> @if (i.classe) { <span class="mt-t2">({{ i.classe }})</span> }</div>
               <div class="txt">{{ i.description }}</div>
               <form class="d-flex flex-wrap gap-2 mt-2" (ngSubmit)="traiter(i)">
                 <select class="form-select form-select-sm" style="width:auto" [name]="'s' + i.id" [(ngModel)]="choix[i.id].sanction" [attr.aria-label]="'Suite pour ' + i.eleve">

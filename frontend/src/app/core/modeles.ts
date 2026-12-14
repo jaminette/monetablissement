@@ -164,3 +164,30 @@ export interface Vacation {
 export interface MembrePersonnel { id: number; prenom: string; nom: string; email: string; telephone: string | null; fonction: string | null; modules: string[]; actif: boolean; }
 export interface PagePersonnel { personnels: MembrePersonnel[]; fonctions: { code: string; libelle: string; modulesParDefaut: string[] }[]; modules: Code[]; }
 export interface Identifiants { nom: string; email: string; motDePasse: string; page: PagePersonnel; }
+
+// ── Réglages, banque, profil, fiche élève ──
+export interface Etablissement {
+  nom: string | null; sigle: string | null; codeEtablissement: string | null; directionRegionale: string | null; typeEtablissement: string;
+  adresse: string | null; ville: string | null; pays: string | null; telephone: string | null; email: string | null; siteWeb: string | null;
+  fraisInscription: number | null; devise: string | null; banqueEtablissementId: string | null; banqueCompteId: string | null; banqueNumeroCompte: string | null;
+}
+export interface PageParametres { p: Etablissement; types: Code[]; annee: string; nombrePeriodes: number; nomPeriode: string;
+  defautEtablissementId: string | null; defautCompteId: string | null; defautNumeroCompte: string | null; }
+export interface Sauvegardes { disponible: boolean; base: string | null; dossier: string; auto: boolean; conserver: number; restauration: string;
+  fichiers: { nom: string; taille: number; tailleLisible: string; date: string | null }[]; }
+export interface PageBanque { compteId: string | null; etablissementId: string | null; nomEtablissement: string; banquesDisponibles: boolean;
+  banques: { id: string; nom: string; bic: string | null; swift: string | null; pays: string | null }[]; typesComptes: { id: number; nom: string | null }[]; }
+export interface SoldeBanque { solde: number | null; devise: string | null; majLe: string | null; }
+export interface TransactionBanque { id: string; date: string | null; libelle: string | null; type: string | null; montant: number | null; devise: string | null; statut: string | null; }
+export interface ResultatPaie { mois: string; etablissement: string; enseignantsPayes: number; total: number; nouveauSolde: number; execution: string | null;
+  paiements: { enseignantId: string; enseignant: string; compte: string; salaire: number; prime: number; verse: number }[]; }
+export interface Profil { prenom: string; nom: string; email: string; role: string; fonction: string | null; doubleAuthActive: boolean;
+  activationEnCours: string | null; emailConfigure: boolean; }
+export interface FicheEleve {
+  id: number; prenom: string; nom: string; sexe: string | null; nationalite: string | null; dateNaissance: string | null; lieuNaissance: string | null;
+  classeId: number | null; classe: string | null; matricule: string | null; eleveCode: string | null; email: string; telephone: string | null;
+  adresse: string | null; ville: string | null; pays: string | null; profession: string | null; photo: string | null; compteOuvert: boolean;
+  parentId: number | null; parent: string | null;
+  parcours: { annee: string; classe: string | null; moyenne: number | null; rang: number | null; decision: string | null; decisionLibelle: string | null; classeSuivante: string | null }[];
+}
+export interface ChoixEleve { libelle: string; classes: Ref[]; parents: { id: number; nom: string; email: string | null }[]; }

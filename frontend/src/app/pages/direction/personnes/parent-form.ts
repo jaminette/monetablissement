@@ -24,7 +24,7 @@ import { ChampsIdentite } from '../../../partage/champs-personne';
         <div><div class="mt-k">Parent</div><h1>{{ titre() }}</h1></div></div>
       <section class="mt-section"><h3><i class="fas fa-children"></i>Enfants</h3>
         <div class="d-flex flex-wrap gap-2">@for (e of p.enfants; track e.id) {
-          <a class="mt-pill info" [href]="'/dirigeant/eleves/' + e.id + '/modifier'">{{ e.prenom }} {{ e.nom }}{{ e.classe ? ' · ' + e.classe : '' }}</a>
+          <a class="mt-pill info" [routerLink]="['/direction/eleves', e.id]">{{ e.prenom }} {{ e.nom }}{{ e.classe ? ' · ' + e.classe : '' }}</a>
         } @empty { <span class="mt-muted">Aucun enfant rattaché.</span> }</div></section>
       <mt-champs-identite [p]="p" />
     </div>

@@ -18,7 +18,7 @@ import { TableauDeBord as Donnees } from '../../core/modeles';
     </div>
     <div class="mt-actions">
       <a href="/dirigeant/cours/nouveau" class="mt-btn2"><i class="fas fa-calendar-plus"></i>Planifier un cours</a>
-      <a href="/dirigeant/eleves/nouveau" class="mt-btn"><i class="fas fa-plus"></i>Inscrire un {{ libEleve() }}</a>
+      <a routerLink="/direction/eleves/nouveau" class="mt-btn"><i class="fas fa-plus"></i>Inscrire un {{ libEleve() }}</a>
     </div>
   </div>
 

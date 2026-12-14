@@ -21,7 +21,7 @@ interface Saisie { montant: number | null; mode: string; reference: string; frai
   @if (f(); as d) {
     <div class="mt-actions" style="margin-left:auto">
       @if (d.situation.enRetard > 0) { <a class="mt-btn2" target="_blank" [href]="'/dirigeant/scolarite/relances/avis?eleve=' + d.eleve.id"><i class="fas fa-print"></i>Avis de relance</a> }
-      <a class="mt-btn2" [href]="'/dirigeant/eleves/' + d.eleve.id + '/modifier'"><i class="fas fa-user"></i>Fiche élève</a>
+      <a class="mt-btn2" [routerLink]="['/direction/eleves', d.eleve.id]"><i class="fas fa-user"></i>Fiche élève</a>
     </div>
   }
 </div></div>

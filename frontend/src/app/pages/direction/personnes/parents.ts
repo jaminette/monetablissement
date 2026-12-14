@@ -11,7 +11,7 @@ import { Parent } from '../../../core/modeles';
   imports: [FormsModule, RouterLink],
   template: `
 <div class="mt-control"><div class="in">
-  <a href="/dirigeant/eleves/nouveau" class="mt-btn" title="Les parents sont créés avec la fiche de leur enfant"><i class="fas fa-plus"></i>Inscrire un élève</a>
+  <a routerLink="/direction/eleves/nouveau" class="mt-btn" title="Les parents sont créés avec la fiche de leur enfant"><i class="fas fa-plus"></i>Inscrire un élève</a>
   <div class="mt-crumbs"><span class="cur">Parents</span></div>
   <label class="mt-search"><span class="mt-sr">Rechercher un parent</span><i class="fas fa-magnifying-glass"></i>
     <input type="search" placeholder="Rechercher : nom, e-mail, enfant…" [ngModel]="q()" (ngModelChange)="q.set($event)"></label>
@@ -49,7 +49,7 @@ import { Parent } from '../../../core/modeles';
     } @else {
       <section class="mt-card"><div class="mt-empty"><div class="ic"><i class="fas fa-people-roof"></i></div>
         <h3>Aucun parent pour l'instant</h3><p>Le compte parent est créé en même temps que l'inscription de l'enfant.</p>
-        <a href="/dirigeant/eleves/nouveau" class="mt-btn"><i class="fas fa-plus"></i>Inscrire un élève</a></div></section>
+        <a routerLink="/direction/eleves/nouveau" class="mt-btn"><i class="fas fa-plus"></i>Inscrire un élève</a></div></section>
     }
   } @else { <div class="mt-chargement"><i class="fas fa-circle-notch fa-spin"></i></div> }
 </main>`,

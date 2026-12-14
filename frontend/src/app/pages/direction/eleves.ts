@@ -1,3 +1,4 @@
+import { RouterLink } from '@angular/router';
 import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { HttpClient, HttpParams } from '@angular/common/http';
@@ -7,14 +8,14 @@ import { LigneEleve, Option } from '../../core/modeles';
 
 @Component({
   selector: 'mt-eleves',
-  imports: [DatePipe, FormsModule],
+  imports: [RouterLink, DatePipe, FormsModule],
   template: `
 <div class="mt-control"><div class="in">
   <div class="mt-crumbs"><span class="cur">{{ libEleves() }}</span></div>
   <span class="mt-count">{{ lignes().length }}</span>
   <div class="mt-search ms-auto"><i class="fas fa-magnifying-glass"></i>
     <input type="search" placeholder="Nom, matricule, e-mail…" aria-label="Rechercher" [(ngModel)]="q" (ngModelChange)="rechercher()"></div>
-  <a class="mt-btn" href="/dirigeant/eleves/nouveau"><i class="fas fa-plus"></i>Inscrire</a>
+  <a class="mt-btn" routerLink="/direction/eleves/nouveau"><i class="fas fa-plus"></i>Inscrire</a>
 </div></div>
 <main class="mt-page">
   <div class="d-flex flex-wrap gap-2 mb-3">
@@ -40,7 +41,7 @@ import { LigneEleve, Option } from '../../core/modeles';
               <td>{{ e.parent || '—' }}@if (e.telephoneParent) { <div class="mt-t2">{{ e.telephoneParent }}</div> }</td>
               <td class="act">
                 <a class="mt-ib" [href]="'/dirigeant/eleves/' + e.id + '/carte'" title="Carte scolaire" aria-label="Carte scolaire"><i class="fas fa-id-card"></i></a>
-                <a class="mt-ib" [href]="'/dirigeant/eleves/' + e.id + '/modifier'" title="Ouvrir la fiche" aria-label="Ouvrir la fiche"><i class="fas fa-chevron-right"></i></a>
+                <a class="mt-ib" [routerLink]="['/direction/eleves', e.id]" title="Ouvrir la fiche" aria-label="Ouvrir la fiche"><i class="fas fa-chevron-right"></i></a>
               </td>
             </tr>
           }

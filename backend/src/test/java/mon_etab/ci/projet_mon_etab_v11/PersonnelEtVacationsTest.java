@@ -72,7 +72,7 @@ class PersonnelEtVacationsTest {
         assertThat(mvc.perform(get("/").with(user(comptes.loadUserByUsername("admin@gmail.com")))).andReturn().getResponse().getRedirectedUrl())
                 .isEqualTo("/app/direction");
         String page = mvc.perform(get("/dirigeant/scolarite").with(user(u))).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-        assertThat(page).contains("Espace Administration").contains("href=\"/app/direction/scolarite\"").doesNotContain("href=\"/dirigeant/eleves\"").doesNotContain("href=\"/dirigeant/parametres\"");
+        assertThat(page).contains("Espace Administration").contains("href=\"/app/direction/scolarite\"").doesNotContain("href=\"/dirigeant/eleves\"").doesNotContain("href=\"/app/direction/parametres\"");
 
         // Nouveaux domaines, puis désactivation du compte
         personnel.modifier(c.personnel().getId(), FonctionPersonnel.ECONOME, Set.of(ModuleAcces.FINANCES, ModuleAcces.ELEVES), true);

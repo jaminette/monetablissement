@@ -114,7 +114,9 @@ public class SecurityConfig {
                 .requestMatchers("/web-api/direction/journal/**").hasRole("ADMIN")
                 .requestMatchers("/web-api/direction/tableau-de-bord", "/web-api/direction/statistiques").hasAnyAuthority("ROLE_ADMIN", "MODULE_PILOTAGE")
                 .requestMatchers(HttpMethod.GET, "/web-api/direction/classes/**").hasAnyAuthority("ROLE_ADMIN", "MODULE_ELEVES", "MODULE_PEDAGOGIE")
-                .requestMatchers("/web-api/direction/eleves/**").hasAnyAuthority("ROLE_ADMIN", "MODULE_ELEVES", "MODULE_PEDAGOGIE")
+                // Liste des élèves : élèves ou pédagogie ; fiche, inscription et modification : élèves seulement
+                .requestMatchers(HttpMethod.GET, "/web-api/direction/eleves").hasAnyAuthority("ROLE_ADMIN", "MODULE_ELEVES", "MODULE_PEDAGOGIE")
+                .requestMatchers("/web-api/direction/eleves/**").hasAnyAuthority("ROLE_ADMIN", "MODULE_ELEVES")
                 .requestMatchers("/web-api/direction/classes/**", "/web-api/direction/matieres/**", "/web-api/direction/filieres/**", "/web-api/direction/cours/**",
                         "/web-api/direction/bulletins/**", "/web-api/direction/bareme/**", "/web-api/direction/ues/**", "/web-api/direction/annees/**",
                         "/web-api/direction/conseil/**")
@@ -122,7 +124,7 @@ public class SecurityConfig {
                 .requestMatchers("/web-api/direction/enseignants/**", "/web-api/direction/vacations/**").hasAnyAuthority("ROLE_ADMIN", "MODULE_PERSONNEL")
                 .requestMatchers("/web-api/direction/discipline/**", "/web-api/direction/cahier/**").hasAnyAuthority("ROLE_ADMIN", "MODULE_VIE_SCOLAIRE")
                 .requestMatchers("/web-api/direction/parents/**", "/web-api/direction/inscriptions/**").hasAnyAuthority("ROLE_ADMIN", "MODULE_ELEVES")
-                .requestMatchers("/web-api/direction/scolarite/**").hasAnyAuthority("ROLE_ADMIN", "MODULE_FINANCES")
+                .requestMatchers("/web-api/direction/scolarite/**", "/web-api/direction/banque/**").hasAnyAuthority("ROLE_ADMIN", "MODULE_FINANCES")
                 .requestMatchers("/web-api/direction/**").hasRole("ADMIN")
                 .anyRequest().authenticated()
             )
