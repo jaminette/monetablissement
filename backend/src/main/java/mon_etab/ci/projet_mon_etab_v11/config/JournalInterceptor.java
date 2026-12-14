@@ -44,11 +44,6 @@ public class JournalInterceptor implements HandlerInterceptor, WebMvcConfigurer 
         r("/dirigeant/scolarite/relances", F, "Envoi de relances");
         r("/dirigeant/inscriptions/\\d+/confirmer", F, "Paiement d'inscription confirmé");
         r("/dirigeant/inscriptions/\\d+/rejeter", F, "Paiement d'inscription rejeté");
-        r("/dirigeant/banque/alertes/\\d+/confirmer", F, "Alerte bancaire confirmée");
-        r("/dirigeant/banque/alertes/\\d+/rejeter", F, "Alerte bancaire rejetée");
-        r("/dirigeant/banque/salaires/run", F, "Paiement des salaires");
-        r("/dirigeant/banque/bourses/verser", F, "Versement de bourses");
-        r("/dirigeant/banque/.*", F, "Opération bancaire");
         r("/enseignant/evaluations/\\d+/notes/sauvegarder", N, "Saisie de notes");
         r("/enseignant/evaluations/\\d+/valider", N, "Validation des notes");
         r("/enseignant/evaluations/annoncer", N, "Annonce d'une évaluation");

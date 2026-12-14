@@ -65,7 +65,7 @@ public class DirigeantMvcController {
             int nbMatieres = matiereService.getAllMatieres().size();
             int nbCours = coursService.getAllCours().size();
             var etapes = new java.util.ArrayList<>(List.of(
-                    new EtapeDemarrage("Renseigner l'établissement", "Nom, coordonnées, année scolaire, banque",
+                    new EtapeDemarrage("Renseigner l'établissement", "Nom, coordonnées, année scolaire",
                             "/dirigeant/parametres", parametresService.identiteRenseignee(), null),
                     new EtapeDemarrage("Créer les classes", parametresService.filieresObligatoires() ? "L1 Informatique, M2 Finance…" : "6ème A, 5ème B, Terminale D…",
                             "/dirigeant/classes/nouvelle", !classes.isEmpty(), message(prerequisService.pourClasses())),

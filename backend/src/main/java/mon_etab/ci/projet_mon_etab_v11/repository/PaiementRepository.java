@@ -13,5 +13,6 @@ public interface PaiementRepository extends JpaRepository<Paiement, Long> {
     List<Paiement> findByEleveIdAndAnneeOrderByDatePaiementDesc(Long eleveId, AnneeScolaire annee);
     List<Paiement> findByDatePaiementBetweenOrderByDatePaiementDesc(LocalDateTime du, LocalDateTime au);
     boolean existsByAlerteId(Long alerteId);
+    java.util.Optional<Paiement> findFirstByReference(String reference);
     boolean existsByFrais(Frais frais);
 }

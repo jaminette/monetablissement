@@ -32,7 +32,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 
-/** API Angular de l'espace Enseignant : pages de consultation, appel, absences, notes, cahier, discipline, banque ; accès réservé aux enseignants. */
+/** API Angular de l'espace Enseignant : pages de consultation, appel, absences, notes, cahier, discipline ; accès réservé aux enseignants. */
 @SpringBootTest(properties = {"app.demo-data.enabled=true",
         "spring.datasource.url=jdbc:h2:mem:webenseignant;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1;NON_KEYWORDS=MONTH,YEAR,VALUE"})
 @AutoConfigureMockMvc
@@ -190,13 +190,5 @@ class WebEnseignantTest {
         assertThat(disc.get("incidents").size()).isEqualTo(1);
         assertThat(envoyer(post("/web-api/enseignant/discipline"), prof, java.util.Map.of("eleveId", eleve.getId(), "nature", nature, "description", "X")).getResponse().getStatus())
                 .isEqualTo(400);
-
-        // Banque : la page locale répond même sans API bancaire ; pas de compte → pas de solde
-        JsonNode banque = ok(envoyer(get("/web-api/enseignant/banque"), awa, null));
-        assertThat(banque.get("compte").isNull()).isTrue();
-        assertThat(banque.get("fiche").get("email").asText()).isEqualTo("awa@test.ci");
-        assertThat(ok(envoyer(get("/web-api/enseignant/banque/salaires"), awa, null)).size()).isZero();
-        assertThat(envoyer(post("/web-api/enseignant/banque/recevoir-salaire"), awa, null).getResponse().getStatus()).isEqualTo(400);
-        assertThat(envoyer(post("/web-api/enseignant/banque/ouvrir"), awa, java.util.Map.of("prenom", "Awa")).getResponse().getStatus()).isEqualTo(400);
     }
 }

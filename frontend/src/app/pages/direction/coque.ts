@@ -26,7 +26,6 @@ const DIRECTION: Lien[] = [
   { titre: 'Conseils de classe', icone: 'fa-users-rectangle', module: 'PEDAGOGIE', route: '/direction/conseil', href: '/dirigeant/conseil' },
   { groupe: 'Gestion', titre: 'Inscriptions', icone: 'fa-file-signature', module: 'ELEVES', route: '/direction/inscriptions', href: '/dirigeant/inscriptions' },
   { titre: 'Scolarité et caisse', icone: 'fa-coins', module: 'FINANCES', route: '/direction/scolarite', href: '/dirigeant/scolarite' },
-  { titre: 'Banque', icone: 'fa-building-columns', module: 'FINANCES', route: '/direction/banque', href: '/dirigeant/banque' },
   { titre: 'Bulletins', icone: 'fa-file-lines', module: 'PEDAGOGIE', route: '/direction/bulletins', href: '/dirigeant/bulletins' },
   { titre: 'Barème et notation', icone: 'fa-ruler', module: 'PEDAGOGIE', route: '/direction/bareme', href: '/dirigeant/bareme' },
   { titre: 'Années scolaires', icone: 'fa-calendar-days', module: 'PEDAGOGIE', route: '/direction/annees', href: '/dirigeant/annees' },
@@ -45,11 +44,29 @@ const ENSEIGNANT: Lien[] = [
   { groupe: 'Mon enseignement', titre: 'Mon emploi du temps', icone: 'fa-calendar-week', module: null, route: '/enseignant/emploi-du-temps', href: '/enseignant/emploi-du-temps' },
   { titre: 'Mes classes', icone: 'fa-door-open', module: null, route: '/enseignant/classes', href: '/enseignant/classes' },
   { groupe: 'Mon compte', titre: 'Mes vacations', icone: 'fa-business-time', module: null, route: '/enseignant/vacations', href: '/enseignant/vacations' },
-  { titre: 'Banque', icone: 'fa-building-columns', module: null, route: '/enseignant/banque', href: '/enseignant/banque' },
 ];
 
-const MENUS: Record<string, Lien[]> = { direction: DIRECTION, enseignant: ENSEIGNANT };
-const RACINES = ['/direction', '/enseignant', '/direction/cours'];
+const PARENT: Lien[] = [
+  { titre: 'Tableau de bord', icone: 'fa-chart-pie', module: null, route: '/parent', href: '/parent/dashboard' },
+  { groupe: 'Suivi', titre: 'Mes enfants', icone: 'fa-children', module: null, route: '/parent/enfants', href: '/parent/enfants' },
+  { titre: 'Devoirs et vie scolaire', icone: 'fa-book', module: null, route: '/parent/vie-scolaire', href: '/parent/vie-scolaire' },
+  { titre: 'Cartes scolaires', icone: 'fa-id-card', module: null, href: '/parent/cartes' },
+  { groupe: 'Échanges', titre: 'Contacter', icone: 'fa-envelope', module: null, route: '/parent/contacter', href: '/parent/messages' },
+  { titre: 'Rendez-vous', icone: 'fa-calendar-check', module: null, route: '/parent/rendez-vous', href: '/parent/rendez-vous' },
+  { groupe: 'Paiements', titre: 'Frais de scolarité', icone: 'fa-coins', module: null, route: '/parent/scolarite', href: '/parent/scolarite' },
+];
+
+const ELEVE: Lien[] = [
+  { titre: 'Tableau de bord', icone: 'fa-chart-pie', module: null, route: '/eleve', href: '/eleve/dashboard' },
+  { groupe: 'Scolarité', titre: 'Mes notes', icone: 'fa-star-half-stroke', module: null, route: '/eleve/notes', href: '/eleve/notes' },
+  { titre: 'Absences', icone: 'fa-user-clock', module: null, route: '/eleve/absences', href: '/eleve/absences' },
+  { titre: 'Devoirs et vie scolaire', icone: 'fa-book', module: null, route: '/eleve/vie-scolaire', href: '/eleve/vie-scolaire' },
+  { titre: 'Emploi du temps', icone: 'fa-calendar-week', module: null, route: '/eleve/emploi-du-temps', href: '/eleve/emploi-du-temps' },
+  { groupe: 'Mon compte', titre: 'Ma carte', icone: 'fa-id-card', module: null, href: '/eleve/carte' },
+];
+
+const MENUS: Record<string, Lien[]> = { direction: DIRECTION, enseignant: ENSEIGNANT, parent: PARENT, eleve: ELEVE };
+const RACINES = ['/direction', '/enseignant', '/parent', '/eleve', '/direction/cours'];
 
 @Component({
   selector: 'mt-coque',
@@ -100,7 +117,7 @@ const RACINES = ['/direction', '/enseignant', '/direction/cours'];
   <aside class="mt-side" id="mtSide" aria-label="Menu principal">
     <a [routerLink]="base()" class="mt-side-brand"><span class="ic"><i class="fas fa-graduation-cap"></i></span>
       <span class="nm"><b>MonEtab</b><small>{{ session.etat()?.nomEtablissement }}</small></span></a>
-    <span class="mt-side-role">{{ espace() === 'enseignant' ? 'Espace Enseignant' : moi()?.admin ? 'Espace Direction' : 'Espace Administration' }}</span>
+    <span class="mt-side-role">{{ role() }}</span>
     <nav class="mt-side-nav">
       @for (l of menu(); track l.titre) {
         @if (l.groupe) { <div class="grp">{{ l.groupe }}</div> }
@@ -135,7 +152,7 @@ const RACINES = ['/direction', '/enseignant', '/direction/cours'];
 <mt-retour />`,
 })
 export class Coque {
-  /** Espace affiché (donnée de la route) : direction ou enseignant. */
+  /** Espace affiché (donnée de la route) : direction, enseignant, parent ou élève. */
   readonly espaceRoute = input<string | undefined>(undefined, { alias: 'espace' });
   protected readonly espace = computed(() => this.espaceRoute() ?? 'direction');
   protected readonly base = computed(() => '/' + this.espace());
@@ -152,6 +169,9 @@ export class Coque {
   protected readonly nonLues = computed(() => this.panneau()?.nonLues ?? this.moi()?.nonLues ?? 0);
   protected readonly notifsVisibles = computed(() => (this.panneau()?.notifications ?? []).filter(n => this.filtre() === 'tout' || (this.filtre() === 'nonlues' ? !n.lue : n.aTraiter)));
   protected readonly libEleves = computed(() => (this.session.etat()?.libEleve ?? 'Élève') + 's');
+  protected readonly role = computed(() => ({
+    enseignant: 'Espace Enseignant', parent: 'Espace Parent', eleve: 'Espace ' + (this.session.etat()?.libEleve ?? 'Élève'),
+  } as Record<string, string>)[this.espace()] ?? (this.moi()?.admin ? 'Espace Direction' : 'Espace Administration'));
 
   protected readonly menu = computed(() => {
     const m = this.moi();

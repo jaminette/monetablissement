@@ -48,7 +48,7 @@ public class EnseignantWebController {
                                 boolean aDesCours, int minutesHebdo, List<ClasseV> classes, int aSaisir, List<EvalCourte> aSaisirListe,
                                 List<EvalCourte> annoncees) {}
     public record Profil(Long id, String identifiant, String prenom, String nom, String email, String telephone, String specialite,
-                         LocalDate dateNaissance, String ville, String pieceIdentite, String compteBancaire, boolean compteActif,
+                         LocalDate dateNaissance, String ville, String pieceIdentite,
                          String anneeScolaire, int nbClasses, int totalEleves, int nbCours, List<String> matieres,
                          int evaluationsAnnoncees, int evaluationsTerminees) {}
     public record MesVacations(boolean vacataire, String mois, String libelleMois, String devise, VieScolaireWebController.EtatV etat,
@@ -107,8 +107,8 @@ public class EnseignantWebController {
         String piece = e.getTypeDocumentIdentite() == null ? null
                 : (e.getTypeDocumentIdentite() + " " + Objects.toString(e.getNumeroDocumentIdentite(), "")).trim();
         return new Profil(e.getId(), String.format("ENS%05d", e.getId()), e.getPrenom(), e.getNom(), e.getEmail(), e.getTelephone(),
-                e.getSpecialite(), e.getDateNaissance(), e.getVille(), piece, e.getCompteBancaireId(),
-                Boolean.TRUE.equals(e.getCompteBancaireActif()), calendrier.getLibelleAnnee(), classes.size(),
+                e.getSpecialite(), e.getDateNaissance(), e.getVille(), piece,
+                calendrier.getLibelleAnnee(), classes.size(),
                 classes.stream().mapToInt(c -> c.getEleves() == null ? 0 : c.getEleves().size()).sum(), cours.size(),
                 cours.stream().filter(c -> c.getMatiere() != null).map(c -> c.getMatiere().getNom()).distinct().sorted().toList(),
                 annoncees, terminees);

@@ -16,9 +16,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.stream.Collectors;
-import mon_etab.ci.projet_mon_etab_v11.service.inter.BankIntegrationService;
-import mon_etab.ci.projet_mon_etab_v11.dto.CreateAccountRequest;
-import mon_etab.ci.projet_mon_etab_v11.dto.CreateAccountResponse;
 import java.time.LocalDate;
 
 @Service
@@ -30,7 +27,6 @@ public class EnseignantServiceImpl implements EnseignantService {
     private final ClasseRepository classeRepository;
     private final MatiereRepository matiereRepository;
     private final PasswordEncoder passwordEncoder;
-    private final BankIntegrationService bankIntegrationService;
 
     @Override
     public EnseignantDTO addEnseignant(EnseignantDTO dto) {
@@ -65,27 +61,6 @@ public class EnseignantServiceImpl implements EnseignantService {
         }
 
         Enseignant saved = enseignantRepository.save(enseignant);
-
-        try {
-            CreateAccountRequest req = CreateAccountRequest.builder()
-                    .personId(saved.getId())
-                    .personType("TEACHER")
-                    .firstName(saved.getPrenom())
-                    .lastName(saved.getNom())
-                    .email(saved.getEmail())
-                    .phone(saved.getTelephone())
-                    .address(saved.getAdresse())
-                    .build();
-            CreateAccountResponse resp = bankIntegrationService.createPersonalAccount(req);
-            if (resp != null && resp.getAccountId() != null && !resp.getAccountId().isBlank()) {
-                saved.setCompteBancaireId(resp.getAccountId());
-                saved.setCompteBancaireActif(Boolean.TRUE);
-                saved.setDateCreationCompteBancaire(LocalDate.now());
-                enseignantRepository.save(saved);
-            }
-        } catch (Exception e) {
-            // log si un logger est disponible, sinon ignorer
-        }
 
         return mapToDTO(saved);
     }
@@ -132,27 +107,6 @@ public class EnseignantServiceImpl implements EnseignantService {
         }
 
         Enseignant saved = enseignantRepository.save(enseignant);
-
-        try {
-            CreateAccountRequest req = CreateAccountRequest.builder()
-                    .personId(saved.getId())
-                    .personType("TEACHER")
-                    .firstName(saved.getPrenom())
-                    .lastName(saved.getNom())
-                    .email(saved.getEmail())
-                    .phone(saved.getTelephone())
-                    .address(saved.getAdresse())
-                    .build();
-            CreateAccountResponse resp = bankIntegrationService.createPersonalAccount(req);
-            if (resp != null && resp.getAccountId() != null && !resp.getAccountId().isBlank()) {
-                saved.setCompteBancaireId(resp.getAccountId());
-                saved.setCompteBancaireActif(Boolean.TRUE);
-                saved.setDateCreationCompteBancaire(LocalDate.now());
-                enseignantRepository.save(saved);
-            }
-        } catch (Exception e) {
-            // log si nécessaire
-        }
 
         return mapToDTO(saved);
     }

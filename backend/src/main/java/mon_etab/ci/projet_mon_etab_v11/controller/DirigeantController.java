@@ -3,8 +3,6 @@ package mon_etab.ci.projet_mon_etab_v11.controller;
 import lombok.RequiredArgsConstructor;
 import mon_etab.ci.projet_mon_etab_v11.dto.*;
 import mon_etab.ci.projet_mon_etab_v11.service.inter.*;
-import mon_etab.ci.projet_mon_etab_v11.entity.SalaryPayout;
-import mon_etab.ci.projet_mon_etab_v11.entity.SchoolBankConfig;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -23,9 +21,6 @@ public class DirigeantController {
     private final ParentService parentService;
     private final ClasseService classeService;
     private final CoursService coursService;
-    private final SalaryPayoutService salaryPayoutService;
-    private final BankIntegrationService bankIntegrationService;
-    private final SchoolBankConfigService schoolBankConfigService;
 
     // ===== PROFIL DIRIGEANT =====
     @GetMapping("/{dirigeantId}")
@@ -128,83 +123,5 @@ public class DirigeantController {
             @RequestBody ClasseDTO classeDTO) {
         ClasseDTO classe = classeService.addClasse(classeDTO);
         return ResponseEntity.ok(classe);
-    }
-
-    // ===== PAIE ENSEIGNANTS =====
-    // Générer le salaire en attente pour un enseignant (mois courant)
-    @PostMapping("/{dirigeantId}/payroll/teachers/{enseignantId}/generate")
-    public ResponseEntity<SalaryPayout> generatePendingForTeacher(
-            @PathVariable Long dirigeantId,
-            @PathVariable Long enseignantId,
-            @RequestParam(value = "currency", defaultValue = "XOF") String currency) {
-        EnseignantDTO ens = enseignantService.getEnseignantById(enseignantId);
-        if (ens == null || ens.getSalaire() == null || ens.getSalaire() <= 0) {
-            return ResponseEntity.badRequest().build();
-        }
-        SalaryPayout p = salaryPayoutService.ensurePendingForTeacherCurrentMonth(enseignantId, ens.getSalaire(), currency);
-        return ResponseEntity.ok(p);
-    }
-
-    // Générer les salaires en attente (batch) pour tous les enseignants actifs
-    @PostMapping("/{dirigeantId}/payroll/generate-all")
-    public ResponseEntity<Map<String, Object>> generatePendingForAllTeachers(
-            @PathVariable Long dirigeantId,
-            @RequestParam(value = "currency", defaultValue = "XOF") String currency) {
-        List<EnseignantDTO> enseignants = enseignantService.getAllEnseignants();
-        int created = 0;
-        int skipped = 0;
-        for (EnseignantDTO e : enseignants) {
-            try {
-                if (e.getSalaire() != null && e.getSalaire() > 0) {
-                    salaryPayoutService.ensurePendingForTeacherCurrentMonth(e.getId(), e.getSalaire(), currency);
-                    created++;
-                } else {
-                    skipped++;
-                }
-            } catch (Exception ex) {
-                skipped++;
-            }
-        }
-        Map<String, Object> result = new HashMap<>();
-        result.put("created", created);
-        result.put("skipped", skipped);
-        result.put("total", enseignants.size());
-        return ResponseEntity.ok(result);
-    }
-
-    // ===== BANQUE ÉTABLISSEMENT =====
-    // Créer le compte bancaire de l'établissement via l'API privée d'intégration
-    @PostMapping("/{dirigeantId}/bank/school-account/create-integration")
-    public ResponseEntity<CreateAccountResponse> createSchoolBankAccountIntegration(
-            @PathVariable Long dirigeantId,
-            @RequestBody CreateEstablishmentAccountRequest request) {
-        CreateAccountResponse resp = bankIntegrationService.createEstablishmentAccount(request);
-        if (resp != null && resp.getAccountId() != null && ("ACTIVE".equalsIgnoreCase(resp.getStatus()) || "PENDING".equalsIgnoreCase(resp.getStatus()))) {
-            schoolBankConfigService.setSchoolAccountId(resp.getAccountId());
-        }
-        return ResponseEntity.ok(resp);
-    }
-
-    // Créer le compte bancaire de l'établissement via l'API bancaire
-    @PostMapping("/{dirigeantId}/bank/school-account/create")
-    public ResponseEntity<CreateAccountResponse> createSchoolBankAccount(
-            @PathVariable Long dirigeantId,
-            @RequestBody CreateCorporateAccountRequest request) {
-        // Appel API pour créer un compte corporate pour l'établissement
-        CreateAccountResponse resp = bankIntegrationService.createCorporateAccount(request);
-        // Si succès, persister l'accountId pour usage ultérieur
-        if (resp != null && resp.getAccountId() != null && ("ACTIVE".equalsIgnoreCase(resp.getStatus()) || "PENDING".equalsIgnoreCase(resp.getStatus()))) {
-            schoolBankConfigService.setSchoolAccountId(resp.getAccountId());
-        }
-        return ResponseEntity.ok(resp);
-    }
-
-    // Enregistrer manuellement l'ID du compte bancaire de l'établissement (si créé ailleurs)
-    @PutMapping("/{dirigeantId}/bank/school-account/id")
-    public ResponseEntity<SchoolBankConfig> setSchoolAccountId(
-            @PathVariable Long dirigeantId,
-            @RequestParam("accountId") String accountId) {
-        SchoolBankConfig cfg = schoolBankConfigService.setSchoolAccountId(accountId);
-        return ResponseEntity.ok(cfg);
     }
 }

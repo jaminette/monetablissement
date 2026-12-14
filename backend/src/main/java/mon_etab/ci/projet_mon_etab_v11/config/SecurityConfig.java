@@ -46,6 +46,7 @@ public class SecurityConfig {
             "/api/Authencicate/authentication",
             "/api/auth/login",
             "/api/auth/login-jwt",
+            "/api/paystack/webhook", // notification signée de Paystack (voir PaystackWebhookController)
     };
 
     private static final String[] PUBLIC_WEB = {
@@ -112,6 +113,8 @@ public class SecurityConfig {
                 .requestMatchers("/dirigeant/**").hasRole("ADMIN")
                 // API de l'application Angular (session du navigateur, mêmes droits que les pages)
                 .requestMatchers("/web-api/enseignant/**").hasRole("TEACHER")
+                .requestMatchers("/web-api/parent/**").hasRole("PARENT")
+                .requestMatchers("/web-api/eleve/**").hasRole("STUDENT")
                 .requestMatchers("/web-api/direction/journal/**").hasRole("ADMIN")
                 .requestMatchers("/web-api/direction/tableau-de-bord", "/web-api/direction/statistiques").hasAnyAuthority("ROLE_ADMIN", "MODULE_PILOTAGE")
                 .requestMatchers(HttpMethod.GET, "/web-api/direction/classes/**").hasAnyAuthority("ROLE_ADMIN", "MODULE_ELEVES", "MODULE_PEDAGOGIE")
@@ -125,7 +128,7 @@ public class SecurityConfig {
                 .requestMatchers("/web-api/direction/enseignants/**", "/web-api/direction/vacations/**").hasAnyAuthority("ROLE_ADMIN", "MODULE_PERSONNEL")
                 .requestMatchers("/web-api/direction/discipline/**", "/web-api/direction/cahier/**").hasAnyAuthority("ROLE_ADMIN", "MODULE_VIE_SCOLAIRE")
                 .requestMatchers("/web-api/direction/parents/**", "/web-api/direction/inscriptions/**").hasAnyAuthority("ROLE_ADMIN", "MODULE_ELEVES")
-                .requestMatchers("/web-api/direction/scolarite/**", "/web-api/direction/banque/**").hasAnyAuthority("ROLE_ADMIN", "MODULE_FINANCES")
+                .requestMatchers("/web-api/direction/scolarite/**").hasAnyAuthority("ROLE_ADMIN", "MODULE_FINANCES")
                 .requestMatchers("/web-api/direction/**").hasRole("ADMIN")
                 .anyRequest().authenticated()
             )

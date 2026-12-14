@@ -28,7 +28,7 @@ public class AccueilController {
         var droits = auth.getAuthorities().stream().map(a -> a.getAuthority()).toList();
         if (droits.contains("ROLE_ADMIN")) return "/app/direction"; // espace Direction en Angular
         if (droits.contains("ROLE_TEACHER")) return "/app/enseignant"; // espace Enseignant en Angular
-        if (droits.contains("ROLE_PARENT")) return "/parent/dashboard";
+        if (droits.contains("ROLE_PARENT")) return "/app/parent"; // espace Parent en Angular
         if (droits.contains("ROLE_STAFF")) {
             // Personnel administratif : son premier domaine ouvert, sinon son profil
             for (ModuleAcces m : ModuleAcces.values()) {
@@ -36,7 +36,7 @@ public class AccueilController {
             }
             return "/dirigeant/profil";
         }
-        return "/eleve/dashboard";
+        return "/app/eleve"; // espace Élève en Angular
     }
 
     /** Bandeau « cours en cours / prochain cours » (tableaux de bord enseignant et élève). */

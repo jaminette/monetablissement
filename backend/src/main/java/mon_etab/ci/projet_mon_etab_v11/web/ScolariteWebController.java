@@ -326,7 +326,7 @@ public class ScolariteWebController {
                 e.getClasse() != null ? e.getClasse().getNom() : null, p != null ? (Objects.toString(p.getPrenom(), "") + " " + Objects.toString(p.getNom(), "")).trim() : null);
     }
 
-    private static Situation situation(ScolariteService.Situation s) {
+    static Situation situation(ScolariteService.Situation s) {
         var prochaine = s.prochaine();
         return new Situation(s.eleveId(), s.prenom(), s.nom(), PhotoService.url(s.photoPath()), s.classeId(), s.classe(), s.du(), s.paye(),
                 s.reste(), s.enRetard(), s.avance(), prochaine != null ? prochaine.dateLimite() : null, prochaine != null ? prochaine.reste() : 0,
@@ -345,7 +345,7 @@ public class ScolariteWebController {
                 + ", " + f.tranches().size() + " tranche(s))";
     }
 
-    private static Paiement paiement(mon_etab.ci.projet_mon_etab_v11.entity.Paiement p) {
+    static Paiement paiement(mon_etab.ci.projet_mon_etab_v11.entity.Paiement p) {
         var e = p.getEleve();
         return new Paiement(p.getId(), p.getNumero(), p.getDatePaiement(), e.getId(), e.getPrenom() + " " + e.getNom(),
                 e.getClasse() != null ? e.getClasse().getNom() : null, p.getFrais() != null ? p.getFrais().getLibelle() : null,

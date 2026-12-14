@@ -23,7 +23,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 
-/** API Angular : paramètres, sauvegardes, banque (contrôles avant appel), profil et double authentification, fiche élève. */
+/** API Angular : paramètres, sauvegardes, profil et double authentification, fiche élève. */
 @SpringBootTest(properties = {"app.demo-data.enabled=true",
         "spring.datasource.url=jdbc:h2:mem:webreglages;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1;NON_KEYWORDS=MONTH,YEAR,VALUE"})
 @AutoConfigureMockMvc
@@ -58,7 +58,7 @@ class WebReglagesTest {
     }
 
     @Test
-    void parametresSauvegardesEtBanque() throws Exception {
+    void parametresEtSauvegardes() throws Exception {
         JsonNode p = lire(faire(get("/web-api/direction/parametres"), null));
         assertThat(p.get("types").size()).isEqualTo(4);
         String saisie = "{\"nom\":\"Lycée moderne de Cocody\",\"sigle\":\"LMC\",\"typeEtablissement\":\"SECONDAIRE\",\"ville\":\"Abidjan\","
@@ -77,19 +77,9 @@ class WebReglagesTest {
         assertThat(s.get("disponible").asBoolean()).isFalse();
         assertThat(lire(faire(post("/web-api/direction/sauvegardes"), null)).get("message").asText()).contains("PostgreSQL");
 
-        // Banque : contrôles faits avant tout appel à la banque
-        assertThat(lire(faire(post("/web-api/direction/banque/virement"), "{\"type\":\"CADEAU\",\"compteDebite\":\"A\",\"compteCredite\":\"B\",\"montant\":10}"))
-                .get("message").asText()).contains("Nature");
-        assertThat(lire(faire(post("/web-api/direction/banque/virement"), "{\"type\":\"TRANSFER\",\"compteDebite\":\"A\",\"compteCredite\":\"A\",\"montant\":10}"))
-                .get("message").asText()).contains("différents");
-        assertThat(lire(faire(post("/web-api/direction/banque/paie"), "{\"etablissementId\":\"EST-1\",\"mois\":\"\"}")).get("message").asText()).contains("mois");
-        assertThat(lire(faire(post("/web-api/direction/banque/associer"), "{\"compteId\":\" \"}")).get("message").asText()).contains("compte");
-
-        // Droits : paramètres et sauvegardes réservés à la direction, banque aux finances
+        // Droits : paramètres et sauvegardes réservés à la direction
         assertThat(statut(get("/web-api/direction/parametres"), null, "MODULE_PILOTAGE")).isEqualTo(403);
         assertThat(statut(get("/web-api/direction/sauvegardes"), null, "MODULE_FINANCES")).isEqualTo(403);
-        assertThat(statut(post("/web-api/direction/banque/paie"), "{}", "MODULE_FINANCES")).isEqualTo(400);
-        assertThat(statut(post("/web-api/direction/banque/paie"), "{}", "MODULE_ELEVES")).isEqualTo(403);
     }
 
     @Test

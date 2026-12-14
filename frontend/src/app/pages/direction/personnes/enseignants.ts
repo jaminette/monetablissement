@@ -20,13 +20,8 @@ import { Enseignant } from '../../../core/modeles';
 <main class="mt-page">
   @if (liste(); as l) {
     @if (l.length) {
-      <div class="mt-head"><div class="mt-seg" role="group" aria-label="Filtrer par compte bancaire">
-        <button type="button" [class.on]="seg() === ''" (click)="seg.set('')" [attr.aria-pressed]="seg() === ''">Tous <b>{{ l.length }}</b></button>
-        <button type="button" [class.on]="seg() === 'oui'" (click)="seg.set('oui')" [attr.aria-pressed]="seg() === 'oui'">Compte actif <b>{{ avecCompte() }}</b></button>
-        <button type="button" [class.on]="seg() === 'non'" (click)="seg.set('non')" [attr.aria-pressed]="seg() === 'non'">Sans compte <b>{{ l.length - avecCompte() }}</b></button>
-      </div></div>
       <section class="mt-card"><div class="mt-scroll"><table class="mt-table">
-        <thead><tr><th>Enseignant</th><th>Spécialité</th><th>Matières</th><th>Classes</th><th>Téléphone</th><th>Compte bancaire</th><th class="act"><span class="mt-sr">Actions</span></th></tr></thead>
+        <thead><tr><th>Enseignant</th><th>Spécialité</th><th>Matières</th><th>Classes</th><th>Téléphone</th><th class="act"><span class="mt-sr">Actions</span></th></tr></thead>
         <tbody>
           @for (e of visibles(); track e.id) {
             <tr class="click" (click)="router.navigate(['/direction/enseignants', e.id])">
@@ -37,7 +32,6 @@ import { Enseignant } from '../../../core/modeles';
               <td><div class="d-flex flex-wrap gap-1">@for (m of e.matieres; track m.id) { <span class="mt-pill violet">{{ m.nom }}</span> } @empty { <span class="mt-muted">—</span> }</div></td>
               <td><div class="d-flex flex-wrap gap-1">@for (c of e.classes; track c.id) { <span class="mt-pill info">{{ c.nom }}</span> } @empty { <span class="mt-muted">—</span> }</div></td>
               <td class="mt-num">{{ e.telephone || '—' }}</td>
-              <td>@if (e.compteBancaireActif) { <span class="mt-pill ok"><i class="fas fa-check"></i>Actif</span> } @else { <span class="mt-pill">Non ouvert</span> }</td>
               <td class="act" (click)="$event.stopPropagation()">
                 <a class="mt-ib" [routerLink]="[e.id]" title="Modifier" aria-label="Modifier"><i class="fas fa-pen"></i></a>
                 <button type="button" class="mt-ib danger" title="Supprimer" aria-label="Supprimer" (click)="supprimer(e)"><i class="fas fa-trash"></i></button></td>
@@ -49,7 +43,7 @@ import { Enseignant } from '../../../core/modeles';
       </section>
     } @else {
       <section class="mt-card"><div class="mt-empty"><div class="ic"><i class="fas fa-chalkboard-user"></i></div>
-        <h3>Aucun enseignant pour l'instant</h3><p>Ajoutez vos enseignants pour leur attribuer des classes, des matières et un compte salaire.</p>
+        <h3>Aucun enseignant pour l'instant</h3><p>Ajoutez vos enseignants pour leur attribuer des classes et des matières.</p>
         <a routerLink="nouveau" class="mt-btn"><i class="fas fa-plus"></i>Nouvel enseignant</a></div></section>
     }
   } @else { <div class="mt-chargement"><i class="fas fa-circle-notch fa-spin"></i></div> }
@@ -61,12 +55,9 @@ export class Enseignants {
   protected readonly router = inject(Router);
   protected readonly liste = signal<Enseignant[] | null>(null);
   protected readonly q = signal('');
-  protected readonly seg = signal<'' | 'oui' | 'non'>('');
-  protected readonly avecCompte = computed(() => (this.liste() ?? []).filter(e => e.compteBancaireActif).length);
   protected readonly visibles = computed(() => {
     const t = this.q().trim().toLowerCase();
-    return (this.liste() ?? []).filter(e => (this.seg() === '' || (this.seg() === 'oui') === !!e.compteBancaireActif)
-      && (!t || [e.prenom, e.nom, e.email, e.specialite, ...e.matieres.map(m => m.nom), ...e.classes.map(c => c.nom)].some(x => x?.toLowerCase().includes(t))));
+    return (this.liste() ?? []).filter(e => (!t || [e.prenom, e.nom, e.email, e.specialite, ...e.matieres.map(m => m.nom), ...e.classes.map(c => c.nom)].some(x => x?.toLowerCase().includes(t))));
   });
 
   constructor() { this.charger(); }

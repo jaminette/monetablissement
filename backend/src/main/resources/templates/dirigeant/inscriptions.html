@@ -13,7 +13,6 @@
             <a th:href="@{/dirigeant/inscriptions(tab='REJECTED')}" th:classappend="${activeTab == 'REJECTED'} ? 'on'">Rejetées <b th:text="${rejected != null ? rejected.size() : 0}">0</b></a>
         </nav>
         <div class="mt-actions" style="margin-left:auto">
-            <a th:href="@{/dirigeant/banque}" class="mt-btn2"><i class="fas fa-building-columns"></i>Comptes bancaires</a>
         </div>
     </div>
 </div>

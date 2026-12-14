@@ -23,7 +23,6 @@ type Onglet = 'aValider' | 'confirmees' | 'rejetees';
       <button type="button" [class.on]="onglet() === 'rejetees'" [attr.aria-pressed]="onglet() === 'rejetees'" (click)="choisir('rejetees')">Rejetées <b>{{ v.rejetees.length }}</b></button>
     </div>
   }
-  <div class="mt-actions" style="margin-left:auto"><a href="/dirigeant/banque" class="mt-btn2"><i class="fas fa-building-columns"></i>Comptes bancaires</a></div>
 </div></div>
 <main class="mt-page">
   @if (d(); as v) {

@@ -26,7 +26,7 @@ import { Parent } from '../../../core/modeles';
         <button type="button" [class.on]="seg() === 'non'" (click)="seg.set('non')" [attr.aria-pressed]="seg() === 'non'">Sans enfant <b>{{ l.length - avecEnfant() }}</b></button>
       </div></div>
       <section class="mt-card"><div class="mt-scroll"><table class="mt-table">
-        <thead><tr><th>Parent</th><th>Enfants</th><th>Téléphone</th><th>Ville</th><th>Compte bancaire</th><th class="act"><span class="mt-sr">Actions</span></th></tr></thead>
+        <thead><tr><th>Parent</th><th>Enfants</th><th>Téléphone</th><th>Ville</th><th class="act"><span class="mt-sr">Actions</span></th></tr></thead>
         <tbody>
           @for (p of visibles(); track p.id) {
             <tr class="click" (click)="router.navigate(['/direction/parents', p.id])">
@@ -36,7 +36,6 @@ import { Parent } from '../../../core/modeles';
                 @empty { <span class="mt-pill warn">Aucun enfant</span> }</div></td>
               <td class="mt-num">{{ p.telephone || '—' }}</td>
               <td>{{ p.ville || '—' }}</td>
-              <td>@if (p.compteBancaireActif) { <span class="mt-pill ok"><i class="fas fa-check"></i>Actif</span> } @else { <span class="mt-pill">Non ouvert</span> }</td>
               <td class="act" (click)="$event.stopPropagation()">
                 <a class="mt-ib" [routerLink]="[p.id]" title="Modifier" aria-label="Modifier"><i class="fas fa-pen"></i></a>
                 <button type="button" class="mt-ib danger" title="Supprimer" aria-label="Supprimer" (click)="supprimer(p)"><i class="fas fa-trash"></i></button></td>

@@ -83,7 +83,7 @@
                         <a th:href="@{'/parent/enfant/' + ${enfant.id} + '/absences'}"><i class="fas fa-user-clock"></i><span>Absences</span></a>
                         <a th:href="@{/parent/cartes}"><i class="fas fa-id-card"></i><span>Carte scolaire</span></a>
                         <a th:href="@{'/parent/enfant/' + ${enfant.id} + '/certificat'}" target="_blank" th:if="${enfant.classe != null}"><i class="fas fa-file-signature"></i><span>Certificat de scolarité</span></a>
-                        <a th:href="@{/parent/banque}"><i class="fas fa-building-columns"></i><span>Paiements</span></a>
+                        <a th:href="@{/app/parent/scolarite}"><i class="fas fa-building-columns"></i><span>Paiements</span></a>
                     </div>
                 </section>
             </div>

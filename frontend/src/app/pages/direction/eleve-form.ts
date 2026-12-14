@@ -76,7 +76,7 @@ function vide(): Saisie {
           <div class="help">Modifiable à tout moment.</div></div>
         <div class="mt-field"><label for="matricule">Matricule</label><input class="form-control" id="matricule" name="matricule" [(ngModel)]="s.matricule"></div>
         <div class="mt-field"><label for="code">Code élève</label><input class="form-control" id="code" name="eleveCode" placeholder="STU2026001" [(ngModel)]="s.eleveCode">
-          <div class="help">Identifiant unique utilisé par la banque.</div></div>
+          <div class="help">Identifiant unique de l'élève.</div></div>
         <div class="mt-field"><label for="photo">Photo</label><input type="file" class="form-control" id="photo" accept="image/png,image/jpeg,image/webp" (change)="choisirPhoto($event)"></div>
       </div>
     </section>
@@ -128,11 +128,6 @@ function vide(): Saisie {
               <div class="mt-field"><label for="pPays">Pays</label><input class="form-control" id="pPays" name="pPays" [(ngModel)]="s.parent['pays']"></div>
               <div class="mt-field"><label for="pDoc">Pièce d'identité</label><input class="form-control" id="pDoc" name="pDoc" placeholder="CNI, passeport…" [(ngModel)]="s.parent['typeDocumentIdentite']"></div>
               <div class="mt-field"><label for="pNumDoc">Numéro de la pièce</label><input class="form-control" id="pNumDoc" name="pNumDoc" [(ngModel)]="s.parent['numeroDocumentIdentite']"></div>
-              <div class="mt-field"><label for="pCb">Identifiant du compte bancaire</label><input class="form-control" id="pCb" name="pCb" [(ngModel)]="s.parent['compteBancaireId']">
-                <div class="help">À renseigner si le parent a déjà un compte.</div></div>
-              <div class="mt-field"><label for="pCbA">Compte actif</label><select class="form-select" id="pCbA" name="pCbA" [(ngModel)]="s.parent['compteBancaireActif']">
-                <option [ngValue]="null">Non renseigné</option><option [ngValue]="true">Oui</option><option [ngValue]="false">Non</option></select></div>
-              <div class="mt-field"><label for="pCbD">Date d'ouverture du compte</label><input type="date" class="form-control" id="pCbD" name="pCbD" [(ngModel)]="s.parent['dateCreationCompteBancaire']"></div>
             </div>
           }
           @case ('aucun') {

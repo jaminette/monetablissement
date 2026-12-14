@@ -42,17 +42,6 @@ import { Personne } from '../core/modeles';
     <div class="mt-field"><label for="pays">Pays</label>
       <input class="form-control" id="pays" name="pays" [(ngModel)]="p().pays"></div>
   </div>
-</section>
-<section class="mt-section"><h3><i class="fas fa-building-columns"></i>Compte bancaire</h3>
-  <div class="mt-fields">
-    <div class="mt-field"><label for="cbId">Identifiant du compte</label>
-      <input class="form-control" id="cbId" name="compteBancaireId" [(ngModel)]="p().compteBancaireId"></div>
-    <div class="mt-field"><label for="cbActif">Compte actif</label>
-      <select class="form-select" id="cbActif" name="compteBancaireActif" [(ngModel)]="p().compteBancaireActif">
-        <option [ngValue]="null">Non renseigné</option><option [ngValue]="true">Oui</option><option [ngValue]="false">Non</option></select></div>
-    <div class="mt-field"><label for="cbDate">Date d'ouverture</label>
-      <input type="date" class="form-control" id="cbDate" name="dateCreationCompteBancaire" [(ngModel)]="p().dateCreationCompteBancaire"></div>
-  </div>
 </section>`,
 })
 export class ChampsIdentite {

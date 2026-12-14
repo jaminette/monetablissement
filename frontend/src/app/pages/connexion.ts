@@ -15,7 +15,7 @@ import { Session } from '../core/session';
     <ul class="mt-login-points">
       <li><i class="fas fa-user-graduate"></i>Élèves, classes, notes et absences</li>
       <li><i class="fas fa-calendar-week"></i>Emplois du temps et appel en ligne</li>
-      <li><i class="fas fa-building-columns"></i>Salaires, bourses et frais de scolarité</li>
+      <li><i class="fas fa-credit-card"></i>Frais de scolarité payables en ligne</li>
       <li><i class="fas fa-people-roof"></i>Suivi des parents en temps réel</li>
     </ul>
     <h1>Tout votre établissement, au même endroit.</h1>

@@ -28,11 +28,11 @@ public class AuthMvcController {
 
         // Rediriger selon le rôle de l'utilisateur
         if (authentication.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_STUDENT"))) {
-            return "redirect:/eleve/dashboard";
+            return "redirect:/app/eleve";
         } else if (authentication.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_TEACHER"))) {
             return "redirect:/app/enseignant";
         } else if (authentication.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_PARENT"))) {
-            return "redirect:/parent/dashboard";
+            return "redirect:/app/parent";
         } else if (authentication.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN"))) {
             return "redirect:/dirigeant/dashboard";
         } else if (authentication.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_STAFF"))) {

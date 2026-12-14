@@ -14,9 +14,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.stream.Collectors;
-import mon_etab.ci.projet_mon_etab_v11.service.inter.BankIntegrationService;
-import mon_etab.ci.projet_mon_etab_v11.dto.CreateAccountRequest;
-import mon_etab.ci.projet_mon_etab_v11.dto.CreateAccountResponse;
 import java.time.LocalDate;
 
 @Service
@@ -27,7 +24,6 @@ public class ParentServiceImpl implements ParentService {
     private final ParentRepository parentRepository;
     private final mon_etab.ci.projet_mon_etab_v11.repository.EleveRepository eleveRepository;
     private final PasswordEncoder passwordEncoder;
-    private final BankIntegrationService bankIntegrationService;
 
     @Override
     public ParentDTO addParent(ParentDTO dto) {
@@ -55,28 +51,6 @@ public class ParentServiceImpl implements ParentService {
         Parent saved = parentRepository.save(parent);
 
         // Auto-création du compte bancaire pour le parent (ne bloque pas en cas d'échec)
-        try {
-            CreateAccountRequest req = CreateAccountRequest.builder()
-                    .personId(saved.getId())
-                    .personType("PARENT")
-                    .firstName(saved.getPrenom())
-                    .lastName(saved.getNom())
-                    .email(saved.getEmail())
-                    .phone(saved.getTelephone())
-                    .address(saved.getAdresse())
-                    .build();
-            CreateAccountResponse resp = bankIntegrationService.createPersonalAccount(req);
-            if (resp != null && resp.getAccountId() != null && !resp.getAccountId().isBlank()) {
-                saved.setCompteBancaireId(resp.getAccountId());
-                saved.setCompteBancaireActif(Boolean.TRUE);
-                saved.setDateCreationCompteBancaire(LocalDate.now());
-                saved.setCompteBancaireNumero(resp.getAccountNumber());
-                parentRepository.save(saved);
-            }
-        } catch (Exception e) {
-            // ignorer pour ne pas bloquer la création
-        }
-
         return mapToDTO(saved);
     }
 
@@ -108,28 +82,6 @@ public class ParentServiceImpl implements ParentService {
         Parent saved = parentRepository.save(parent);
 
         // Auto-création du compte bancaire pour le parent (ne bloque pas en cas d'échec)
-        try {
-            CreateAccountRequest req = CreateAccountRequest.builder()
-                    .personId(saved.getId())
-                    .personType("PARENT")
-                    .firstName(saved.getPrenom())
-                    .lastName(saved.getNom())
-                    .email(saved.getEmail())
-                    .phone(saved.getTelephone())
-                    .address(saved.getAdresse())
-                    .build();
-            CreateAccountResponse resp = bankIntegrationService.createPersonalAccount(req);
-            if (resp != null && resp.getAccountId() != null && !resp.getAccountId().isBlank()) {
-                saved.setCompteBancaireId(resp.getAccountId());
-                saved.setCompteBancaireActif(Boolean.TRUE);
-                saved.setDateCreationCompteBancaire(LocalDate.now());
-                saved.setCompteBancaireNumero(resp.getAccountNumber());
-                parentRepository.save(saved);
-            }
-        } catch (Exception e) {
-            // ignorer pour ne pas bloquer la création
-        }
-
         return mapToDTO(saved);
     }
 

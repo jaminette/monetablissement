@@ -23,15 +23,6 @@ public class ParametresService {
 
     private final ParametresEtablissementRepository repository;
 
-    @Value("${bank.establishment.id:}")
-    private String defautEtablissementId;
-
-    @Value("${bank.school.account-id:}")
-    private String defautCompteId;
-
-    @Value("${bank.establishment.account-number:${bank.school.account-number:}}")
-    private String defautNumeroCompte;
-
     /** Paramètres enregistrés (jamais null : une fiche vide est créée au premier appel). */
     @Transactional
     public ParametresEtablissement get() {
@@ -57,18 +48,6 @@ public class ParametresService {
     public String nomEtablissement() {
         String nom = get().getNom();
         return StringUtils.hasText(nom) ? nom : "Smart Academy";
-    }
-
-    public String etablissementId() {
-        return ouDefaut(get().getBanqueEtablissementId(), defautEtablissementId);
-    }
-
-    public String compteId() {
-        return ouDefaut(get().getBanqueCompteId(), defautCompteId);
-    }
-
-    public String numeroCompte() {
-        return ouDefaut(get().getBanqueNumeroCompte(), defautNumeroCompte);
     }
 
     /** Type d'établissement (collège / lycée par défaut). */

@@ -72,19 +72,6 @@ import { Etablissement, PageParametres } from '../../../core/modeles';
           </div>
         </section>
 
-        <section class="mt-card mt-settings-bloc" id="banque">
-          <h2>Banque</h2>
-          <div class="mt-setting">
-            <div><div class="titre">Établissement auprès de la banque</div>
-              <div class="desc">Identifiants fournis par la banque partenaire. Laissés vides, les valeurs du fichier de configuration s'appliquent.</div></div>
-            <div class="mt-stack" style="gap:4px">
-              <div class="mt-field"><label for="bEtab">Identifiant établissement</label><input class="form-control mt-num" id="bEtab" name="banqueEtablissementId" [placeholder]="v.defautEtablissementId ?? ''" [(ngModel)]="p!.banqueEtablissementId"></div>
-              <div class="mt-field"><label for="bCompte">Identifiant du compte</label><input class="form-control mt-num" id="bCompte" name="banqueCompteId" [placeholder]="v.defautCompteId ?? ''" [(ngModel)]="p!.banqueCompteId"></div>
-              <div class="mt-field"><label for="bNum">Numéro du compte</label><input class="form-control mt-num" id="bNum" name="banqueNumeroCompte" [placeholder]="v.defautNumeroCompte ?? ''" [(ngModel)]="p!.banqueNumeroCompte"></div>
-            </div>
-          </div>
-        </section>
-
         <section class="mt-card mt-settings-bloc" id="referentiels">
           <h2>Référentiels</h2>
           <div class="mt-setting"><div><div class="titre">Filières</div><div class="desc">Formations proposées (Informatique, Gestion, Série D…) et leurs classes.</div></div>
@@ -111,7 +98,7 @@ export class Parametres {
   protected p: Etablissement | null = null;
   protected readonly rubriques = [
     { id: 'identite', titre: 'Établissement', icone: 'fa-school' }, { id: 'annee', titre: 'Année scolaire', icone: 'fa-calendar' },
-    { id: 'banque', titre: 'Banque', icone: 'fa-building-columns' }, { id: 'referentiels', titre: 'Référentiels', icone: 'fa-list-check' },
+    { id: 'referentiels', titre: 'Référentiels', icone: 'fa-list-check' },
   ];
 
   constructor() { this.charger(); }

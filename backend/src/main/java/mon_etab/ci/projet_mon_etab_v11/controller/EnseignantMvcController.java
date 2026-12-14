@@ -34,8 +34,6 @@ public class EnseignantMvcController {
     private final MatiereService matiereService;
     private final EleveService eleveService;
     private final EvaluationService evaluationService;
-    private final BankIntegrationService bankIntegrationService;
-    private final AppSettingService appSettingService;
     private final mon_etab.ci.projet_mon_etab_v11.service.CalendrierScolaire calendrier;
 
 
@@ -741,81 +739,6 @@ public class EnseignantMvcController {
         } catch (Exception ex) {
             return ResponseEntity.badRequest().body(List.<Map<String, Object>>of());
         }
-    }
-//    @GetMapping("/banque")
-//    public String enseignantBanque(org.springframework.ui.Model model,
-//                                   java.security.Principal principal) {
-//        try {
-//            // 1) Enseignant connecté
-//            var enseignant = enseignantService.getEnseignantByEmail(principal.getName());
-//            model.addAttribute("enseignant", enseignant);
-//
-//            // 2) Récupérer son compte bancaire via l’API d’intégration (par personId)
-//            AccountInfo acc = null;
-//            try {
-//                acc = bankIntegrationService.getAccountByPersonId(enseignant.getId());
-//            } catch (Exception ignored) {}
-//
-//            // 3) Si on a le N° de compte, appeler l’API d’intégration solde
-//            BalanceDTO teacherBalance = null;
-//            if (acc != null && acc.getAccountNumber() != null && !acc.getAccountNumber().isBlank()) {
-//                teacherBalance = bankIntegrationService.getIntegrationBalanceByAccountNumber(acc.getAccountNumber());
-//            }
-//
-//            // 4) Publier au modèle
-//            model.addAttribute("teacherAccountNumber", acc != null ? acc.getAccountNumber() : null);
-//            model.addAttribute("teacherBalance", teacherBalance);
-//
-//        } catch (Exception e) {
-//            model.addAttribute("error", "Erreur chargement banque enseignant: " + e.getMessage());
-//            model.addAttribute("teacherAccountNumber", null);
-//            model.addAttribute("teacherBalance", null);
-//        }
-//        return "enseignant/banque";
-//    }
-
-    // Création du compte bancaire PROF via API d'intégration (rattaché à l'établissement)
-    @PostMapping("/banque/enseignants/creer-compte")
-    public String creerCompteEnseignantIntegration(@RequestParam("teacher_id") String teacherId,
-                                                   @RequestParam("first_name") String firstName,
-                                                   @RequestParam("last_name") String lastName,
-                                                   @RequestParam("email") String email,
-                                                   @RequestParam("phone") String phone,
-                                                   @RequestParam("subject") String subject,
-                                                   @RequestParam("salary") Double salary,
-                                                   @RequestParam("establishment_id") String establishment,
-                                                   @RequestParam("account_type") Integer accountType,
-                                                   @RequestParam(value = "initial_balance", required = false, defaultValue = "0") Double initialBalance,
-                                                   RedirectAttributes ra,
-                                                   Principal principal) {
-        try {
-            var req = CreateTeacherAccountRequest.builder()
-                    .teacher_id(teacherId)
-                    .first_name(firstName)
-                    .last_name(lastName)
-                    .email(email != null ? email.trim().toLowerCase() : null)
-                    .phone(phone)
-                    .subject(subject)
-                    .salary(salary)
-                    .establishment_id(establishment)
-                    .account_type(accountType)
-                    .initial_balance(initialBalance != null ? initialBalance : 0.0)
-                    .build();
-
-            CreateAccountResponse resp = bankIntegrationService.createTeacherAccount(req);
-            if (resp != null && (Boolean.TRUE.equals(resp.getSuccess())
-                    || (resp.getStatus() != null && resp.getStatus().toUpperCase().contains("OK"))
-                    || (resp.getAccountId() != null && !resp.getAccountId().isBlank()))) {
-                String extra = resp.getAccountId() != null ? " (" + resp.getAccountId() + ")" : "";
-                ra.addFlashAttribute("success", "Compte enseignant créé avec succès" + extra);
-            } else {
-                String msg = resp != null ? resp.getMessage() : "Réponse vide de l’API";
-                ra.addFlashAttribute("error", "Échec de création du compte enseignant: " + msg);
-            }
-        } catch (Exception e) {
-            ra.addFlashAttribute("error", "Erreur: " + e.getMessage());
-        }
-        return "redirect:/enseignant/banque";
     }
 
 

@@ -17,8 +17,8 @@ public enum ModuleAcces {
                     "/dirigeant/annees/**", "/dirigeant/bareme/**", "/dirigeant/ues/**", "/dirigeant/conseil/**")),
     VIE_SCOLAIRE("Discipline et cahiers de textes", "fa-scale-balanced",
             List.of("/dirigeant/discipline/**", "/dirigeant/cahier/**")),
-    FINANCES("Scolarité, caisse et banque", "fa-coins",
-            List.of("/dirigeant/scolarite/**", "/dirigeant/banque/**")),
+    FINANCES("Scolarité et caisse", "fa-coins",
+            List.of("/dirigeant/scolarite/**")),
     PERSONNEL("Enseignants et vacations", "fa-chalkboard-user",
             List.of("/dirigeant/enseignants/**", "/dirigeant/vacations/**"));
 

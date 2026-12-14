@@ -250,7 +250,6 @@ public class EspaceService {
         }
         if (ouvert.test(ModuleAcces.FINANCES)) {
             a.app("Finances", "Scolarité et caisse", "Frais, encaissements, relances", "fa-coins", "/dirigeant/scolarite", retards);
-            a.app("Finances", "Banque", "Salaires, bourses, virements", "fa-building-columns", "/dirigeant/banque", 0);
         }
         if (ouvert.test(ModuleAcces.PERSONNEL)) {
             a.app("Personnel", "Enseignants", "Équipe pédagogique", "fa-chalkboard-user", "/dirigeant/enseignants", 0);
@@ -258,7 +257,7 @@ public class EspaceService {
         }
         if (admin) {
             a.app("Personnel", "Personnel et accès", "Comptes et droits de l'administration", "fa-id-badge", "/dirigeant/personnel", 0);
-            a.app("Administration", "Paramètres", "Établissement, année, banque", "fa-gear", "/dirigeant/parametres", 0);
+            a.app("Administration", "Paramètres", "Établissement, année", "fa-gear", "/dirigeant/parametres", 0);
         }
         a.app("Administration", "Mon profil", "Coordonnées et mot de passe", "fa-user-gear", "/dirigeant/profil", 0);
     }
@@ -300,7 +299,6 @@ public class EspaceService {
         if (vacataire) {
             a.app("Mon compte", "Mes vacations", "Heures effectuées et paiements", "fa-business-time", "/enseignant/vacations", 0);
         }
-        a.app("Mon compte", "Banque", "Compte salaire", "fa-building-columns", "/enseignant/banque", 0);
         a.app("Mon compte", "Mon profil", "Coordonnées et mot de passe", "fa-user-gear", "/enseignant/profil", 0);
     }
 
@@ -363,7 +361,6 @@ public class EspaceService {
         a.app("Échanges", "Rendez-vous", "Rencontrer un enseignant", "fa-calendar-check", "/parent/rendez-vous", rdv.size());
         a.app("Échanges", "Contacter", "Écrire aux enseignants", "fa-envelope", "/parent/messages", 0);
         a.app("Paiements", "Frais de scolarité", "Échéances, paiements et reçus", "fa-coins", "/parent/scolarite", frais);
-        a.app("Paiements", "Banque", "Compte et frais d'inscription", "fa-building-columns", "/parent/banque", 0);
         a.app("Mon compte", "Mon profil", "Coordonnées et mot de passe", "fa-user-gear", "/parent/profil", 0);
     }
 
@@ -393,7 +390,6 @@ public class EspaceService {
         a.app("Vie scolaire", "Devoirs et vie scolaire", "Travail à faire et discipline", "fa-book", "/eleve/vie-scolaire", devoirs.size());
         a.app("Vie scolaire", "Absences", "Absences et retards", "fa-user-clock", "/eleve/absences", abs.size());
         a.app("Mon compte", parametres.libelleEleve().equals("Étudiant") ? "Ma carte d'étudiant" : "Ma carte scolaire", "À présenter à l'entrée", "fa-id-card", "/eleve/carte", 0);
-        a.app("Mon compte", "Banque", "Compte et bourses", "fa-building-columns", "/eleve/banque", 0);
         a.app("Mon compte", "Mon profil", "Informations et mot de passe", "fa-user-gear", "/eleve/profil", 0);
     }
 
