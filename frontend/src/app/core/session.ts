@@ -38,8 +38,11 @@ export class Session {
     await this.charger(); // nouveau jeton CSRF pour la session suivante
   }
 
+  /** Espaces déjà passés en Angular : adresse de leur page d'accueil dans l'application. */
+  static readonly ESPACES_ANGULAR: Record<string, string> = { direction: '/direction', enseignant: '/enseignant' };
+
   /** Adresse de l'espace du rôle, pour ceux qui ne sont pas encore passés en Angular. */
   static espaceServeur(espace: string): string {
-    return ({ enseignant: '/enseignant/dashboard', parent: '/parent/dashboard', eleve: '/eleve/dashboard' } as Record<string, string>)[espace] ?? '/';
+    return ({ parent: '/parent/dashboard', eleve: '/eleve/dashboard' } as Record<string, string>)[espace] ?? '/';
   }
 }

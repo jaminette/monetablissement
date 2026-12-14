@@ -30,7 +30,7 @@ public class AuthMvcController {
         if (authentication.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_STUDENT"))) {
             return "redirect:/eleve/dashboard";
         } else if (authentication.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_TEACHER"))) {
-            return "redirect:/enseignant/dashboard";
+            return "redirect:/app/enseignant";
         } else if (authentication.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_PARENT"))) {
             return "redirect:/parent/dashboard";
         } else if (authentication.getAuthorities().contains(new SimpleGrantedAuthority("ROLE_ADMIN"))) {

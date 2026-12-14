@@ -357,7 +357,7 @@ public class VieScolaireWebController {
                 p.getModules().stream().map(Enum::name).sorted().toList(), p.isActif());
     }
 
-    private static IncidentV incident(Incident i) {
+    static IncidentV incident(Incident i) {
         var e = i.getEleve();
         var par = i.getSignalePar();
         return new IncidentV(i.getId(), i.getDate(), i.getNature().name(), i.getNature().getLibelle(), i.getDescription(), e.getId(), e.getPrenom() + " " + e.getNom(),

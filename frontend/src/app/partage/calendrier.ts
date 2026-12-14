@@ -35,11 +35,19 @@ export function hhmm(min: number): string {
   @for (j of jours; track j[0]) {
     <div class="col" [style.height.px]="grille().total">
       @for (c of parJour()[j[0]]; track c.id) {
-        <a class="ev" [routerLink]="['/direction/cours', c.id]" [style.--c]="coul(c.matiere)"
-           [style.top.px]="(debut(c) - grille().debut) * pm + 1" [style.height.px]="c.dureeEnMinutes * pm - 3" [title]="titre(c)">
-          <b>{{ c.matiere || 'Cours' }}</b><span>{{ hh(debut(c)) }} – {{ hh(debut(c) + c.dureeEnMinutes) }}</span>
-          @if (sous(c)) { <span>{{ sous(c) }}</span> }
-        </a>
+        @if (liens()) {
+          <a class="ev" [routerLink]="['/direction/cours', c.id]" [style.--c]="coul(c.matiere)"
+             [style.top.px]="(debut(c) - grille().debut) * pm + 1" [style.height.px]="c.dureeEnMinutes * pm - 3" [title]="titre(c)">
+            <b>{{ c.matiere || 'Cours' }}</b><span>{{ hh(debut(c)) }} – {{ hh(debut(c) + c.dureeEnMinutes) }}</span>
+            @if (sous(c)) { <span>{{ sous(c) }}</span> }
+          </a>
+        } @else {
+          <div class="ev" [style.--c]="coul(c.matiere)"
+             [style.top.px]="(debut(c) - grille().debut) * pm + 1" [style.height.px]="c.dureeEnMinutes * pm - 3" [title]="titre(c)">
+            <b>{{ c.matiere || 'Cours' }}</b><span>{{ hh(debut(c)) }} – {{ hh(debut(c) + c.dureeEnMinutes) }}</span>
+            @if (sous(c)) { <span>{{ sous(c) }}</span> }
+          </div>
+        }
       }
     </div>
   }
@@ -48,6 +56,9 @@ export function hhmm(min: number): string {
 export class Calendrier {
   readonly cours = input.required<Cours[]>();
   readonly afficherClasse = input(true);
+  readonly afficherEnseignant = input(true);
+  /** Chaque cours ouvre sa fiche (Direction) ; sinon simple affichage. */
+  readonly liens = input(true);
   protected readonly jours = JOURS;
   protected readonly pm = HAUTEUR / 60;
   protected readonly coul = couleur;
@@ -75,7 +86,7 @@ export class Calendrier {
   protected debut(c: Cours) { return minutes(c.heureDebut); }
 
   protected sous(c: Cours): string {
-    return [this.afficherClasse() ? c.classe : null, c.enseignant, c.salle].filter(Boolean).join(' · ');
+    return [this.afficherClasse() ? c.classe : null, this.afficherEnseignant() ? c.enseignant : null, c.salle].filter(Boolean).join(' · ');
   }
 
   protected titre(c: Cours): string {

@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Session } from '../../core/session';
@@ -7,8 +7,8 @@ import { RetourUi } from '../../partage/retour-ui';
 
 interface Lien { titre: string; icone: string; module: string | null; route?: string; href?: string; groupe?: string; }
 
-/** Menu de l'espace Direction : les pages déjà en Angular s'ouvrent ici, les autres restent servies par le serveur. */
-const MENU: Lien[] = [
+/** Menus par espace : les pages déjà en Angular s'ouvrent ici, les autres restent servies par le serveur. */
+const DIRECTION: Lien[] = [
   { titre: 'Tableau de bord', icone: 'fa-chart-pie', module: 'PILOTAGE', route: '/direction', href: '/dirigeant/dashboard' },
   { titre: 'Statistiques', icone: 'fa-chart-column', module: 'PILOTAGE', route: '/direction/statistiques', href: '/dirigeant/statistiques' },
   { groupe: 'Scolarité', titre: 'Élèves', icone: 'fa-user-graduate', module: 'ELEVES', route: '/direction/eleves', href: '/dirigeant/eleves' },
@@ -35,15 +35,31 @@ const MENU: Lien[] = [
   { titre: 'Sauvegardes', icone: 'fa-database', module: null, route: '/direction/sauvegardes', href: '/dirigeant/sauvegardes' },
 ];
 
+const ENSEIGNANT: Lien[] = [
+  { titre: 'Tableau de bord', icone: 'fa-chart-pie', module: null, route: '/enseignant', href: '/enseignant/dashboard' },
+  { groupe: 'Au quotidien', titre: 'Faire l\'appel', icone: 'fa-clipboard-check', module: null, route: '/enseignant/appel', href: '/enseignant/appel' },
+  { titre: 'Notes et évaluations', icone: 'fa-pen-to-square', module: null, route: '/enseignant/notes', href: '/enseignant/notes' },
+  { titre: 'Absences', icone: 'fa-user-clock', module: null, route: '/enseignant/absences', href: '/enseignant/absences' },
+  { titre: 'Cahier de textes', icone: 'fa-book', module: null, route: '/enseignant/cahier', href: '/enseignant/cahier' },
+  { titre: 'Discipline', icone: 'fa-scale-balanced', module: null, route: '/enseignant/discipline', href: '/enseignant/discipline' },
+  { groupe: 'Mon enseignement', titre: 'Mon emploi du temps', icone: 'fa-calendar-week', module: null, route: '/enseignant/emploi-du-temps', href: '/enseignant/emploi-du-temps' },
+  { titre: 'Mes classes', icone: 'fa-door-open', module: null, route: '/enseignant/classes', href: '/enseignant/classes' },
+  { groupe: 'Mon compte', titre: 'Mes vacations', icone: 'fa-business-time', module: null, route: '/enseignant/vacations', href: '/enseignant/vacations' },
+  { titre: 'Banque', icone: 'fa-building-columns', module: null, route: '/enseignant/banque', href: '/enseignant/banque' },
+];
+
+const MENUS: Record<string, Lien[]> = { direction: DIRECTION, enseignant: ENSEIGNANT };
+const RACINES = ['/direction', '/enseignant', '/direction/cours'];
+
 @Component({
   selector: 'mt-coque',
   imports: [RouterOutlet, RouterLink, RouterLinkActive, RetourUi],
   host: { '(document:click)': 'fermer($event)' },
   template: `
-<header class="mt-shell" data-espace="dirigeant">
+<header class="mt-shell" [attr.data-espace]="espace() === 'direction' ? 'dirigeant' : espace()">
   <div class="mt-topmob">
     <button type="button" class="mt-burger" aria-controls="mtSide" [attr.aria-expanded]="menuOuvert()" aria-label="Ouvrir le menu" (click)="basculerMenu()"><i class="fas fa-bars"></i></button>
-    <a routerLink="/direction" class="mt-side-brand"><span class="ic"><i class="fas fa-graduation-cap"></i></span><span class="nm">{{ session.etat()?.nomEtablissement }}</span></a>
+    <a [routerLink]="base()" class="mt-side-brand"><span class="ic"><i class="fas fa-graduation-cap"></i></span><span class="nm">{{ session.etat()?.nomEtablissement }}</span></a>
     <a class="mt-cloche-b ms-auto" href="/notifications" aria-label="Notifications"><i class="far fa-bell"></i>
       @if (nonLues() > 0) { <b class="nb">{{ nonLues() > 99 ? '99+' : nonLues() }}</b> }</a>
   </div>
@@ -82,14 +98,14 @@ const MENU: Lien[] = [
   </div>
 
   <aside class="mt-side" id="mtSide" aria-label="Menu principal">
-    <a routerLink="/direction" class="mt-side-brand"><span class="ic"><i class="fas fa-graduation-cap"></i></span>
+    <a [routerLink]="base()" class="mt-side-brand"><span class="ic"><i class="fas fa-graduation-cap"></i></span>
       <span class="nm"><b>MonEtab</b><small>{{ session.etat()?.nomEtablissement }}</small></span></a>
-    <span class="mt-side-role">{{ moi()?.admin ? 'Espace Direction' : 'Espace Administration' }}</span>
+    <span class="mt-side-role">{{ espace() === 'enseignant' ? 'Espace Enseignant' : moi()?.admin ? 'Espace Direction' : 'Espace Administration' }}</span>
     <nav class="mt-side-nav">
       @for (l of menu(); track l.titre) {
         @if (l.groupe) { <div class="grp">{{ l.groupe }}</div> }
         @if (l.route) {
-          <a [routerLink]="l.route" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: l.route === '/direction' || l.route === '/direction/cours' }" (click)="menuOuvert.set(false)">
+          <a [routerLink]="l.route" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: racines.includes(l.route) }" (click)="menuOuvert.set(false)">
             <i class="fas" [class]="l.icone"></i><span>{{ l.titre === 'Élèves' ? libEleves() : l.titre }}</span>
             @if (badge(l)) { <b class="mt-nav-nb">{{ badge(l) }}</b> }</a>
         } @else {
@@ -106,8 +122,8 @@ const MENU: Lien[] = [
       @if (compteOuvert()) {
         <ul class="dropdown-menu show mt-menu-flottant">
           <li><h6 class="dropdown-header">{{ moi()?.email }}</h6></li>
-          <li><a class="dropdown-item" routerLink="/direction/profil" (click)="compteOuvert.set(false)"><i class="fas fa-id-card"></i>Mon profil</a></li>
-          @if (moi()?.admin) { <li><a class="dropdown-item" routerLink="/direction/parametres" (click)="compteOuvert.set(false)"><i class="fas fa-gear"></i>Paramètres</a></li> }
+          <li><a class="dropdown-item" [routerLink]="base() + '/profil'" (click)="compteOuvert.set(false)"><i class="fas fa-id-card"></i>Mon profil</a></li>
+          @if (espace() === 'direction' && moi()?.admin) { <li><a class="dropdown-item" routerLink="/direction/parametres" (click)="compteOuvert.set(false)"><i class="fas fa-gear"></i>Paramètres</a></li> }
           <li><hr class="dropdown-divider"></li>
           <li><button type="button" class="dropdown-item danger" (click)="deconnecter()"><i class="fas fa-arrow-right-from-bracket"></i>Se déconnecter</button></li>
         </ul>
@@ -119,6 +135,11 @@ const MENU: Lien[] = [
 <mt-retour />`,
 })
 export class Coque {
+  /** Espace affiché (donnée de la route) : direction ou enseignant. */
+  readonly espaceRoute = input<string | undefined>(undefined, { alias: 'espace' });
+  protected readonly espace = computed(() => this.espaceRoute() ?? 'direction');
+  protected readonly base = computed(() => '/' + this.espace());
+  protected readonly racines = RACINES;
   protected readonly session = inject(Session);
   private readonly http = inject(HttpClient);
   protected readonly moi = this.session.moi;
@@ -135,7 +156,8 @@ export class Coque {
   protected readonly menu = computed(() => {
     const m = this.moi();
     if (!m) return [];
-    const visibles = MENU.filter(l => m.admin || (l.module !== null && m.droits.includes(l.module)));
+    const MENU = MENUS[this.espace()] ?? [];
+    const visibles = this.espace() !== 'direction' ? MENU : MENU.filter(l => m.admin || (l.module !== null && m.droits.includes(l.module)));
     // Garde le titre de groupe sur le premier lien visible du groupe
     let groupe: string | undefined;
     return visibles.map(l => {

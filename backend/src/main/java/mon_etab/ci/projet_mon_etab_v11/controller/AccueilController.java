@@ -27,7 +27,7 @@ public class AccueilController {
     static String espace(Authentication auth) {
         var droits = auth.getAuthorities().stream().map(a -> a.getAuthority()).toList();
         if (droits.contains("ROLE_ADMIN")) return "/app/direction"; // espace Direction en Angular
-        if (droits.contains("ROLE_TEACHER")) return "/enseignant/dashboard";
+        if (droits.contains("ROLE_TEACHER")) return "/app/enseignant"; // espace Enseignant en Angular
         if (droits.contains("ROLE_PARENT")) return "/parent/dashboard";
         if (droits.contains("ROLE_STAFF")) {
             // Personnel administratif : son premier domaine ouvert, sinon son profil
@@ -43,7 +43,7 @@ public class AccueilController {
     public record Hero(String etat, String titre, String detail, Long coursId, boolean enCours) {}
 
     /** Cours en cours, sinon prochain cours de la journée ; null s'il n'y en a plus. */
-    static Hero hero(List<CoursDTO> duJour, boolean pourEnseignant) {
+    public static Hero hero(List<CoursDTO> duJour, boolean pourEnseignant) {
         java.time.LocalTime maintenant = java.time.LocalTime.now();
         for (CoursDTO c : duJour) {
             java.time.LocalTime fin = c.getHeureDebut().plusMinutes(c.getDureeEnMinutes());

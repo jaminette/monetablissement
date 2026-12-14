@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { connecte, invite } from './core/gardes';
+import { connecte, espace, invite } from './core/gardes';
 
 export const routes: Routes = [
   { path: 'connexion', canActivate: [invite], loadComponent: () => import('./pages/connexion').then(m => m.Connexion), title: 'Connexion · MonEtab' },
@@ -7,6 +7,7 @@ export const routes: Routes = [
     path: 'direction',
     canActivate: [connecte],
     loadComponent: () => import('./pages/direction/coque').then(m => m.Coque),
+    data: { espace: 'direction' },
     children: [
       { path: '', loadComponent: () => import('./pages/direction/tableau-de-bord').then(m => m.TableauDeBord), title: 'Tableau de bord · MonEtab' },
       { path: 'eleves/nouveau', loadComponent: () => import('./pages/direction/eleve-form').then(m => m.EleveForm), title: 'Inscription · MonEtab' },
@@ -52,6 +53,25 @@ export const routes: Routes = [
       { path: 'sauvegardes', loadComponent: () => import('./pages/direction/reglages/sauvegardes').then(m => m.Sauvegardes), title: 'Sauvegardes · MonEtab' },
       { path: 'profil', loadComponent: () => import('./pages/direction/reglages/profil').then(m => m.Profil), title: 'Mon profil · MonEtab' },
       { path: 'journal', loadComponent: () => import('./pages/direction/journal').then(m => m.Journal), title: 'Journal des actions · MonEtab' },
+    ],
+  },
+  {
+    path: 'enseignant',
+    canActivate: [espace('enseignant')],
+    loadComponent: () => import('./pages/direction/coque').then(m => m.Coque),
+    data: { espace: 'enseignant' },
+    children: [
+      { path: '', loadComponent: () => import('./pages/enseignant/tableau-de-bord').then(m => m.TableauDeBordEnseignant), title: 'Tableau de bord · MonEtab' },
+      { path: 'classes', loadComponent: () => import('./pages/enseignant/classes').then(m => m.MesClasses), title: 'Mes classes · MonEtab' },
+      { path: 'emploi-du-temps', loadComponent: () => import('./pages/enseignant/emploi-du-temps').then(m => m.MonEmploiDuTemps), title: 'Mon emploi du temps · MonEtab' },
+      { path: 'appel', loadComponent: () => import('./pages/enseignant/appel').then(m => m.Appel), title: 'Faire l\'appel · MonEtab' },
+      { path: 'notes', loadComponent: () => import('./pages/enseignant/notes').then(m => m.NotesEnseignant), title: 'Notes et évaluations · MonEtab' },
+      { path: 'absences', loadComponent: () => import('./pages/enseignant/absences').then(m => m.AbsencesEnseignant), title: 'Absences · MonEtab' },
+      { path: 'cahier', loadComponent: () => import('./pages/enseignant/cahier').then(m => m.CahierEnseignant), title: 'Cahier de textes · MonEtab' },
+      { path: 'discipline', loadComponent: () => import('./pages/enseignant/discipline').then(m => m.DisciplineEnseignant), title: 'Discipline · MonEtab' },
+      { path: 'banque', loadComponent: () => import('./pages/enseignant/banque').then(m => m.BanqueEnseignant), title: 'Mon compte salaire · MonEtab' },
+      { path: 'vacations', loadComponent: () => import('./pages/enseignant/vacations').then(m => m.MesVacations), title: 'Mes vacations · MonEtab' },
+      { path: 'profil', loadComponent: () => import('./pages/direction/reglages/profil').then(m => m.Profil), data: { espace: 'enseignant' }, title: 'Mon profil · MonEtab' },
     ],
   },
   { path: '', pathMatch: 'full', redirectTo: 'direction' },

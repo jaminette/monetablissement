@@ -111,6 +111,7 @@ public class SecurityConfig {
                 .requestMatchers(cheminsDuModule(mon_etab.ci.projet_mon_etab_v11.enums.ModuleAcces.PEDAGOGIE)).hasAnyAuthority("ROLE_ADMIN", "MODULE_PEDAGOGIE")
                 .requestMatchers("/dirigeant/**").hasRole("ADMIN")
                 // API de l'application Angular (session du navigateur, mêmes droits que les pages)
+                .requestMatchers("/web-api/enseignant/**").hasRole("TEACHER")
                 .requestMatchers("/web-api/direction/journal/**").hasRole("ADMIN")
                 .requestMatchers("/web-api/direction/tableau-de-bord", "/web-api/direction/statistiques").hasAnyAuthority("ROLE_ADMIN", "MODULE_PILOTAGE")
                 .requestMatchers(HttpMethod.GET, "/web-api/direction/classes/**").hasAnyAuthority("ROLE_ADMIN", "MODULE_ELEVES", "MODULE_PEDAGOGIE")

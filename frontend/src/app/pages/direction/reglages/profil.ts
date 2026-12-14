@@ -1,19 +1,53 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, effect, inject, input, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { FormsModule, NgForm } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { Retour } from '../../../core/retour';
-import { Profil as Donnees } from '../../../core/modeles';
+import { Profil as Donnees, ProfilEnseignant } from '../../../core/modeles';
 
-/** Mon profil : identité, changement de mot de passe, double authentification. */
+/** Mon profil : identité (fiche complète pour un enseignant), changement de mot de passe, double authentification. */
 @Component({
   selector: 'mt-profil',
-  imports: [FormsModule],
+  imports: [DatePipe, FormsModule],
   template: `
-<div class="mt-control"><div class="in"><div class="mt-crumbs"><span class="cur">Mon profil</span></div></div></div>
+<div class="mt-control"><div class="in"><div class="mt-crumbs"><span class="cur">Mon profil</span></div>
+  @if (ens(); as e) { <span class="mt-pill">Année {{ e.anneeScolaire }}</span> }</div></div>
 <main class="mt-page">
+  @if (ens(); as e) {
+    <section class="mt-kpis" aria-label="Activité" style="max-width:1140px;margin:0 auto 24px">
+      <div class="mt-kpi"><span class="ic" style="--c:#D9822B"><i class="fas fa-door-open"></i></span>
+        <span><span class="t">Classes</span><span class="v d-block">{{ e.nbClasses }}</span></span></div>
+      <div class="mt-kpi"><span class="ic" style="--c:var(--mt-pri)"><i class="fas fa-user-graduate"></i></span>
+        <span><span class="t">Élèves</span><span class="v d-block">{{ e.totalEleves }}</span></span></div>
+      <div class="mt-kpi"><span class="ic" style="--c:#1F8F5A"><i class="fas fa-calendar-week"></i></span>
+        <span><span class="t">Cours par semaine</span><span class="v d-block">{{ e.nbCours }}</span></span></div>
+      <div class="mt-kpi"><span class="ic" style="--c:#7C5CD6"><i class="fas fa-clipboard-list"></i></span>
+        <span><span class="t">Évaluations</span><span class="v d-block">{{ e.evaluationsTerminees }}</span>
+          <span class="a">{{ e.evaluationsAnnoncees }} annoncée(s)</span></span></div>
+    </section>
+  }
   @if (d(); as v) {
     <div class="mt-grid2" style="max-width:1140px;margin:0 auto">
+      @if (ens(); as e) {
+        <section class="mt-card"><div class="mt-card-b">
+          <div class="mt-sheet-title" style="border:0;margin:0;padding:0 0 16px">
+            <span class="mt-av c2">{{ (e.prenom || '?').charAt(0) }}{{ (e.nom || '').charAt(0) }}</span>
+            <div><div class="mt-k">Enseignant · {{ e.identifiant }}</div><h1>{{ e.prenom }} {{ e.nom }}</h1>
+              <div class="d-flex flex-wrap gap-1 mt-1">@for (m of e.matieres; track m) { <span class="mt-pill violet">{{ m }}</span> }</div></div></div>
+          <div class="mt-def">
+            <div><div class="l">Adresse e-mail</div><div class="v">{{ e.email }}</div></div>
+            <div><div class="l">Téléphone</div><div class="v">{{ e.telephone || '—' }}</div></div>
+            <div><div class="l">Spécialité</div><div class="v">{{ e.specialite || '—' }}</div></div>
+            <div><div class="l">Date de naissance</div><div class="v">{{ e.dateNaissance ? (e.dateNaissance | date: 'dd/MM/yyyy') : '—' }}</div></div>
+            <div><div class="l">Ville</div><div class="v">{{ e.ville || '—' }}</div></div>
+            <div><div class="l">Pièce d'identité</div><div class="v">{{ e.pieceIdentite || '—' }}</div></div>
+            <div><div class="l">Compte bancaire</div><div class="v mt-num">{{ e.compteBancaire || 'Non ouvert' }}</div></div>
+            <div><div class="l">Compte actif</div><div class="v">{{ e.compteActif ? 'Oui' : 'Non' }}</div></div>
+          </div>
+          <p class="mt-muted mt-3 mb-0">Une information est inexacte ? Demandez sa correction à la direction.</p>
+        </div></section>
+      } @else {
       <section class="mt-card"><div class="mt-card-b">
         <div class="mt-sheet-title" style="border:0;margin:0;padding:0 0 16px">
           <span class="mt-av c5">{{ (v.prenom || '?').charAt(0) }}{{ (v.nom || '').charAt(0) }}</span>
@@ -23,6 +57,7 @@ import { Profil as Donnees } from '../../../core/modeles';
           <div><div class="l">Rôle</div><div class="v">{{ v.role }}{{ v.fonction ? ' · ' + v.fonction : '' }}</div></div>
         </div>
       </div></section>
+      }
 
       <section class="mt-card">
         <div class="mt-card-h"><div><h2><i class="fas fa-key"></i>Mot de passe</h2><p class="ds">8 caractères minimum. Vous resterez connecté après le changement.</p></div></div>
@@ -43,7 +78,7 @@ import { Profil as Donnees } from '../../../core/modeles';
           <span class="mt-pill ms-auto" [class.ok]="v.doubleAuthActive" [class.warn]="!v.doubleAuthActive">{{ v.doubleAuthActive ? 'Active' : 'Inactive' }}</span></div>
         <div class="mt-card-b">
           <p class="mt-t2">À chaque connexion, après le mot de passe, un code à 6 chiffres est envoyé par e-mail (et par SMS si configuré).
-            Un mot de passe volé ne suffit plus pour entrer dans l'espace Direction.</p>
+            Un mot de passe volé ne suffit plus pour entrer dans votre espace.</p>
           @if (!v.emailConfigure) {
             <div class="mt-alert warn mb-3"><i class="fas fa-triangle-exclamation"></i>
               <div>Aucun serveur d'e-mail n'est configuré : les codes ne sont écrits que dans le journal du serveur. Configurez <code>spring.mail</code> avant d'activer en production.</div></div>
@@ -72,7 +107,10 @@ import { Profil as Donnees } from '../../../core/modeles';
 </main>`,
 })
 export class Profil {
+  /** Espace (donnée de la route) : l'enseignant voit en plus sa fiche et son activité. */
+  readonly espace = input<string>();
   private readonly http = inject(HttpClient);
+  protected readonly ens = signal<ProfilEnseignant | null>(null);
   private readonly retour = inject(Retour);
   protected readonly d = signal<Donnees | null>(null);
   protected readonly envoi = signal(false);
@@ -82,6 +120,11 @@ export class Profil {
 
   constructor() {
     this.http.get<Donnees>('/web-api/compte/profil').subscribe({ next: v => this.d.set(v), error: e => this.retour.erreur(e) });
+    effect(() => {
+      if (this.espace() === 'enseignant') {
+        this.http.get<ProfilEnseignant>('/web-api/enseignant/profil').subscribe({ next: v => this.ens.set(v), error: e => this.retour.erreur(e) });
+      }
+    });
   }
 
   private async appel(url: string, corps: unknown, message: string | null) {

@@ -84,7 +84,8 @@ export class Connexion {
       await action();
       const e = this.session.etat();
       if (e?.utilisateur && e.etape !== 'CODE') {
-        if (e.utilisateur.espace === 'direction') await this.router.navigateByUrl('/direction');
+        const angular = Session.ESPACES_ANGULAR[e.utilisateur.espace];
+        if (angular) await this.router.navigateByUrl(angular);
         else window.location.href = Session.espaceServeur(e.utilisateur.espace);
       }
     } catch (err: any) {
