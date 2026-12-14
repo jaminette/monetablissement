@@ -137,3 +137,30 @@ export interface PagePassage {
   decisions: { code: string; libelle: string; resteInscrit: boolean }[];
   lignes: { eleveId: number; prenom: string; nom: string; photo: string | null; moyenne: number | null; rang: number | null; decision: string | null; classeSuivanteId: number | null; enregistree: boolean }[];
 }
+
+// ── Vie scolaire, vacations, personnel ──
+export interface Incident {
+  id: number; date: string; nature: string; natureLibelle: string; description: string; eleveId: number; eleve: string; classe: string | null;
+  signalePar: string | null; traite: boolean; sanction: string | null; sanctionLibelle: string | null; detailSanction: string | null;
+}
+export interface Discipline { aTraiter: Incident[]; recents: Incident[]; natures: Code[]; sanctions: Code[]; eleves: { id: number; nom: string; classe: string }[]; aujourdhui: string; }
+export interface SeanceCahier { id: number; date: string; matiere: string | null; enseignant: string | null; contenu: string | null; travail: string | null; pourLe: string | null; }
+export interface Cahier { classes: Ref[]; classeId: number | null; lundi: string; seances: SeanceCahier[]; aFaire: SeanceCahier[]; }
+export interface LigneConseil {
+  eleveId: number; prenom: string; nom: string; photo: string | null; moyenne: number | null; rang: number | null; absencesNonJustifiees: number; retards: number;
+  incidents: number; sanctions: string | null; proposee: string | null; distinction: string | null; appreciation: string | null; enregistree: boolean;
+}
+export interface Conseil {
+  classes: Ref[]; periodes: { ordre: number; libelle: string }[]; classeId: number | null; periode: number; distinctions: Code[]; tenu: boolean;
+  effectif: number; moyenneClasse: number | null; min: number | null; max: number | null; seuil: number; taux: number; auDessusDuSeuil: number;
+  nbDistinctions: number; nbAvertissements: number; lignes: LigneConseil[];
+}
+export interface EtatVacation { enseignantId: number; enseignant: string; taux: number; heures: number; minutesAValider: number; montantAValider: number; montantValide: number; montantPaye: number; }
+export interface Vacations { mois: string; libelleMois: string; devise: string; etats: EtatVacation[]; enseignants: { id: number; nom: string; vacataire: boolean; taux: number | null }[]; }
+export interface Vacation {
+  mois: string; libelleMois: string; devise: string; etat: EtatVacation; classes: Ref[]; matieres: Ref[]; aujourdhui: string;
+  lignes: { id: number; date: string; classe: string | null; matiere: string | null; libelle: string | null; minutes: number; statut: string; statutLibelle: string; montant: number }[];
+}
+export interface MembrePersonnel { id: number; prenom: string; nom: string; email: string; telephone: string | null; fonction: string | null; modules: string[]; actif: boolean; }
+export interface PagePersonnel { personnels: MembrePersonnel[]; fonctions: { code: string; libelle: string; modulesParDefaut: string[] }[]; modules: Code[]; }
+export interface Identifiants { nom: string; email: string; motDePasse: string; page: PagePersonnel; }

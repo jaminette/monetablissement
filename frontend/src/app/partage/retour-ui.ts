@@ -41,17 +41,17 @@ import { Retour } from '../core/retour';
 @if (retour.saisie(); as d) {
   <div class="modal d-block" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="mtSaisieTitre" (click)="retour.repondreSaisie(null)">
     <div class="modal-dialog modal-dialog-centered" (click)="$event.stopPropagation()">
-      <form class="modal-content" (ngSubmit)="texte.trim() && retour.repondreSaisie(texte); texte = ''">
+      <form class="modal-content" (ngSubmit)="(d.facultatif || texte.trim()) && retour.repondreSaisie(texte); texte = ''">
         <div class="modal-header"><h2 class="modal-title" id="mtSaisieTitre">{{ d.titre }}</h2>
           <button type="button" class="btn-close" aria-label="Fermer" (click)="retour.repondreSaisie(null); texte = ''"></button></div>
         <div class="modal-body">
           <p class="mb-3">{{ d.question }}</p>
           <div class="mt-field mb-0"><label for="mtSaisie">{{ d.libelle }}</label>
-            <input class="form-control" id="mtSaisie" name="texte" maxlength="200" required autofocus [(ngModel)]="texte"></div>
+            <input class="form-control" id="mtSaisie" name="texte" maxlength="200" [required]="!d.facultatif" autofocus [(ngModel)]="texte"></div>
         </div>
         <div class="modal-footer">
           <button type="button" class="mt-btn2" (click)="retour.repondreSaisie(null); texte = ''">Annuler</button>
-          <button type="submit" class="mt-btn danger" [disabled]="!texte.trim()">{{ d.bouton }}</button>
+          <button type="submit" class="mt-btn" [class.danger]="!d.facultatif" [disabled]="!d.facultatif && !texte.trim()">{{ d.bouton }}</button>
         </div>
       </form>
     </div>

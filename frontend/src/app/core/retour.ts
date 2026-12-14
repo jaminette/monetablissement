@@ -2,7 +2,7 @@ import { Injectable, signal } from '@angular/core';
 
 export interface Message { type: 'ok' | 'erreur'; texte: string; }
 export interface Demande { titre: string; nom: string; detail?: string; bouton: string; texte?: string; icone?: string; resoudre: (ok: boolean) => void; }
-export interface Saisie { titre: string; question: string; libelle: string; bouton: string; resoudre: (texte: string | null) => void; }
+export interface Saisie { titre: string; question: string; libelle: string; bouton: string; facultatif?: boolean; resoudre: (texte: string | null) => void; }
 
 /** Messages après une action et confirmation des suppressions, partagés par toutes les pages. */
 @Injectable({ providedIn: 'root' })
@@ -26,15 +26,17 @@ export class Retour {
     return new Promise(resoudre => this.demande.set({ titre: 'Supprimer', nom, detail, bouton: 'Supprimer', resoudre }));
   }
 
-  /** Demande un texte obligatoire (motif d'annulation…) ; null si l'utilisateur renonce. */
-  demanderTexte(titre: string, question: string, libelle: string, bouton: string): Promise<string | null> {
-    return new Promise(resoudre => this.saisie.set({ titre, question, libelle, bouton, resoudre }));
+  /** Demande un texte (motif d'annulation…), obligatoire sauf si facultatif ; null si l'utilisateur renonce, '' si un texte facultatif est laissé vide. */
+  demanderTexte(titre: string, question: string, libelle: string, bouton: string, facultatif = false): Promise<string | null> {
+    return new Promise(resoudre => this.saisie.set({ titre, question, libelle, bouton, facultatif, resoudre }));
   }
 
+  /** Annuler : null ; valider : le texte saisi (vide accepté si la saisie est facultative). */
   repondreSaisie(texte: string | null) {
     const d = this.saisie();
     this.saisie.set(null);
-    d?.resoudre(texte && texte.trim() ? texte.trim() : null);
+    const t = texte?.trim() ?? null;
+    d?.resoudre(t ? t : (texte !== null && d.facultatif ? '' : null));
   }
 
   /** Confirmation d'une action importante autre qu'une suppression (clôture…). */

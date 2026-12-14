@@ -116,9 +116,11 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/web-api/direction/classes/**").hasAnyAuthority("ROLE_ADMIN", "MODULE_ELEVES", "MODULE_PEDAGOGIE")
                 .requestMatchers("/web-api/direction/eleves/**").hasAnyAuthority("ROLE_ADMIN", "MODULE_ELEVES", "MODULE_PEDAGOGIE")
                 .requestMatchers("/web-api/direction/classes/**", "/web-api/direction/matieres/**", "/web-api/direction/filieres/**", "/web-api/direction/cours/**",
-                        "/web-api/direction/bulletins/**", "/web-api/direction/bareme/**", "/web-api/direction/ues/**", "/web-api/direction/annees/**")
+                        "/web-api/direction/bulletins/**", "/web-api/direction/bareme/**", "/web-api/direction/ues/**", "/web-api/direction/annees/**",
+                        "/web-api/direction/conseil/**")
                     .hasAnyAuthority("ROLE_ADMIN", "MODULE_PEDAGOGIE")
-                .requestMatchers("/web-api/direction/enseignants/**").hasAnyAuthority("ROLE_ADMIN", "MODULE_PERSONNEL")
+                .requestMatchers("/web-api/direction/enseignants/**", "/web-api/direction/vacations/**").hasAnyAuthority("ROLE_ADMIN", "MODULE_PERSONNEL")
+                .requestMatchers("/web-api/direction/discipline/**", "/web-api/direction/cahier/**").hasAnyAuthority("ROLE_ADMIN", "MODULE_VIE_SCOLAIRE")
                 .requestMatchers("/web-api/direction/parents/**", "/web-api/direction/inscriptions/**").hasAnyAuthority("ROLE_ADMIN", "MODULE_ELEVES")
                 .requestMatchers("/web-api/direction/scolarite/**").hasAnyAuthority("ROLE_ADMIN", "MODULE_FINANCES")
                 .requestMatchers("/web-api/direction/**").hasRole("ADMIN")
