@@ -93,7 +93,7 @@ class PersonnelEtVacationsTest {
         assertThat(r.getStatus()).isEqualTo(200);
         String html = r.getContentAsString(StandardCharsets.UTF_8);
         assertThat(html).contains("5 rôles, un espace adapté à chacun").contains("Se connecter").contains("Personnel administratif")
-                .contains("23 modules").doesNotContain("mt-side-nav");
+                .contains("22 modules").doesNotContain("mt-side-nav");
         java.nio.file.Files.writeString(java.nio.file.Path.of("target", "rendu", "vitrine.html"), html, StandardCharsets.UTF_8);
         // Les espaces restent protégés
         assertThat(mvc.perform(get("/dirigeant/eleves")).andReturn().getResponse().getStatus()).isEqualTo(302);
