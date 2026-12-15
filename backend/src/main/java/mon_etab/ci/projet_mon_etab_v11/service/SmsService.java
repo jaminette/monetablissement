@@ -26,7 +26,7 @@ public class SmsService {
     private final HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
 
     public SmsService(@Value("${app.sms.url:}") String url, @Value("${app.sms.token:}") String token,
-                      @Value("${app.sms.expediteur:MonEtab}") String expediteur, @Value("${app.sms.indicatif:225}") String indicatif) {
+                      @Value("${app.sms.expediteur:SmartAcad}") String expediteur, @Value("${app.sms.indicatif:225}") String indicatif) {
         this.url = url;
         this.token = token;
         this.expediteur = expediteur;

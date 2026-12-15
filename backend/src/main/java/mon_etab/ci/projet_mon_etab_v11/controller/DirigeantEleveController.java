@@ -95,9 +95,6 @@ public class DirigeantEleveController {
                                    @RequestParam(required = false) String parentProfession,
                                    @RequestParam(required = false, name = "parentTypeDocumentIdentite") String parentTypeDocumentIdentite,
                                    @RequestParam(required = false, name = "parentNumeroDocumentIdentite") String parentNumeroDocumentIdentite,
-                                   @RequestParam(required = false, name = "parentCompteBancaireId") String parentCompteBancaireId,
-                                   @RequestParam(required = false, name = "parentCompteBancaireActif") String parentCompteBancaireActifStr,
-                                   @RequestParam(required = false, name = "parentDateCreationCompteBancaire") String parentDateCreationCompteBancaireStr,
                                    // Champs élève (hérités)
                                    @RequestParam(required = false) String sexe,
                                    @RequestParam(required = false) String telephone,
@@ -121,14 +118,6 @@ public class DirigeantEleveController {
             java.time.LocalDate parentDateNaissance = null;
             if (parentDateNaissanceStr != null && !parentDateNaissanceStr.isBlank()) {
                 parentDateNaissance = java.time.LocalDate.parse(parentDateNaissanceStr);
-            }
-            java.lang.Boolean parentCompteBancaireActif = null;
-            if (parentCompteBancaireActifStr != null && !parentCompteBancaireActifStr.isBlank()) {
-                parentCompteBancaireActif = java.lang.Boolean.parseBoolean(parentCompteBancaireActifStr);
-            }
-            java.time.LocalDate parentDateCreationCompteBancaire = null;
-            if (parentDateCreationCompteBancaireStr != null && !parentDateCreationCompteBancaireStr.isBlank()) {
-                parentDateCreationCompteBancaire = java.time.LocalDate.parse(parentDateCreationCompteBancaireStr);
             }
             java.time.LocalDate dateNaissance = null;
             if (dateNaissanceStr != null && !dateNaissanceStr.isBlank()) {
@@ -172,9 +161,6 @@ public class DirigeantEleveController {
                             .profession(parentProfession)
                             .typeDocumentIdentite(parentTypeDocumentIdentite)
                             .numeroDocumentIdentite(parentNumeroDocumentIdentite)
-                            .compteBancaireId(parentCompteBancaireId)
-                            .compteBancaireActif(parentCompteBancaireActif)
-                            .dateCreationCompteBancaire(parentDateCreationCompteBancaire)
                             .build();
                     
                     var parentCree = parentService.addParentComplet(parentDTO, parentMotDePasse);

@@ -1,15 +1,15 @@
 <!DOCTYPE html>
 <html lang="fr" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('MonEtab, la gestion scolaire en ligne')}"></head>
+<head th:replace="~{fragments/layout :: head('Smart Academy, la gestion scolaire en ligne')}"></head>
 <body class="mt mt-vit">
 
 <header class="mt-vit-barre">
     <a th:href="@{/}" class="mt-side-brand">
         <span class="ic"><i class="fas fa-graduation-cap"></i></span>
-        <span class="nm"><b>MonEtab</b><small th:text="${nomEtablissement != null} ? ${nomEtablissement} : 'Smart Academy'">Smart Academy</small></span>
+        <span class="nm"><b>Smart Academy</b><small th:text="${nomEtablissement != null and nomEtablissement != 'Smart Academy'} ? ${nomEtablissement} : 'Gestion scolaire'">Gestion scolaire</small></span>
     </a>
     <nav aria-label="Sections">
-        <a href="#atouts">Fonctionnalités</a><a href="#roles">Rôles et modules</a><a href="#demarrer">Démarrer</a>
+        <a href="#demo">Vidéos</a><a href="#atouts">Fonctionnalités</a><a href="#roles">Rôles et modules</a><a href="#equipe">Personnel</a><a href="#demarrer">Démarrer</a>
     </nav>
     <a class="mt-btn" th:href="${moi != null} ? @{/} : @{/login}"><i class="fas fa-arrow-right-to-bracket"></i>
         <th:block th:text="${moi != null} ? 'Mon espace' : 'Se connecter'">Se connecter</th:block></a>
@@ -18,30 +18,65 @@
 <main>
     <!-- Présentation -->
     <section class="mt-vit-hero">
+        <div class="mt-vit-fond" aria-hidden="true"><span></span><span></span><span></span></div>
         <div class="tx">
-            <span class="sur">Gestion scolaire en ligne · Côte d'Ivoire</span>
-            <h1>Tout votre établissement, dans une seule application.</h1>
-            <p>MonEtab réunit la direction, l'administration, les enseignants, les parents et les élèves autour des mêmes informations :
+            <span class="sur" data-anim>Gestion scolaire en ligne · Côte d'Ivoire</span>
+            <h1 data-anim>Tout votre établissement, dans une seule application.</h1>
+            <p class="mt-vit-defile" data-anim aria-hidden="true">Pour <span class="mots"><b>les inscriptions</b><b>l'appel en classe</b><b>les notes et bulletins</b><b>les paiements Mobile Money</b><b>le secrétariat et l'économat</b><b>le suivi des parents</b></span></p>
+            <p>Smart Academy réunit la direction, l'administration, les enseignants, les parents et les élèves autour des mêmes informations :
                 inscriptions, notes, bulletins, absences, devoirs et paiements, du primaire à l'université.</p>
-            <div class="act">
+            <div class="act" data-anim>
                 <a class="mt-btn" th:href="${moi != null} ? @{/} : @{/login}"><th:block th:text="${moi != null} ? 'Ouvrir mon espace' : 'Se connecter'">Se connecter</th:block></a>
-                <a class="mt-btn2" href="#roles">Voir les rôles et modules</a>
+                <a class="mt-btn2" href="#demo"><i class="fas fa-circle-play"></i>Voir la démonstration</a>
             </div>
         </div>
-        <div class="chiffres" aria-label="MonEtab en chiffres">
-            <div><b th:text="${roles.size()}">5</b><span>rôles, un espace chacun</span></div>
-            <div><b th:text="${nbModules}">54</b><span>modules au total</span></div>
-            <div><b>4</b><span>types d'établissement : primaire, secondaire, supérieur, professionnel</span></div>
-            <div><b>3</b><span>canaux d'alerte : application, e-mail, SMS</span></div>
+        <div class="chiffres" aria-label="Smart Academy en chiffres">
+            <div data-anim><b data-compte th:text="${roles.size()}">5</b><span>rôles, un espace chacun</span></div>
+            <div data-anim><b data-compte th:text="${nbModules}">54</b><span>modules au total</span></div>
+            <div data-anim><b data-compte>4</b><span>types d'établissement : primaire, secondaire, supérieur, professionnel</span></div>
+            <div data-anim><b data-compte>5</b><span>moyens de paiement : Wave, Orange Money, MTN, Moov, carte</span></div>
+        </div>
+    </section>
+
+    <!-- Démonstration en vidéo -->
+    <section class="mt-vit-sec mt-vit-demo" id="demo">
+        <h2 data-anim>Smart Academy en action, de A à Z</h2>
+        <p class="intro" data-anim>Cinq courtes vidéos commentées, avec sous-titres : suivez une année scolaire du côté de la direction, de son équipe administrative, de l'enseignant, du parent et de l'élève.</p>
+        <div class="mt-vit-lecteur" data-anim>
+            <div class="ecran">
+                <video id="mtVideo" controls playsinline preload="metadata" crossorigin="anonymous"
+                       th:poster="@{'/videos/' + ${videos[0].code} + '.jpg'}" th:attr="aria-label='Vidéo : ' + ${videos[0].titre}">
+                    <source th:src="@{'/videos/' + ${videos[0].code} + '.mp4'}" type="video/mp4">
+                    <track kind="subtitles" srclang="fr" label="Français" default th:src="@{'/videos/' + ${videos[0].code} + '.vtt'}">
+                    Votre navigateur ne lit pas les vidéos.
+                </video>
+                <button type="button" class="lancer" aria-label="Lire la vidéo"><i class="fas fa-play"></i></button>
+            </div>
+            <ol class="chapitres" aria-label="Chapitres">
+                <li th:each="v, it : ${videos}">
+                    <button type="button" th:classappend="${it.first} ? 'on'" th:aria-current="${it.first} ? 'true'"
+                            th:data-code="${v.code}" th:data-titre="${v.titre}" th:style="'--c:' + ${v.couleur}">
+                        <span class="num" th:text="${it.count}">1</span>
+                        <span class="tx"><b th:text="${v.titre}">La direction</b><small th:text="${v.resume}">Résumé</small></span>
+                        <span class="duree" th:data-duree="${v.code}">&nbsp;</span>
+                        <span class="barre" aria-hidden="true"><i></i></span>
+                    </button>
+                </li>
+            </ol>
+        </div>
+        <div class="mt-vit-options" data-anim>
+            <label><input type="checkbox" id="mtEnchainer" checked> Enchaîner les vidéos</label>
+            <label><input type="checkbox" id="mtSousTitres" checked> Sous-titres</label>
+            <details class="transcription"><summary>Lire la transcription</summary><div id="mtTranscription"></div></details>
         </div>
     </section>
 
     <!-- À quoi ça sert -->
     <section class="mt-vit-sec" id="atouts">
-        <h2>À quoi sert MonEtab ?</h2>
-        <p class="intro">Remplacer les registres, les cahiers de notes et les reçus papier par un outil partagé, à jour et accessible depuis un téléphone.</p>
+        <h2 data-anim>À quoi sert Smart Academy ?</h2>
+        <p class="intro" data-anim>Remplacer les registres, les cahiers de notes et les reçus papier par un outil partagé, à jour et accessible depuis un téléphone.</p>
         <div class="mt-vit-atouts">
-            <article th:each="a : ${atouts}">
+            <article th:each="a : ${atouts}" data-anim>
                 <span class="ic"><i class="fas" th:classappend="${a.icone}"></i></span>
                 <h3 th:text="${a.titre}">Titre</h3>
                 <p th:text="${a.texte}">Texte</p>
@@ -49,66 +84,124 @@
         </div>
     </section>
 
-    <!-- Rôles -->
+    <!-- Rôles : toutes les applications, filtrées par rôle -->
     <section class="mt-vit-sec" id="roles">
-        <h2 th:text="${roles.size()} + ' rôles, un espace adapté à chacun'">5 rôles</h2>
-        <p class="intro">Chaque personne se connecte avec son e-mail et ne voit que les modules utiles à son rôle.</p>
-        <div class="mt-vit-onglets" role="tablist" aria-label="Rôles">
-            <button type="button" role="tab" th:each="r, it : ${roles}" th:classappend="${it.first} ? 'on'" th:aria-selected="${it.first}"
-                    th:data-role="${r.code}" th:style="'--c:' + ${r.couleur}">
-                <i class="fas" th:classappend="${r.icone}"></i><span th:text="${r.nom}">Direction</span>
-                <small th:text="${r.modules.size()} + (${r.code == 'personnel'} ? ' domaines' : ' modules')">23 modules</small></button>
+        <div class="mt-vit-apps-tete" data-anim>
+            <h2 th:text="${roles.size()} + ' rôles, un espace adapté à chacun'">5 rôles</h2>
+            <span class="total" th:text="${nbModules} + ' modules disponibles'">54 modules disponibles</span>
         </div>
-        <article class="mt-vit-role" th:each="r, it : ${roles}" th:data-role="${r.code}" th:hidden="${!it.first}" role="tabpanel" th:style="'--c:' + ${r.couleur}">
-            <div class="g">
-                <div>
-                    <span class="badge-role"><i class="fas" th:classappend="${r.icone}"></i><th:block th:text="${r.nom}">Direction</th:block></span>
-                    <p class="qui" th:text="${r.pourQui}">Pour qui</p>
-                    <h3>Usage au quotidien</h3>
-                    <ul class="usages"><li th:each="u : ${r.usages}" th:text="${u}">Usage</li></ul>
-                </div>
-                <div>
-                    <h3 th:text="${r.code == 'personnel'} ? ${r.modules.size()} + ' domaines, ouverts au cas par cas par la direction' : ${r.modules.size()} + ' modules'">23 modules</h3>
-                    <div class="mods">
-                        <div class="mod" th:each="m : ${r.modules}">
-                            <span class="ic"><i class="fas" th:classappend="${m.icone}"></i></span>
-                            <span><b th:text="${m.titre}">Module</b><small th:text="${m.description}">Description</small></span>
-                        </div>
-                    </div>
-                </div>
+        <p class="intro" data-anim>Chaque personne se connecte avec son e-mail et ne voit que les modules utiles à son rôle.</p>
+        <div class="mt-vit-filtres" role="tablist" aria-label="Filtrer par rôle" data-anim>
+            <button type="button" role="tab" class="on" aria-selected="true" data-role="" style="--c:#1F2A44">
+                <i class="pt" aria-hidden="true"></i>Tous <b th:text="${nbModules}">54</b></button>
+            <button type="button" role="tab" aria-selected="false" th:each="r : ${roles}" th:data-role="${r.code}" th:style="'--c:' + ${r.couleur}">
+                <i class="pt" aria-hidden="true"></i><th:block th:text="${r.nom}">Direction</th:block> <b th:text="${r.modules.size()}">22</b></button>
+        </div>
+        <div class="mt-vit-qui" th:each="r : ${roles}" th:data-role="${r.code}" th:style="'--c:' + ${r.couleur}" hidden>
+            <span class="ic"><i class="fas" th:classappend="${r.icone}"></i></span>
+            <div><b th:text="${r.nom}">Direction</b><span th:text="${r.pourQui}">Pour qui</span></div>
+        </div>
+        <div class="mt-vit-apps" aria-live="polite">
+            <th:block th:each="r : ${roles}">
+                <article class="app" th:each="m : ${r.modules}" th:data-role="${r.code}" th:style="'--c:' + ${r.couleur}"
+                         th:title="${m.titre} + ' — ' + ${m.description} + ' (' + ${r.nom} + ')'">
+                    <span class="ic"><i class="fas" th:classappend="${m.icone}"></i></span>
+                    <span class="tx"><b th:text="${m.titre}">Module</b><small th:text="${m.description}">Description</small></span>
+                    <span class="role" th:text="${r.nom}">Direction</span>
+                </article>
+            </th:block>
+        </div>
+        <p class="mt-vit-apps-note">La couleur de l'icône indique le rôle. Le personnel administratif n'ouvre que les domaines confiés par la direction.</p>
+    </section>
+
+    <!-- Équipe administrative -->
+    <section class="mt-vit-sec mt-vit-equipe" id="equipe">
+        <div class="mt-vit-equipe-cadre" data-anim>
+            <div class="texte">
+                <span class="sur"><i class="fas fa-id-badge"></i> Personnel administratif</span>
+                <h2>Toute l'équipe administrative, chacun avec ses accès</h2>
+                <p>La direction crée un compte pour chaque membre de l'administration et coche les domaines qu'il peut ouvrir.
+                    Chacun se connecte avec son propre e-mail et ne voit que son travail ; les actions sont tracées à son nom.</p>
+                <ul class="garde">
+                    <li><i class="fas fa-lock"></i> Paramètres, comptes et sauvegardes restent réservés au chef d'établissement.</li>
+                    <li><i class="fas fa-sliders"></i> Accès modifiables à tout moment, compte désactivable en un clic.</li>
+                </ul>
+                <button type="button" class="mt-btn" data-video="personnel"><i class="fas fa-circle-play"></i>Voir la vidéo du personnel</button>
             </div>
-        </article>
+            <div class="postes">
+                <article th:each="p : ${postes}" data-anim>
+                    <span class="ic"><i class="fas" th:classappend="${p[2]}"></i></span>
+                    <div><b th:text="${p[0]}">Secrétaire</b><span th:text="${p[1]}">Inscriptions</span></div>
+                </article>
+            </div>
+        </div>
     </section>
 
     <!-- Démarrer -->
     <section class="mt-vit-sec" id="demarrer">
-        <h2>Démarrer en quatre étapes</h2>
+        <h2 data-anim>Démarrer en quatre étapes</h2>
         <ol class="mt-vit-etapes">
-            <li><b>Configurer</b><span>La direction renseigne l'établissement, son type, l'année scolaire et le barème.</span></li>
-            <li><b>Organiser</b><span>Classes, matières, enseignants et emplois du temps ; les comptes du personnel avec leurs accès.</span></li>
-            <li><b>Inscrire</b><span>Les élèves et leurs parents reçoivent leurs identifiants ; les frais sont définis en tranches.</span></li>
-            <li><b>Vivre l'année</b><span>Appel, notes, devoirs, paiements, puis bulletins et conseils de classe à chaque période.</span></li>
+            <li data-anim><b>Configurer</b><span>La direction renseigne l'établissement, son type, l'année scolaire et le barème.</span></li>
+            <li data-anim><b>Organiser</b><span>Classes, matières, enseignants et emplois du temps ; les comptes du personnel avec leurs accès.</span></li>
+            <li data-anim><b>Inscrire</b><span>Les élèves et leurs parents reçoivent leurs identifiants ; les frais sont définis en tranches.</span></li>
+            <li data-anim><b>Vivre l'année</b><span>Appel, notes, devoirs, paiements, puis bulletins et conseils de classe à chaque période.</span></li>
         </ol>
     </section>
 
-    <section class="mt-vit-fin">
+    <section class="mt-vit-fin" data-anim>
         <h2>Vous avez déjà un compte ?</h2>
         <p>Connectez-vous avec l'e-mail et le mot de passe fournis par votre établissement.</p>
         <a class="mt-btn" th:href="${moi != null} ? @{/} : @{/login}"><th:block th:text="${moi != null} ? 'Ouvrir mon espace' : 'Se connecter'">Se connecter</th:block></a>
     </section>
 </main>
-<footer class="mt-vit-pied"><span th:text="'MonEtab · ' + (${nomEtablissement != null} ? ${nomEtablissement} : 'Smart Academy')">MonEtab</span></footer>
+<footer class="mt-vit-pied">
+    <div class="cols">
+        <div class="col marque">
+            <span class="logo"><span class="ic"><i class="fas fa-graduation-cap"></i></span>
+                <span><b th:text="${etab.nom() ?: 'Smart Academy'}">Smart Academy</b>
+                    <small th:if="${etab.sigle() != null or etab.code() != null}"
+                           th:text="${etab.sigle() != null ? etab.sigle() : ''} + ${etab.sigle() != null and etab.code() != null ? ' · ' : ''} + ${etab.code() != null ? 'Code ' + etab.code() : ''}">Sigle</small></span></span>
+            <p th:if="${etab.nom() != null}">Notre établissement suit la scolarité de ses élèves avec Smart Academy : notes, absences, emplois du temps et paiements en ligne.</p>
+            <p th:unless="${etab.nom() != null}">La gestion scolaire en ligne : direction, enseignants, parents et élèves sur les mêmes informations, à jour.</p>
+            <p class="dren" th:if="${etab.directionRegionale() != null}"><i class="fas fa-landmark"></i> <span th:text="${etab.directionRegionale()}">DRENA</span></p>
+        </div>
+        <div class="col" th:if="${etab.contact()}">
+            <h3>Nous contacter</h3>
+            <ul>
+                <li th:if="${etab.adresse() != null or etab.ville() != null}"><i class="fas fa-location-dot"></i>
+                    <span><th:block th:text="${etab.adresse()}">Adresse</th:block><br th:if="${etab.adresse() != null and etab.ville() != null}">
+                        <th:block th:text="${etab.ville() != null ? etab.ville() + (etab.pays() != null ? ', ' + etab.pays() : '') : ''}">Ville</th:block></span></li>
+                <li th:if="${etab.telephone() != null}"><i class="fas fa-phone"></i>
+                    <a th:href="'tel:' + ${#strings.replace(etab.telephone(), ' ', '')}" th:text="${etab.telephone()}">Téléphone</a></li>
+                <li th:if="${etab.email() != null}"><i class="fas fa-envelope"></i>
+                    <a th:href="'mailto:' + ${etab.email()}" th:text="${etab.email()}">E-mail</a></li>
+                <li th:if="${etab.siteWeb() != null}"><i class="fas fa-globe"></i>
+                    <a th:href="${etab.lienSite()}" target="_blank" rel="noopener" th:text="${etab.siteWeb()}">Site</a></li>
+            </ul>
+        </div>
+        <div class="col">
+            <h3>Découvrir</h3>
+            <ul class="liens">
+                <li><a href="#demo">Vidéos de démonstration</a></li>
+                <li><a href="#atouts">Fonctionnalités</a></li>
+                <li><a href="#roles">Rôles et modules</a></li>
+                <li><a href="#demarrer">Démarrer</a></li>
+            </ul>
+        </div>
+        <div class="col">
+            <h3>Espaces</h3>
+            <ul class="liens">
+                <li><a th:href="@{/login}">Se connecter</a></li>
+                <li><a th:href="@{/mot-de-passe-oublie}">Mot de passe oublié</a></li>
+            </ul>
+        </div>
+    </div>
+    <div class="bas">
+        <span th:text="'© ' + ${annee} + ' ' + ${etab.nom() ?: 'Smart Academy'}">© Smart Academy</span>
+        <span>Propulsé par <b>Smart Academy</b> · Gestion scolaire en ligne</span>
+    </div>
+</footer>
 
-<script th:inline="none">
-(function () {
-    var onglets = document.querySelectorAll('.mt-vit-onglets [data-role]');
-    onglets.forEach(function (b) {
-        b.addEventListener('click', function () {
-            onglets.forEach(function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); });
-            document.querySelectorAll('.mt-vit-role').forEach(function (p) { p.hidden = p.dataset.role !== b.dataset.role; });
-        });
-    });
-})();
-</script>
+<script th:src="@{/js/vitrine.js}" defer></script>
 </body>
 </html>

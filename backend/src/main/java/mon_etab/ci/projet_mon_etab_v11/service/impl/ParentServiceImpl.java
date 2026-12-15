@@ -105,10 +105,6 @@ public class ParentServiceImpl implements ParentService {
         // Champs spécifiques Parent
         parent.setTypeDocumentIdentite(dto.getTypeDocumentIdentite());
         parent.setNumeroDocumentIdentite(dto.getNumeroDocumentIdentite());
-        parent.setCompteBancaireId(dto.getCompteBancaireId());
-        parent.setCompteBancaireActif(dto.getCompteBancaireActif());
-        parent.setDateCreationCompteBancaire(dto.getDateCreationCompteBancaire());
-        parent.setCompteBancaireNumero(dto.getCompteBancaireNumero());
 
         return mapToDTO(parentRepository.save(parent));
     }

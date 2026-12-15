@@ -12,11 +12,13 @@ import mon_etab.ci.projet_mon_etab_v11.repository.PaiementRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Locale;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
- * Enregistre dans la scolarité un paiement Paystack réussi, une seule fois par référence,
- * qu'il arrive par le retour du parent ou par la notification de Paystack.
+ * Enregistre dans la scolarité une facture PayDunya payée, une seule fois par référence,
+ * qu'elle arrive par le retour du parent ou par la notification de PayDunya.
  */
 @Service
 @RequiredArgsConstructor
@@ -25,84 +27,83 @@ public class PaiementEnLigneService {
 
     public static final String PREFIXE = "MT-";
 
+    /** Moyens proposés au parent : code du canal PayDunya → libellé. */
+    public static final Map<String, String> CANAUX = canaux();
+
+    private static final Pattern TOKEN = Pattern.compile("[A-Za-z0-9_-]{4,80}");
+
     /** Résultat : le paiement enregistré (ou déjà enregistré), sinon la raison du refus. */
     public record Resultat(Paiement paiement, boolean nouveau, String refus) {}
 
-    private final PaystackService paystack;
     private final ScolariteService scolarite;
     private final PaiementRepository paiements;
     private final EleveRepository eleves;
     private final JournalService journal;
 
-    /** Mode de paiement de l'école selon le canal Paystack. */
+    private static Map<String, String> canaux() {
+        Map<String, String> m = new LinkedHashMap<>();
+        m.put("wave-ci", "Wave");
+        m.put("orange-money-ci", "Orange Money");
+        m.put("mtn-ci", "MTN MoMo");
+        m.put("moov-ci", "Moov Money");
+        m.put("card", "carte bancaire");
+        return java.util.Collections.unmodifiableMap(m);
+    }
+
+    public static boolean tokenValide(String token) {
+        return token != null && TOKEN.matcher(token).matches();
+    }
+
+    /** Mode de paiement de l'école selon le moyen choisi : Mobile Money pour les opérateurs, paiement en ligne pour la carte. */
     public static ModePaiement mode(String canal) {
-        return switch (canal == null ? "" : canal.toLowerCase(Locale.ROOT)) {
-            case "mobile_money" -> ModePaiement.MOBILE_MONEY;
-            case "bank", "bank_transfer", "dedicated_nuban" -> ModePaiement.VIREMENT;
-            default -> ModePaiement.BANQUE_EN_LIGNE;
-        };
+        return canal != null && CANAUX.containsKey(canal) && !"card".equals(canal) ? ModePaiement.MOBILE_MONEY : ModePaiement.BANQUE_EN_LIGNE;
     }
 
     public static String canal(String canal) {
-        return switch (canal == null ? "" : canal.toLowerCase(Locale.ROOT)) {
-            case "card" -> "carte bancaire";
-            case "mobile_money" -> "Mobile Money";
-            case "bank", "bank_transfer", "dedicated_nuban" -> "virement";
-            case "ussd" -> "USSD";
-            case "qr" -> "QR code";
-            case "" -> "paiement en ligne";
-            default -> canal;
-        };
+        return canal == null ? "paiement en ligne" : CANAUX.getOrDefault(canal, "paiement en ligne");
     }
 
     @Transactional
-    public synchronized Resultat enregistrer(PaystackService.Transaction t) {
-        if (t.reference() == null || !t.reference().startsWith(PREFIXE)) {
-            return new Resultat(null, false, "Transaction inconnue.");
+    public synchronized Resultat enregistrer(PaydunyaService.Facture f) {
+        JsonNode d = f.donnees();
+        String reference = d.path("reference").asText("");
+        if (!reference.startsWith(PREFIXE)) {
+            return new Resultat(null, false, "Paiement inconnu.");
         }
-        var deja = paiements.findFirstByReference(t.reference());
+        var deja = paiements.findFirstByReference(reference);
         if (deja.isPresent()) {
             return new Resultat(deja.get(), false, null);
         }
-        if (!t.reussie()) {
-            return new Resultat(null, false, switch (t.statut()) {
-                case "abandoned" -> "Le paiement n'a pas été terminé.";
+        if (!f.payee()) {
+            return new Resultat(null, false, switch (f.statut()) {
+                case "cancelled", "canceled" -> "Le paiement a été annulé.";
                 case "failed" -> "Le paiement a échoué.";
-                case "ongoing", "pending", "processing", "queued" -> "Le paiement est encore en cours de traitement.";
+                case "pending" -> "Le paiement n'est pas encore confirmé. S'il a été fait, il apparaîtra ici dans quelques minutes.";
                 default -> "Le paiement n'a pas abouti.";
             });
         }
-        if (!paystack.devise().equalsIgnoreCase(t.devise()) || t.montant() <= 0) {
-            log.warn("Paystack {} : devise ou montant inattendu ({} {})", t.reference(), t.montant(), t.devise());
-            return new Resultat(null, false, "Montant ou devise inattendu : contactez l'établissement.");
+        long attendu = d.path("montant").asLong(0);
+        if (f.montant() <= 0 || (attendu > 0 && attendu != f.montant())) {
+            log.warn("PayDunya {} : montant inattendu ({} au lieu de {})", reference, f.montant(), attendu);
+            return new Resultat(null, false, "Montant inattendu : contactez l'établissement.");
         }
-        JsonNode m = metadata(t.metadata());
-        long eleveId = m.path("eleveId").asLong(0);
-        long parentId = m.path("parentId").asLong(0);
-        Long fraisDemande = m.hasNonNull("fraisId") ? m.path("fraisId").asLong() : null;
+        long eleveId = d.path("eleveId").asLong(0);
+        long parentId = d.path("parentId").asLong(0);
+        Long fraisDemande = d.hasNonNull("fraisId") ? d.path("fraisId").asLong() : null;
+        String moyen = d.path("canal").asText(null);
         Eleve e = eleves.findById(eleveId).orElse(null);
         if (e == null || e.getParent() == null || e.getParent().getId() != parentId) {
-            log.warn("Paystack {} : élève {} non rattaché au parent {}", t.reference(), eleveId, parentId);
+            log.warn("PayDunya {} : élève {} non rattaché au parent {}", reference, eleveId, parentId);
             return new Resultat(null, false, "Élève introuvable pour ce paiement : contactez l'établissement.");
         }
-        String payeur = e.getParent().getPrenom() + " " + e.getParent().getNom() + " (Paystack, " + canal(t.canal()) + ")";
+        String payeur = e.getParent().getPrenom() + " " + e.getParent().getNom() + " (PayDunya, " + canal(moyen) + ")";
         // Si le frais visé n'est plus d'actualité, l'argent est reçu quand même : il est imputé sans frais précis
         Long fraisId = fraisDemande != null && scolarite.situation(e.getId()).echeances().stream().anyMatch(x -> fraisDemande.equals(x.fraisId()))
                 ? fraisDemande : null;
-        Paiement p = scolarite.encaisser(e.getId(), t.montant(), mode(t.canal()), t.reference(), fraisId, payeur, "Paystack");
-        journal.noter(DomaineJournal.FINANCES, "Paiement en ligne (Paystack)",
-                e.getPrenom() + " " + e.getNom() + " · " + p.getMontant() + " · " + p.getMode().getLibelle() + " · " + p.getNumero() + " · " + t.reference());
+        Paiement p = scolarite.encaisser(e.getId(), f.montant(), mode(moyen), reference, fraisId, payeur, "PayDunya");
+        journal.noter(DomaineJournal.FINANCES, "Paiement en ligne (PayDunya)",
+                e.getPrenom() + " " + e.getNom() + " · " + p.getMontant() + " · " + p.getMode().getLibelle() + " · " + p.getNumero()
+                        + " · " + reference + " · facture " + f.token());
         return new Resultat(p, true, null);
-    }
-
-    private JsonNode metadata(JsonNode m) {
-        if (m != null && m.isTextual()) {
-            try {
-                return paystack.lireJson(m.asText().getBytes(java.nio.charset.StandardCharsets.UTF_8));
-            } catch (RuntimeException ex) {
-                return com.fasterxml.jackson.databind.node.MissingNode.getInstance();
-            }
-        }
-        return m == null ? com.fasterxml.jackson.databind.node.MissingNode.getInstance() : m;
     }
 }

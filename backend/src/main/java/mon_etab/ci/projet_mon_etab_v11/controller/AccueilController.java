@@ -2,6 +2,7 @@ package mon_etab.ci.projet_mon_etab_v11.controller;
 
 import mon_etab.ci.projet_mon_etab_v11.dto.CoursDTO;
 import mon_etab.ci.projet_mon_etab_v11.enums.ModuleAcces;
+import mon_etab.ci.projet_mon_etab_v11.service.ParametresService;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
@@ -15,10 +16,16 @@ import java.util.List;
 @Controller
 public class AccueilController {
 
+    private final ParametresService parametres;
+
+    public AccueilController(ParametresService parametres) {
+        this.parametres = parametres;
+    }
+
     @GetMapping("/")
     public String accueil(Authentication auth, Model model) {
         if (auth == null || auth instanceof AnonymousAuthenticationToken || !auth.isAuthenticated()) {
-            return VitrineController.vitrine(model);
+            return VitrineController.vitrine(model, parametres);
         }
         return "redirect:" + espace(auth);
     }

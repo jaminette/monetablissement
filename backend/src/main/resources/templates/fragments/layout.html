@@ -71,7 +71,7 @@
     <aside class="mt-side" id="mtSide" aria-label="Menu principal">
         <a th:href="@{/}" class="mt-side-brand">
             <span class="ic"><i class="fas fa-graduation-cap"></i></span>
-            <span class="nm"><b>MonEtab</b><small th:text="${nomEtablissement != null} ? ${nomEtablissement} : 'Smart Academy'">Smart Academy</small></span>
+            <span class="nm"><b>Smart Academy</b><small th:text="${nomEtablissement != null and nomEtablissement != 'Smart Academy'} ? ${nomEtablissement} : 'Gestion scolaire'">Gestion scolaire</small></span>
         </a>
         <span class="mt-side-role" th:text="${espace == 'dirigeant'} ? (${moi != null and !moi.admin} ? 'Espace Administration' : 'Espace Direction') : (${espace == 'enseignant'} ? 'Espace Enseignant' : (${espace == 'parent'} ? 'Espace Parent' : 'Espace ' + (${libEleve != null} ? ${libEleve} : 'Élève')))">Espace Direction</span>
 

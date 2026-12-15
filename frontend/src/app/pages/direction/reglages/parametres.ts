@@ -6,7 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { Retour } from '../../../core/retour';
 import { Etablissement, PageParametres } from '../../../core/modeles';
 
-/** Paramètres de l'établissement : identité, type, coordonnées, inscription, identifiants bancaires, référentiels. */
+/** Paramètres de l'établissement : identité, type, coordonnées, inscription, référentiels. */
 @Component({
   selector: 'mt-parametres',
   imports: [FormsModule, RouterLink],

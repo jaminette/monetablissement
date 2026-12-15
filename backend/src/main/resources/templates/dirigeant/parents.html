@@ -39,7 +39,6 @@
                         <th>Enfants</th>
                         <th>Téléphone</th>
                         <th>Ville</th>
-                        <th>Compte bancaire</th>
                         <th class="act"><span class="mt-sr">Actions</span></th>
                     </tr>
                     </thead>
@@ -65,10 +64,6 @@
                         </td>
                         <td class="mt-num" th:text="${parent.telephone != null and !parent.telephone.isEmpty() ? parent.telephone : '—'}">—</td>
                         <td th:text="${parent.ville != null and !parent.ville.isEmpty() ? parent.ville : '—'}">—</td>
-                        <td>
-                            <span class="mt-pill ok" th:if="${parent.compteBancaireActif != null and parent.compteBancaireActif}"><i class="fas fa-check"></i>Actif</span>
-                            <span class="mt-pill" th:unless="${parent.compteBancaireActif != null and parent.compteBancaireActif}">Non ouvert</span>
-                        </td>
                         <td class="act">
                             <a class="mt-ib" th:href="@{'/dirigeant/parents/' + ${parent.id} + '/modifier'}" title="Modifier" aria-label="Modifier"><i class="fas fa-pen"></i></a>
                             <button type="button" class="mt-ib danger" title="Supprimer" aria-label="Supprimer"

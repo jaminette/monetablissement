@@ -146,9 +146,6 @@ public class EnseignantServiceImpl implements EnseignantService {
 
         enseignant.setTypeDocumentIdentite(dto.getTypeDocumentIdentite());
         enseignant.setNumeroDocumentIdentite(dto.getNumeroDocumentIdentite());
-        enseignant.setCompteBancaireId(dto.getCompteBancaireId());
-        enseignant.setCompteBancaireActif(dto.getCompteBancaireActif());
-        enseignant.setDateCreationCompteBancaire(dto.getDateCreationCompteBancaire());
 
         return mapToDTO(enseignantRepository.save(enseignant));
     }

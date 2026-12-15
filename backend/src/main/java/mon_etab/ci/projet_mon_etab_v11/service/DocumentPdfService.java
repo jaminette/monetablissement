@@ -582,7 +582,7 @@ public class DocumentPdfService {
     private void pied(Page p, String texte) throws IOException {
         p.trait(M, M + 8, L - M, M + 8, TRAIT);
         p.texte(M, M - 2, NORMAL, 7, GRIS, texte);
-        p.texteDroite(L - M, M - 2, NORMAL, 7, GRIS, "MonEtab");
+        p.texteDroite(L - M, M - 2, NORMAL, 7, GRIS, "Smart Academy");
     }
 
     private void champ(Page p, float x, float y, String libelle, String valeur, boolean gras) throws IOException {

@@ -61,8 +61,8 @@ public class MotDePasseOublieService {
         jetons.save(JetonReinitialisation.builder().utilisateur(u).empreinte(empreinte(jeton))
                 .creeLe(LocalDateTime.now()).expireLe(LocalDateTime.now().plusMinutes(DUREE_MINUTES)).build());
         String lien = urlSite + "/reinitialiser?jeton=" + jeton;
-        boolean parti = mail.envoyer(u.getEmail(), "MonEtab : choisir un nouveau mot de passe",
-                "Bonjour " + u.getPrenom() + ",\n\nUne demande de nouveau mot de passe a été faite pour votre compte MonEtab.\n"
+        boolean parti = mail.envoyer(u.getEmail(), "Smart Academy : choisir un nouveau mot de passe",
+                "Bonjour " + u.getPrenom() + ",\n\nUne demande de nouveau mot de passe a été faite pour votre compte Smart Academy.\n"
                         + "Pour le choisir, ouvrez ce lien (valable " + DUREE_MINUTES + " minutes, une seule fois) :\n\n" + lien
                         + "\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre mot de passe reste inchangé.");
         if (!parti) {

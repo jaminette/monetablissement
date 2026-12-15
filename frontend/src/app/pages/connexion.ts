@@ -11,7 +11,7 @@ import { Session } from '../core/session';
 <main class="mt-login">
   <section class="mt-login-side" aria-hidden="true">
     <div class="mt-brand"><span class="ic"><i class="fas fa-graduation-cap"></i></span>
-      <span>{{ session.etat()?.nomEtablissement || 'MonEtab' }}<small>Gestion scolaire et bancaire</small></span></div>
+      <span>{{ session.etat()?.nomEtablissement || 'Smart Academy' }}<small>Gestion scolaire</small></span></div>
     <ul class="mt-login-points">
       <li><i class="fas fa-user-graduate"></i>Élèves, classes, notes et absences</li>
       <li><i class="fas fa-calendar-week"></i>Emplois du temps et appel en ligne</li>
@@ -37,7 +37,7 @@ import { Session } from '../core/session';
         </form>
         <p class="mt-3 mb-0 d-flex justify-content-between">
           <a class="mt-lien-discret" href="/mot-de-passe-oublie">Mot de passe oublié ?</a>
-          <a class="mt-lien-discret" href="/">Découvrir MonEtab</a></p>
+          <a class="mt-lien-discret" href="/">Découvrir Smart Academy</a></p>
       } @else {
         <h2>Vérification</h2>
         <p class="mt-t2 mb-3">Saisissez le code à 6 chiffres envoyé à <b>{{ session.etat()?.destination }}</b>. Il est valable 10 minutes.</p>

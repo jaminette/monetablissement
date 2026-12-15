@@ -44,8 +44,6 @@
                     <div><div class="l">Date de naissance</div><div class="v" th:text="${e.dateNaissance != null ? #temporals.format(e.dateNaissance, 'dd/MM/yyyy') : '—'}">—</div></div>
                     <div><div class="l">Ville</div><div class="v" th:text="${e.ville != null ? e.ville : '—'}">—</div></div>
                     <div><div class="l">Pièce d'identité</div><div class="v" th:text="${e.typeDocumentIdentite != null ? e.typeDocumentIdentite + ' ' + (e.numeroDocumentIdentite != null ? e.numeroDocumentIdentite : '') : '—'}">—</div></div>
-                    <div><div class="l">Compte bancaire</div><div class="v mt-num" th:text="${e.compteBancaireId != null ? e.compteBancaireId : 'Non ouvert'}">—</div></div>
-                    <div><div class="l">Compte actif</div><div class="v" th:text="${e.compteBancaireActif != null and e.compteBancaireActif} ? 'Oui' : 'Non'">Non</div></div>
                 </div>
                 <p class="mt-muted mt-3 mb-0">Une information est inexacte ? Demandez sa correction à la direction.</p>
             </div>

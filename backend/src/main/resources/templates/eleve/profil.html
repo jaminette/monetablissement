@@ -29,7 +29,6 @@
                 <div><div class="l">Adresse e-mail</div><div class="v" th:text="${e.email}">eleve@etab.ci</div></div>
                 <div><div class="l">Date de naissance</div><div class="v" th:text="${e.dateNaissance != null ? #temporals.format(e.dateNaissance, 'dd/MM/yyyy') : '—'}">—</div></div>
                 <div><div class="l">Nationalité</div><div class="v" th:text="${e.nationalite != null ? e.nationalite : '—'}">—</div></div>
-                <div><div class="l">Compte bancaire</div><div class="v mt-num" th:text="${e.bankAccountNumber != null ? e.bankAccountNumber : 'Non ouvert'}">—</div></div>
             </div>
             <p class="mt-muted mt-3 mb-0">Une information est inexacte ? Signalez-la à l'administration.</p>
         </div></section>

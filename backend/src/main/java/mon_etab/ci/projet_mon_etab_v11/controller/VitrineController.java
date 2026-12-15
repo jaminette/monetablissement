@@ -1,12 +1,14 @@
 package mon_etab.ci.projet_mon_etab_v11.controller;
 
+import mon_etab.ci.projet_mon_etab_v11.entity.ParametresEtablissement;
+import mon_etab.ci.projet_mon_etab_v11.service.ParametresService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
 import java.util.List;
 
-/** Page vitrine publique : à quoi sert MonEtab, ses rôles, leurs modules et leur usage. */
+/** Page vitrine publique : à quoi sert Smart Academy, ses rôles, leurs modules et leur usage. */
 @Controller
 public class VitrineController {
 
@@ -40,7 +42,7 @@ public class VitrineController {
                             new Module("Barème et notation", "Échelle /10, /20 ou crédits LMD", "fa-ruler"),
                             new Module("Discipline", "Incidents et sanctions", "fa-scale-balanced"),
                             new Module("Cahiers de textes", "Séances et devoirs par classe", "fa-book"),
-                            new Module("Inscriptions", "Paiements en ligne à valider", "fa-file-signature"),
+                            new Module("Inscriptions", "Dossiers et frais d'inscription", "fa-file-signature"),
                             new Module("Scolarité et caisse", "Frais en tranches, reçus, relances", "fa-coins"),
                             new Module("Enseignants", "Équipe pédagogique", "fa-chalkboard-user"),
                             new Module("Vacations", "Heures des vacataires et paie", "fa-business-time"),
@@ -101,16 +103,69 @@ public class VitrineController {
                             new Module("Absences", "Absences et retards", "fa-user-clock"),
                             new Module("Ma carte scolaire", "À présenter à l'entrée", "fa-id-card"))));
 
+    /** Exemples de postes du personnel administratif : intitulé, domaines ouverts, icône. */
+    static final List<String[]> POSTES = List.of(
+            new String[]{"Secrétaire", "Inscriptions, fiches élèves, comptes parents et cartes scolaires", "fa-folder-open"},
+            new String[]{"Économe / comptable", "Encaissements, reçus, relances et journal de caisse", "fa-coins"},
+            new String[]{"Éducateur / surveillant", "Absences, discipline et cahiers de textes", "fa-scale-balanced"},
+            new String[]{"Censeur", "Emplois du temps, bulletins et conseils de classe", "fa-book-open"},
+            new String[]{"Responsable du personnel", "Enseignants et heures des vacataires", "fa-chalkboard-user"});
+
     static final List<Atout> ATOUTS = List.of(
-            new Atout("Inscriptions et dossiers", "Fiches élèves avec photo, classes, filières, cartes scolaires imprimables et paiement d'inscription en ligne.", "fa-user-graduate"),
+            new Atout("Inscriptions et dossiers", "Fiches élèves avec photo, classes, filières, comptes parents créés à l'inscription et cartes scolaires imprimables.", "fa-user-graduate"),
             new Atout("Notes et bulletins", "Barème adapté au primaire (/10), au secondaire (/20) ou au supérieur (crédits LMD), bulletins PDF et conseils de classe.", "fa-file-lines"),
-            new Atout("Scolarité et caisse", "Frais en tranches, remises, reçus numérotés, relances des retards et journal de caisse en FCFA.", "fa-coins"),
+            new Atout("Scolarité et caisse", "Frais en tranches, paiement en ligne par Mobile Money ou carte, reçus numérotés, relances et journal de caisse en FCFA.", "fa-coins"),
             new Atout("Vie scolaire", "Appel en classe, absences à justifier, cahier de textes, devoirs et discipline.", "fa-scale-balanced"),
             new Atout("Familles informées", "Notifications dans l'application, par e-mail et par SMS : absence, note, devoir, paiement, bulletin.", "fa-bell"),
-            new Atout("Personnel et vacataires", "Droits par domaine pour l'administration, heures des vacataires relevées, validées et payées.", "fa-id-badge"));
+            new Atout("Équipe administrative", "Secrétaire, économe, éducateur, censeur : chacun son compte, limité aux domaines choisis par la direction. Heures des vacataires relevées et payées.", "fa-id-badge"));
 
     /** Prépare le modèle et renvoie la vue (aussi utilisée par « / » pour un visiteur). */
-    static String vitrine(Model model) {
+    /** Vidéos de démonstration (static/videos/<code>.mp4, .vtt et .jpg), dans l'ordre de lecture. */
+    public record Video(String code, String titre, String resume, String icone, String couleur) {}
+
+    static final List<Video> VIDEOS = List.of(
+            new Video("direction", "La direction", "Configurer, inscrire, planifier, encaisser", "fa-user-tie", "#0B1F5C"),
+            new Video("personnel", "Le personnel", "Des accès sur mesure pour l'administration", "fa-id-badge", "#0E7490"),
+            new Video("enseignant", "L'enseignant", "L'appel, les notes et le cahier de textes", "fa-chalkboard-user", "#0A6FC2"),
+            new Video("parent", "Le parent", "Suivre ses enfants et payer en ligne", "fa-people-roof", "#7C5CD6"),
+            new Video("eleve", "L'élève", "Notes, emploi du temps et devoirs", "fa-user-graduate", "#0B7A5C"));
+
+    private final ParametresService parametres;
+
+    public VitrineController(ParametresService parametres) {
+        this.parametres = parametres;
+    }
+
+    /** Coordonnées publiques de l'établissement pour le pied de page (champs vides ignorés). */
+    public record Coordonnees(String nom, String sigle, String adresse, String ville, String pays, String telephone,
+                              String email, String siteWeb, String lienSite, String directionRegionale, String code) {
+        public boolean contact() { return adresse != null || ville != null || telephone != null || email != null || siteWeb != null; }
+    }
+
+    static Coordonnees coordonnees(ParametresService service) {
+        try {
+            ParametresEtablissement p = service.get();
+            String site = net(p.getSiteWeb());
+            String lien = site == null ? null : (site.matches("(?i)https?://.*") ? site : "https://" + site);
+            String nom = net(p.getNom());
+            return new Coordonnees(nom != null && !"Smart Academy".equals(nom) ? nom : null, net(p.getSigle()), net(p.getAdresse()),
+                    net(p.getVille()), net(p.getPays()), net(p.getTelephone()), net(p.getEmail()),
+                    site == null ? null : site.replaceFirst("(?i)^https?://", "").replaceFirst("/$", ""), lien,
+                    net(p.getDirectionRegionale()), net(p.getCodeEtablissement()));
+        } catch (RuntimeException e) {
+            return new Coordonnees(null, null, null, null, null, null, null, null, null, null, null);
+        }
+    }
+
+    private static String net(String v) {
+        return v == null || v.isBlank() ? null : v.strip();
+    }
+
+    static String vitrine(Model model, ParametresService service) {
+        model.addAttribute("etab", coordonnees(service));
+        model.addAttribute("annee", java.time.Year.now().getValue());
+        model.addAttribute("videos", VIDEOS);
+        model.addAttribute("postes", POSTES);
         model.addAttribute("roles", ROLES);
         model.addAttribute("atouts", ATOUTS);
         model.addAttribute("nbModules", ROLES.stream().mapToInt(r -> r.modules().size()).sum());
@@ -119,6 +174,6 @@ public class VitrineController {
 
     @GetMapping("/presentation")
     public String presentation(Model model) {
-        return vitrine(model);
+        return vitrine(model, parametres);
     }
 }

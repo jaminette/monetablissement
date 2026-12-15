@@ -2,7 +2,7 @@ import { Component, input } from '@angular/core';
 import { FormsModule, ControlContainer, NgForm } from '@angular/forms';
 import { Personne } from '../core/modeles';
 
-/** Sections communes aux fiches : identité, coordonnées, compte bancaire. */
+/** Sections communes aux fiches : identité et coordonnées. */
 @Component({
   selector: 'mt-champs-identite',
   imports: [FormsModule],

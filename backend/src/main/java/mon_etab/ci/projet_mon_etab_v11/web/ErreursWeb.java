@@ -18,9 +18,20 @@ public class ErreursWeb {
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<Map<String, String>> integrite(DataIntegrityViolationException e) {
-        log.warn("Refus d'intégrité : {}", e.getMostSpecificCause().getMessage());
-        return ResponseEntity.status(HttpStatus.CONFLICT)
-                .body(Map.of("message", "Opération impossible : cet élément est encore utilisé ailleurs (cours, notes, inscriptions…)."));
+        String cause = String.valueOf(e.getMostSpecificCause().getMessage());
+        log.warn("Refus d'intégrité : {}", cause);
+        String c = cause.toLowerCase();
+        String message;
+        if (c.contains("foreign key") || c.contains("clé étrangère") || c.contains("referential")) {
+            message = "Opération impossible : cet élément est encore utilisé ailleurs (cours, notes, inscriptions…).";
+        } else if (c.contains("unique") || c.contains("duplicate") || c.contains("dupliqu")) {
+            message = "Opération impossible : un enregistrement identique existe déjà.";
+        } else if (c.contains("check")) {
+            message = "La base de données a refusé une valeur. Redémarrez l'application pour mettre ses règles à jour, puis réessayez.";
+        } else {
+            message = "Opération impossible : la base de données a refusé l'enregistrement.";
+        }
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", message));
     }
 
     @ExceptionHandler(ResponseStatusException.class)

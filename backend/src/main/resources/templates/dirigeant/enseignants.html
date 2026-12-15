@@ -20,16 +20,7 @@
 <main class="mt-page">
     <th:block th:replace="~{fragments/layout :: flash}"></th:block>
 
-    <th:block th:if="${enseignants != null and !enseignants.empty}"
-              th:with="avecCompte=${enseignants.?[compteBancaireActif != null and compteBancaireActif].size()}">
-        <div class="mt-head">
-            <div class="mt-seg" data-mt-seg-pour="#tEns" role="group" aria-label="Filtrer par compte bancaire">
-                <button type="button" class="on" data-mt-seg="" data-mt-seg-cle="compte" aria-pressed="true">Tous <b th:text="${enseignants.size()}">0</b></button>
-                <button type="button" data-mt-seg="oui" data-mt-seg-cle="compte" aria-pressed="false">Compte actif <b th:text="${avecCompte}">0</b></button>
-                <button type="button" data-mt-seg="non" data-mt-seg-cle="compte" aria-pressed="false">Sans compte <b th:text="${enseignants.size() - avecCompte}">0</b></button>
-            </div>
-        </div>
-
+    <th:block th:if="${enseignants != null and !enseignants.empty}">
         <section class="mt-card">
             <div class="mt-scroll">
                 <table class="mt-table" id="tEns">
@@ -40,13 +31,12 @@
                         <th>Matières</th>
                         <th>Classes</th>
                         <th>Téléphone</th>
-                        <th>Compte bancaire</th>
                         <th class="act"><span class="mt-sr">Actions</span></th>
                     </tr>
                     </thead>
                     <tbody>
                     <tr th:each="ens : ${enseignants}" data-mt-ligne class="click"
-                        th:attr="data-href=@{'/dirigeant/enseignants/' + ${ens.id} + '/modifier'},data-compte=${ens.compteBancaireActif != null and ens.compteBancaireActif ? 'oui' : 'non'}">
+                        th:attr="data-href=@{'/dirigeant/enseignants/' + ${ens.id} + '/modifier'}">
                         <td>
                             <div class="mt-who">
                                 <span class="mt-av sm" th:classappend="'c' + ${ens.id % 6 + 1}"
@@ -71,10 +61,6 @@
                             </div>
                         </td>
                         <td class="mt-num" th:text="${ens.telephone != null and !ens.telephone.isEmpty() ? ens.telephone : '—'}">—</td>
-                        <td>
-                            <span class="mt-pill ok" th:if="${ens.compteBancaireActif != null and ens.compteBancaireActif}"><i class="fas fa-check"></i>Actif</span>
-                            <span class="mt-pill" th:unless="${ens.compteBancaireActif != null and ens.compteBancaireActif}">Non ouvert</span>
-                        </td>
                         <td class="act">
                             <a class="mt-ib" th:href="@{'/dirigeant/enseignants/' + ${ens.id} + '/modifier'}" title="Modifier" aria-label="Modifier"><i class="fas fa-pen"></i></a>
                             <button type="button" class="mt-ib danger" title="Supprimer" aria-label="Supprimer"

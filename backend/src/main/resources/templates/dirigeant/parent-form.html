@@ -32,7 +32,6 @@
                 <h1 th:text="${parent.prenom + ' ' + parent.nom}">Marie Dupont</h1>
                 <div class="d-flex gap-2 mt-1">
                     <span class="mt-pill info" th:text="${parent.enfants != null ? parent.enfants.size() : 0} + (${parent.enfants != null and parent.enfants.size() > 1} ? ' enfants' : ' enfant')">1 enfant</span>
-                    <span class="mt-pill ok" th:if="${parent.compteBancaireActif != null and parent.compteBancaireActif}"><i class="fas fa-building-columns"></i>Compte actif</span>
                 </div>
             </div>
         </div>
@@ -99,22 +98,6 @@
             </div>
         </section>
 
-        <section class="mt-section">
-            <h3><i class="fas fa-building-columns"></i>Compte bancaire</h3>
-            <div class="mt-fields">
-                <div class="mt-field"><label for="compteBancaireId">Identifiant du compte</label>
-                    <input type="text" class="form-control" id="compteBancaireId" name="compteBancaireId" th:value="${parent.compteBancaireId}">
-                    <div class="help" th:if="${parent.compteBancaireNumero != null}" th:text="'Numéro de compte : ' + ${parent.compteBancaireNumero}">Numéro</div></div>
-                <div class="mt-field"><label for="compteBancaireActif">Compte actif</label>
-                    <select class="form-select" id="compteBancaireActif" name="compteBancaireActif">
-                        <option value="" th:selected="${parent.compteBancaireActif == null}">Non renseigné</option>
-                        <option value="true" th:selected="${parent.compteBancaireActif == true}">Oui</option>
-                        <option value="false" th:selected="${parent.compteBancaireActif == false}">Non</option>
-                    </select></div>
-                <div class="mt-field"><label for="dateCreationCompteBancaire">Date d'ouverture</label>
-                    <input type="date" class="form-control" id="dateCreationCompteBancaire" name="dateCreationCompteBancaire" th:value="${parent.dateCreationCompteBancaire}"></div>
-            </div>
-        </section>
     </div>
 </main>
 </form>

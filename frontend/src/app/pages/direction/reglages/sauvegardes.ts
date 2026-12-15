@@ -52,9 +52,9 @@ import { Sauvegardes as Donnees } from '../../../core/modeles';
         <section class="mt-card"><div class="mt-card-h"><h2>Restaurer</h2></div>
           <div class="mt-card-b mt-t2" style="font-size:14px">
             <p>La restauration remplace toutes les données actuelles : elle se fait sur le serveur, application arrêtée.</p>
-            <ol class="ps-3"><li>Arrêter MonEtab.</li>
+            <ol class="ps-3"><li>Arrêter Smart Academy.</li>
               <li>Lancer (mot de passe de la base demandé) :<br><code style="word-break:break-all">{{ v.restauration }}</code></li>
-              <li>Redémarrer MonEtab et vérifier quelques fiches.</li></ol>
+              <li>Redémarrer Smart Academy et vérifier quelques fiches.</li></ol>
           </div></section>
       </aside>
     </div>

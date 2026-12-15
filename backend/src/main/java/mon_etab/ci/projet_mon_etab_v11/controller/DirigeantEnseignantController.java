@@ -105,9 +105,6 @@ public class DirigeantEnseignantController {
                                         @RequestParam(required = false) List<Long> classeIds,
                                         @RequestParam(required = false) String typeDocumentIdentite,
                                         @RequestParam(required = false) String numeroDocumentIdentite,
-                                        @RequestParam(required = false) String compteBancaireId,
-                                        @RequestParam(required = false, name = "compteBancaireActif") String compteBancaireActifStr,
-                                        @RequestParam(required = false, name = "dateCreationCompteBancaire") String dateCreationCompteBancaireStr,
                                         Model model) {
         try {
             // Gérer l'upload de photo
@@ -119,14 +116,6 @@ public class DirigeantEnseignantController {
             LocalDate dateNaissance = null;
             if (dateNaissanceStr != null && !dateNaissanceStr.isBlank()) {
                 dateNaissance = LocalDate.parse(dateNaissanceStr);
-            }
-            Boolean compteBancaireActif = null;
-            if (compteBancaireActifStr != null && !compteBancaireActifStr.isBlank()) {
-                compteBancaireActif = Boolean.parseBoolean(compteBancaireActifStr);
-            }
-            LocalDate dateCreationCompteBancaire = null;
-            if (dateCreationCompteBancaireStr != null && !dateCreationCompteBancaireStr.isBlank()) {
-                dateCreationCompteBancaire = LocalDate.parse(dateCreationCompteBancaireStr);
             }
             // Normaliser le sexe pour respecter la contrainte BD (M/F)
             String sexeNormalise = sexe;
@@ -164,9 +153,6 @@ public class DirigeantEnseignantController {
                     .photoPath(photoPath)
                     .typeDocumentIdentite(typeDocumentIdentite)
                     .numeroDocumentIdentite(numeroDocumentIdentite)
-                    .compteBancaireId(compteBancaireId)
-                    .compteBancaireActif(compteBancaireActif)
-                    .dateCreationCompteBancaire(dateCreationCompteBancaire)
                     .build();
                     
             // Sauvegarder l'enseignant complet avec mot de passe et rôle
@@ -227,9 +213,6 @@ public class DirigeantEnseignantController {
                                      @RequestParam(required = false) List<Long> classeIds,
                                      @RequestParam(required = false) String typeDocumentIdentite,
                                      @RequestParam(required = false) String numeroDocumentIdentite,
-                                     @RequestParam(required = false) String compteBancaireId,
-                                     @RequestParam(required = false) Boolean compteBancaireActif,
-                                     @RequestParam(required = false) LocalDate dateCreationCompteBancaire,
                                      Model model) {
         try {
             // Gérer l'upload de photo si fournie
@@ -280,12 +263,9 @@ public class DirigeantEnseignantController {
                 enseignantDTO.setMatieres(null);
             }
             
-            // Identité / Banque
+            // Identité
             enseignantDTO.setTypeDocumentIdentite(typeDocumentIdentite);
             enseignantDTO.setNumeroDocumentIdentite(numeroDocumentIdentite);
-            enseignantDTO.setCompteBancaireId(compteBancaireId);
-            enseignantDTO.setCompteBancaireActif(compteBancaireActif);
-            enseignantDTO.setDateCreationCompteBancaire(dateCreationCompteBancaire);
             
             // Mettre à jour l'enseignant
             enseignantService.updateEnseignant(id, enseignantDTO);

@@ -615,5 +615,155 @@ body.mt-vit { background: #fff; }
 .mt-vit-fin p { color: rgba(255,255,255,.8); margin: 8px 0 20px; }
 .mt-vit-fin .mt-btn { background: #fff; color: #0B1F5C !important; min-height: 46px; padding: 0 24px; }
 @media (max-width: 1120px) { .mt-vit-fin { margin: 48px 18px 0; padding: 28px 18px; } }
-.mt-vit-pied { padding: 32px 40px; text-align: center; color: var(--mt-muted); font-size: 13px; }
 .mt-lien-discret { display: block; text-align: center; font-size: 14px; font-weight: 600; }
+
+/* ── Vitrine : animations et démonstration vidéo ─────────────────────────────────────────── */
+.mt-js [data-anim] { opacity: 0; transform: translateY(18px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1); transition-delay: var(--retard, 0ms); }
+.mt-js [data-anim].vu { opacity: 1; transform: none; }
+.mt-vit-barre { transition: box-shadow .25s, padding .25s; }
+.mt-vit-barre.defile { box-shadow: 0 6px 24px rgba(16,24,40,.08); }
+.mt-vit-barre nav a { position: relative; }
+.mt-vit-barre nav a.on { color: var(--mt-pri) !important; }
+.mt-vit-barre nav a::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 2px; border-radius: 2px; background: var(--mt-pri); transform: scaleX(0); transition: transform .25s; }
+.mt-vit-barre nav a.on::after, .mt-vit-barre nav a:hover::after { transform: scaleX(1); }
+
+.mt-vit-hero { position: relative; overflow: hidden; isolation: isolate; }
+.mt-vit-hero > .tx, .mt-vit-hero > .chiffres { position: relative; z-index: 1; }
+.mt-vit-fond { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.mt-vit-fond span { position: absolute; border-radius: 50%; filter: blur(60px); opacity: .55; will-change: transform;
+    transform: translate(calc(var(--mx, 0) * 40px), calc(var(--my, 0) * 40px)); transition: transform .6s ease-out; }
+.mt-vit-fond span:nth-child(1) { width: 420px; height: 420px; left: -120px; top: -140px; background: #3B5BFF; animation: mtFlotte 14s ease-in-out infinite; }
+.mt-vit-fond span:nth-child(2) { width: 360px; height: 360px; right: 8%; top: 30%; background: #7C5CD6; animation: mtFlotte 18s ease-in-out -4s infinite reverse; }
+.mt-vit-fond span:nth-child(3) { width: 300px; height: 300px; left: 35%; bottom: -160px; background: #0E7490; animation: mtFlotte 16s ease-in-out -8s infinite; }
+@keyframes mtFlotte { 0%, 100% { translate: 0 0; } 33% { translate: 60px 30px; } 66% { translate: -40px 50px; } }
+.mt-vit-defile { margin: -4px 0 14px !important; font-size: 19px !important; color: rgba(255,255,255,.9) !important; display: flex; gap: .4em; align-items: baseline; }
+.mt-vit-defile .mots { position: relative; display: inline-block; height: 1.5em; min-width: 14em; overflow: hidden; vertical-align: bottom; }
+.mt-vit-defile .mots b { position: absolute; left: 0; top: 0; white-space: nowrap; color: #FFD666; opacity: 0; transform: translateY(100%); transition: transform .5s ease, opacity .5s ease; }
+.mt-vit-defile .mots b.on { opacity: 1; transform: none; }
+.mt-vit-defile .mots b.sort { opacity: 0; transform: translateY(-100%); }
+.mt-vit-hero .chiffres div { transition: transform .25s, background .25s; }
+.mt-vit-hero .chiffres div:hover { transform: translateY(-4px); background: rgba(255,255,255,.13); }
+.mt-vit-hero .mt-btn2 i { margin-right: 6px; }
+.mt-vit-atouts article { transition: transform .25s, box-shadow .25s, border-color .25s; }
+.mt-vit-atouts article:hover { transform: translateY(-4px); box-shadow: 0 14px 30px rgba(16,24,40,.08); border-color: color-mix(in srgb, var(--mt-pri) 30%, var(--mt-line)); }
+.mt-vit-etapes li { transition: transform .25s; }
+.mt-vit-etapes li:hover { transform: translateY(-4px); }
+
+.mt-vit-lecteur { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(260px, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 960px) { .mt-vit-lecteur { grid-template-columns: 1fr; } }
+.mt-vit-lecteur .ecran { position: relative; border-radius: 16px; overflow: hidden; background: #0B1F5C; box-shadow: 0 24px 60px rgba(11,31,92,.25); aspect-ratio: 16 / 9; }
+.mt-vit-lecteur video { display: block; width: 100%; height: 100%; object-fit: contain; background: #0B1F5C; }
+.mt-vit-lecteur video::cue { font-family: Inter, system-ui, sans-serif; font-size: 18px; line-height: 1.4; background: rgba(0,0,0,.72); color: #fff; }
+.mt-vit-lecteur .lancer { position: absolute; left: 50%; top: 50%; width: 84px; height: 84px; margin: -42px 0 0 -42px; border-radius: 50%; border: 0;
+    background: rgba(255,255,255,.94); color: var(--mt-pri); font-size: 28px; box-shadow: 0 10px 30px rgba(0,0,0,.25); transition: transform .2s, opacity .2s; }
+.mt-vit-lecteur .lancer i { margin-left: 5px; }
+.mt-vit-lecteur .lancer::before { content: ""; position: absolute; inset: -10px; border-radius: 50%; border: 2px solid rgba(255,255,255,.7); animation: mtPulse 2s ease-out infinite; }
+@keyframes mtPulse { from { transform: scale(.85); opacity: 1; } to { transform: scale(1.35); opacity: 0; } }
+.mt-vit-lecteur .lancer:hover { transform: scale(1.06); }
+.mt-vit-lecteur .ecran.joue .lancer { opacity: 0; pointer-events: none; }
+.mt-vit-lecteur .chapitres { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.mt-vit-lecteur .chapitres button { position: relative; width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center;
+    text-align: left; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--mt-line); background: #fff; overflow: hidden; transition: border-color .2s, box-shadow .2s, transform .2s; }
+.mt-vit-lecteur .chapitres button:hover { transform: translateX(3px); border-color: var(--c); }
+.mt-vit-lecteur .chapitres button.on { border-color: var(--c); box-shadow: 0 0 0 1px var(--c), 0 10px 24px rgba(16,24,40,.08); }
+.mt-vit-lecteur .chapitres .num { width: 34px; height: 34px; border-radius: 10px; display: inline-grid; place-items: center; background: color-mix(in srgb, var(--c) 12%, white);
+    color: var(--c); font-weight: 800; }
+.mt-vit-lecteur .chapitres button.on .num, .mt-vit-lecteur .chapitres button.fait .num { background: var(--c); color: #fff; }
+.mt-vit-lecteur .chapitres button.fait .num { font-size: 0; }
+.mt-vit-lecteur .chapitres button.fait .num::before { content: "\f00c"; font-family: "Font Awesome 6 Free"; font-weight: 900; font-size: 14px; }
+.mt-vit-lecteur .chapitres .tx b { display: block; font-size: 15px; color: var(--mt-ink); }
+.mt-vit-lecteur .chapitres .tx small { display: block; font-size: 13px; color: var(--mt-muted); }
+.mt-vit-lecteur .chapitres .duree { font-size: 13px; font-weight: 600; color: var(--mt-muted); font-variant-numeric: tabular-nums; }
+.mt-vit-lecteur .chapitres .barre { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: transparent; }
+.mt-vit-lecteur .chapitres .barre i { display: block; height: 100%; width: 0; background: var(--c); transition: width .25s linear; }
+.mt-vit-options { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: flex-start; margin-top: 14px; font-size: 14px; color: var(--mt-text2); }
+.mt-vit-options label { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; }
+.mt-vit-options .transcription { flex-basis: 100%; }
+.mt-vit-options summary { cursor: pointer; font-weight: 600; color: var(--mt-pri); }
+.mt-vit-options #mtTranscription { margin-top: 10px; max-height: 260px; overflow: auto; padding: 14px 16px; border-radius: 12px; background: var(--mt-panel); }
+.mt-vit-options #mtTranscription p { margin: 0 0 6px; line-height: 1.5; }
+.mt-vit-options #mtTranscription button { border: 0; background: none; padding: 0; color: var(--mt-pri); font-weight: 600; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) {
+    .mt-js [data-anim] { opacity: 1; transform: none; transition: none; }
+    .mt-vit-fond span, .mt-vit-lecteur .lancer::before { animation: none; }
+}
+
+/* ── Vitrine : rôles présentés comme une grille d'applications ───────────────────────────── */
+.mt-vit-apps-tete { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 20px; }
+.mt-vit-apps-tete h2 { margin: 0; font-size: 30px; font-weight: 800; }
+.mt-vit-apps-tete .total { font-size: 14px; color: var(--mt-text2); }
+@media (max-width: 800px) { .mt-vit-apps-tete h2 { font-size: 24px; } }
+.mt-vit-filtres { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 18px; }
+.mt-vit-filtres button { display: inline-flex; align-items: center; gap: 8px; padding: 9px 18px; border-radius: 99px; border: 1px solid #C9D2E3; background: #fff;
+    font-weight: 700; font-size: 14.5px; color: #1F2A44; transition: background .2s, border-color .2s, color .2s, transform .15s; }
+.mt-vit-filtres button:hover { border-color: var(--c); transform: translateY(-1px); }
+.mt-vit-filtres .pt { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.mt-vit-filtres button b { font-weight: 700; color: var(--mt-text2); }
+.mt-vit-filtres button.on { background: #0B1F5C; border-color: #0B1F5C; color: #fff; }
+.mt-vit-filtres button.on b { color: #fff; }
+.mt-vit-filtres button.on .pt { background: rgba(255,255,255,.6); }
+.mt-vit-qui { display: flex; align-items: center; gap: 14px; margin: -4px 0 16px; padding: 12px 16px; border-radius: 14px;
+    background: color-mix(in srgb, var(--c) 7%, white); border: 1px solid color-mix(in srgb, var(--c) 18%, white); }
+.mt-vit-qui .ic { width: 38px; height: 38px; flex: none; border-radius: 11px; display: grid; place-items: center; color: #fff; background: var(--c); }
+.mt-vit-qui b { display: block; font-size: 15px; color: var(--c); }
+.mt-vit-qui span { font-size: 14px; color: var(--mt-text2); }
+.mt-vit-apps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 1100px) { .mt-vit-apps { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 800px) { .mt-vit-apps { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .mt-vit-apps { grid-template-columns: 1fr; } }
+.mt-vit-apps .app { position: relative; display: flex; align-items: center; gap: 14px; min-width: 0; padding: 16px; border-radius: 14px; border: 1px solid #D5DCE8; background: #fff;
+    transition: border-color .2s, box-shadow .2s, transform .2s; }
+.mt-vit-apps .app[hidden] { display: none; }
+.mt-vit-apps .app:hover { border-color: color-mix(in srgb, var(--c) 45%, #D5DCE8); box-shadow: 0 10px 24px rgba(16,24,40,.08); transform: translateY(-2px); }
+.mt-vit-apps .app .ic { width: 46px; height: 46px; flex: none; border-radius: 12px; display: grid; place-items: center; color: #fff; font-size: 18px;
+    background: linear-gradient(145deg, color-mix(in srgb, var(--c) 62%, white), var(--c)); box-shadow: inset 0 1px 0 rgba(255,255,255,.25); }
+.mt-vit-apps .app .tx { min-width: 0; }
+.mt-vit-apps .app b { display: block; font-size: 15.5px; color: #12204A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mt-vit-apps .app small { display: block; margin-top: 2px; font-size: 13px; color: var(--mt-text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mt-vit-apps .app .role { position: absolute; top: 8px; right: 10px; font-size: 10.5px; font-weight: 700; color: var(--c); opacity: 0; transition: opacity .2s; }
+.mt-vit-apps .app:hover .role { opacity: .85; }
+.mt-vit-apps .app.entre { animation: mtEntre .45s cubic-bezier(.2,.7,.2,1) both; animation-delay: var(--retard, 0ms); }
+@keyframes mtEntre { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
+.mt-vit-apps-note { margin: 14px 0 0; font-size: 13px; color: var(--mt-muted); }
+@media (prefers-reduced-motion: reduce) { .mt-vit-apps .app.entre { animation: none; } }
+
+/* ── Vitrine : pied de page avec les coordonnées de l'établissement ──────────────────────── */
+.mt-vit-pied { margin-top: 72px; background: #0B1F5C; color: rgba(255,255,255,.78); font-size: 14px; }
+.mt-vit-pied .cols { max-width: 1180px; margin: 0 auto; padding: 48px 40px 32px; display: grid; grid-template-columns: 1.5fr 1.3fr 1fr 1fr; gap: 32px; }
+@media (max-width: 900px) { .mt-vit-pied .cols { grid-template-columns: 1fr 1fr; padding: 36px 22px 24px; } }
+@media (max-width: 520px) { .mt-vit-pied .cols { grid-template-columns: 1fr; } }
+.mt-vit-pied .logo { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.mt-vit-pied .logo .ic { width: 42px; height: 42px; flex: none; border-radius: 12px; display: grid; place-items: center; background: rgba(255,255,255,.12); color: #fff; font-size: 18px; }
+.mt-vit-pied .logo b { display: block; color: #fff; font-size: 17px; }
+.mt-vit-pied .logo small { display: block; font-size: 12.5px; color: rgba(255,255,255,.6); }
+.mt-vit-pied p { margin: 0 0 10px; line-height: 1.55; }
+.mt-vit-pied .dren { font-size: 13px; color: rgba(255,255,255,.65); }
+.mt-vit-pied h3 { margin: 4px 0 14px; color: #fff; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.mt-vit-pied ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 11px; }
+.mt-vit-pied li { display: flex; gap: 10px; align-items: flex-start; line-height: 1.45; overflow-wrap: anywhere; }
+.mt-vit-pied li > i { width: 16px; margin-top: 3px; color: #8FB2FF; flex: none; text-align: center; }
+.mt-vit-pied a { color: rgba(255,255,255,.88); text-decoration: none; }
+.mt-vit-pied a:hover { color: #fff; text-decoration: underline; }
+.mt-vit-pied .bas { border-top: 1px solid rgba(255,255,255,.12); max-width: 1180px; margin: 0 auto; padding: 18px 40px 26px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px; font-size: 13px; color: rgba(255,255,255,.6); }
+.mt-vit-pied .bas b { color: #fff; }
+@media (max-width: 900px) { .mt-vit-pied .bas { padding: 16px 22px 22px; } }
+
+/* ── Vitrine : équipe administrative ─────────────────────────────────────────────────────── */
+.mt-vit-equipe-cadre { display: grid; grid-template-columns: 1.05fr 1fr; gap: 36px; align-items: center; padding: 36px; border-radius: 20px;
+    background: linear-gradient(135deg, #ECFEFF 0%, #F0F9FF 60%, #fff 100%); border: 1px solid #CFEFF4; }
+@media (max-width: 900px) { .mt-vit-equipe-cadre { grid-template-columns: 1fr; padding: 24px 18px; gap: 24px; } }
+.mt-vit-equipe .sur { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: #0E7490; text-transform: uppercase; letter-spacing: .05em; }
+.mt-vit-equipe h2 { margin: 10px 0 12px; font-size: 28px; font-weight: 800; color: #12204A; }
+.mt-vit-equipe p { color: var(--mt-text2); line-height: 1.6; margin: 0 0 14px; }
+.mt-vit-equipe .garde { list-style: none; padding: 0; margin: 0 0 20px; display: grid; gap: 8px; font-size: 14px; color: #12204A; }
+.mt-vit-equipe .garde i { width: 18px; color: #0E7490; }
+.mt-vit-equipe .mt-btn { background: #0E7490; border-color: #0E7490; }
+.mt-vit-equipe .postes { display: grid; gap: 12px; }
+.mt-vit-equipe .postes article { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 14px; background: #fff; border: 1px solid #D5E7EC;
+    box-shadow: 0 4px 14px rgba(14,116,144,.06); transition: transform .2s, box-shadow .2s; }
+.mt-vit-equipe .postes article:hover { transform: translateX(4px); box-shadow: 0 8px 22px rgba(14,116,144,.12); }
+.mt-vit-equipe .postes .ic { width: 42px; height: 42px; flex: none; border-radius: 12px; display: grid; place-items: center; color: #fff;
+    background: linear-gradient(145deg, #22A3BF, #0E7490); }
+.mt-vit-equipe .postes b { display: block; font-size: 15px; color: #12204A; }
+.mt-vit-equipe .postes span { font-size: 13.5px; color: var(--mt-text2); }

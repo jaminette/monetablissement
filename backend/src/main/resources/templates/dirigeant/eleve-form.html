@@ -36,7 +36,6 @@
                 <h1 th:text="${eleve != null} ? ${eleve.prenom + ' ' + eleve.nom} : (${libEleve == 'Étudiant'} ? 'Nouvel étudiant' : 'Nouvel élève')">Nouvel élève</h1>
                 <div class="d-flex gap-2 mt-1" th:if="${eleve != null}">
                     <span class="mt-pill info" th:if="${eleve.classe != null}" th:text="${eleve.classe.nom}">6ème A</span>
-                    <span class="mt-pill ok" th:if="${eleve.bankAccountNumber != null}"><i class="fas fa-building-columns"></i>Compte ouvert</span>
                 </div>
             </div>
         </div>
@@ -162,15 +161,6 @@
                         <input type="text" class="form-control" id="parentTypeDocumentIdentite" name="parentTypeDocumentIdentite" placeholder="CNI, passeport…"></div>
                     <div class="mt-field"><label for="parentNumeroDocumentIdentite">Numéro de la pièce</label>
                         <input type="text" class="form-control" id="parentNumeroDocumentIdentite" name="parentNumeroDocumentIdentite"></div>
-                    <div class="mt-field"><label for="parentCompteBancaireId">Identifiant du compte bancaire</label>
-                        <input type="text" class="form-control" id="parentCompteBancaireId" name="parentCompteBancaireId">
-                        <div class="help">À renseigner si le parent a déjà un compte.</div></div>
-                    <div class="mt-field"><label for="parentCompteBancaireActif">Compte actif</label>
-                        <select class="form-select" id="parentCompteBancaireActif" name="parentCompteBancaireActif">
-                            <option value="">Non renseigné</option><option value="true">Oui</option><option value="false">Non</option>
-                        </select></div>
-                    <div class="mt-field"><label for="parentDateCreationCompteBancaire">Date d'ouverture du compte</label>
-                        <input type="date" class="form-control" id="parentDateCreationCompteBancaire" name="parentDateCreationCompteBancaire"></div>
                 </div>
             </div>
 

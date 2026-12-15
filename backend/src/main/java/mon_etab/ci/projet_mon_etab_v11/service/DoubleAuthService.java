@@ -73,8 +73,8 @@ public class DoubleAuthService {
     /** Crée et envoie un code ; il remplace le précédent de la même clé. */
     public Code envoyer(Utilisateur u, HttpSession session, String cle) {
         String code = String.format("%06d", HASARD.nextInt(1_000_000));
-        String texte = "Votre code de vérification MonEtab : " + code + "\nIl est valable 10 minutes. Ne le communiquez à personne.";
-        boolean parMail = mail.envoyer(u.getEmail(), "MonEtab : code de vérification " + code, texte);
+        String texte = "Votre code de vérification Smart Academy : " + code + "\nIl est valable 10 minutes. Ne le communiquez à personne.";
+        boolean parMail = mail.envoyer(u.getEmail(), "Smart Academy : code de vérification " + code, texte);
         boolean parSms = u.getTelephone() != null && !u.getTelephone().isBlank() && sms.disponible() && sms.envoyer(u.getTelephone(), texte);
         if (!parMail && !parSms) {
             // Aucun canal configuré (développement) : le code n'est visible que dans le journal du serveur

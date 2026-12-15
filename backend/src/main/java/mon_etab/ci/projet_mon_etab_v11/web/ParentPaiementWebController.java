@@ -1,11 +1,11 @@
 package mon_etab.ci.projet_mon_etab_v11.web;
 
 import lombok.RequiredArgsConstructor;
-import mon_etab.ci.projet_mon_etab_v11.entity.Eleve;
+import mon_etab.ci.projet_mon_etab_v11.entity   .Eleve;
 import mon_etab.ci.projet_mon_etab_v11.entity.Parent;
 import mon_etab.ci.projet_mon_etab_v11.repository.ParentRepository;
 import mon_etab.ci.projet_mon_etab_v11.service.PaiementEnLigneService;
-import mon_etab.ci.projet_mon_etab_v11.service.PaystackService;
+import mon_etab.ci.projet_mon_etab_v11.service.PaydunyaService;
 import mon_etab.ci.projet_mon_etab_v11.service.ScolariteService;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,10 +16,11 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.security.Principal;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** Paiement en ligne des frais de scolarité par le parent, sur la page de paiement Paystack. */
+/** Paiement en ligne des frais de scolarité par le parent, sur la page de paiement PayDunya (Mobile Money, carte). */
 @RestController
 @RequestMapping("/web-api/parent/paiements")
 @RequiredArgsConstructor
@@ -27,22 +28,24 @@ public class ParentPaiementWebController {
 
     private final ParentRepository parentRepository;
     private final ScolariteService scolarite;
-    private final PaystackService paystack;
+    private final PaydunyaService paydunya;
     private final PaiementEnLigneService enLigne;
 
-    public record Disponibilite(boolean actif) {}
-    public record Demande(Long enfantId, Long fraisId, Long montant) {}
+    public record Moyen(String code, String libelle) {}
+    public record Disponibilite(boolean actif, boolean test, List<Moyen> moyens) {}
+    public record Demande(Long enfantId, Long fraisId, Long montant, String canal) {}
     public record Redirection(String url) {}
-    public record Verification(String reference) {}
+    public record Verification(String token) {}
     public record Bilan(boolean paye, String message, Long paiementId, String numero) {}
 
     @GetMapping("/disponible")
     public Disponibilite disponible() {
-        return new Disponibilite(paystack.configure());
+        return new Disponibilite(paydunya.configure(), !paydunya.production(),
+                PaiementEnLigneService.CANAUX.entrySet().stream().map(x -> new Moyen(x.getKey(), x.getValue())).toList());
     }
 
-    /** Crée la transaction Paystack et renvoie l'adresse de la page de paiement où envoyer le parent. */
-    @PostMapping("/paystack")
+    /** Crée la facture PayDunya et renvoie l'adresse de la page de paiement où envoyer le parent. */
+    @PostMapping("/paydunya")
     @Transactional(readOnly = true)
     public Redirection payer(@RequestBody Demande d, Principal principal) {
         Parent p = moi(principal);
@@ -51,8 +54,8 @@ public class ParentPaiementWebController {
         }
         Eleve e = ParentWebController.enfants(p).stream().filter(x -> x.getId().equals(d.enfantId())).findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Cet élève n'est pas rattaché à votre compte."));
-        if (!StringUtils.hasText(p.getEmail())) {
-            throw new IllegalArgumentException("Votre compte n'a pas d'adresse e-mail : demandez à l'établissement de la renseigner.");
+        if (d.canal() == null || !PaiementEnLigneService.CANAUX.containsKey(d.canal())) {
+            throw new IllegalArgumentException("Choisissez un moyen de paiement.");
         }
         ScolariteService.Situation s = scolarite.situation(e.getId());
         long reste;
@@ -73,25 +76,40 @@ public class ParentPaiementWebController {
         }
         String reference = PaiementEnLigneService.PREFIXE + UUID.randomUUID().toString().replace("-", "").substring(0, 20).toUpperCase();
         String retour = ServletUriComponentsBuilder.fromCurrentContextPath().path("/app/parent/scolarite").build().toUriString();
-        Map<String, Object> metadata = new LinkedHashMap<>();
-        metadata.put("parentId", p.getId());
-        metadata.put("eleveId", e.getId());
+        String notification = ServletUriComponentsBuilder.fromCurrentContextPath().path("/api/paydunya/notification").build().toUriString();
+        Map<String, Object> donnees = new LinkedHashMap<>();
+        donnees.put("reference", reference);
+        donnees.put("parentId", p.getId());
+        donnees.put("eleveId", e.getId());
         if (d.fraisId() != null) {
-            metadata.put("fraisId", d.fraisId());
+            donnees.put("fraisId", d.fraisId());
         }
-        metadata.put("eleve", e.getPrenom() + " " + e.getNom());
-        return new Redirection(paystack.initialiser(p.getEmail(), d.montant(), reference, retour, metadata));
+        donnees.put("montant", d.montant());
+        donnees.put("canal", d.canal());
+        Map<String, Object> client = new LinkedHashMap<>();
+        client.put("name", p.getPrenom() + " " + p.getNom());
+        if (StringUtils.hasText(p.getEmail())) {
+            client.put("email", p.getEmail());
+        }
+        if (StringUtils.hasText(p.getTelephone())) {
+            client.put("phone", p.getTelephone());
+        }
+        String objet = d.fraisId() != null
+                ? s.echeances().stream().filter(x -> d.fraisId().equals(x.fraisId())).findFirst().map(ScolariteService.Echeance::frais).orElse("Scolarité")
+                : "Scolarité";
+        String description = objet + " · " + e.getPrenom() + " " + e.getNom() + (e.getClasse() != null ? " (" + e.getClasse().getNom() + ")" : "");
+        return new Redirection(paydunya.creerFacture(d.montant(), description, d.canal(), client, "Smart Academy", retour, notification, donnees));
     }
 
-    /** Au retour de Paystack : vérifie la transaction auprès de Paystack, puis l'enregistre (une seule fois). */
-    @PostMapping("/paystack/verifier")
+    /** Au retour de PayDunya (?token=…) : confirme la facture auprès de PayDunya, puis l'enregistre (une seule fois). */
+    @PostMapping("/paydunya/verifier")
     public Bilan verifier(@RequestBody Verification v, Principal principal) {
         Parent p = moi(principal);
-        if (v.reference() == null || !v.reference().startsWith(PaiementEnLigneService.PREFIXE) || v.reference().length() > 40) {
+        if (!PaiementEnLigneService.tokenValide(v.token())) {
             throw new IllegalArgumentException("Référence de paiement invalide.");
         }
-        PaystackService.Transaction t = paystack.verifier(v.reference());
-        long parentId = t.metadata() == null ? 0 : t.metadata().path("parentId").asLong(0);
+        PaydunyaService.Facture t = paydunya.confirmer(v.token());
+        long parentId = t.donnees().path("parentId").asLong(0);
         if (parentId != 0 && parentId != p.getId()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Ce paiement ne concerne pas votre compte.");
         }

@@ -28,7 +28,6 @@
                 <div><div class="l">Téléphone</div><div class="v" th:text="${p.telephone != null ? p.telephone : '—'}">—</div></div>
                 <div><div class="l">Profession</div><div class="v" th:text="${p.profession != null ? p.profession : '—'}">—</div></div>
                 <div><div class="l">Ville</div><div class="v" th:text="${p.ville != null ? p.ville : '—'}">—</div></div>
-                <div><div class="l">Compte bancaire</div><div class="v mt-num" th:text="${p.compteBancaireNumero != null ? p.compteBancaireNumero : (p.compteBancaireId != null ? p.compteBancaireId : 'Non ouvert')}">—</div></div>
             </div>
             <p class="mt-muted mt-3 mb-0">Une information est inexacte ? Demandez sa correction à l'établissement.</p>
         </div></section>

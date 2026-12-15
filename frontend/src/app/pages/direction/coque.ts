@@ -116,7 +116,7 @@ const RACINES = ['/direction', '/enseignant', '/parent', '/eleve', '/direction/c
 
   <aside class="mt-side" id="mtSide" aria-label="Menu principal">
     <a [routerLink]="base()" class="mt-side-brand"><span class="ic"><i class="fas fa-graduation-cap"></i></span>
-      <span class="nm"><b>MonEtab</b><small>{{ session.etat()?.nomEtablissement }}</small></span></a>
+      <span class="nm"><b>Smart Academy</b><small>{{ sousTitre() }}</small></span></a>
     <span class="mt-side-role">{{ role() }}</span>
     <nav class="mt-side-nav">
       @for (l of menu(); track l.titre) {
@@ -158,6 +158,11 @@ export class Coque {
   protected readonly base = computed(() => '/' + this.espace());
   protected readonly racines = RACINES;
   protected readonly session = inject(Session);
+  /** Nom de l'établissement sous la marque, sauf s'il n'est pas encore renseigné (nom par défaut « Smart Academy »). */
+  protected readonly sousTitre = computed(() => {
+    const nom = this.session.etat()?.nomEtablissement;
+    return nom && nom !== 'Smart Academy' ? nom : 'Gestion scolaire';
+  });
   private readonly http = inject(HttpClient);
   protected readonly moi = this.session.moi;
   protected readonly badges = signal<Record<string, number>>({});
