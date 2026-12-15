@@ -1,3 +1,4 @@
+import { MotDePasseProvisoire } from '../../../partage/mot-de-passe-provisoire';
 import { Component, inject, input, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
@@ -9,12 +10,14 @@ import { ChampsIdentite } from '../../../partage/champs-personne';
 
 @Component({
   selector: 'mt-parent-form',
-  imports: [FormsModule, RouterLink, ChampsIdentite],
+  imports: [FormsModule, RouterLink, ChampsIdentite, MotDePasseProvisoire],
   template: `
 <form (ngSubmit)="enregistrer()">
 <div class="mt-control"><div class="in">
   <div class="mt-crumbs"><a routerLink="/direction/parents">Parents</a><span class="sep">/</span><span class="cur">{{ titre() }}</span></div>
-  <div class="mt-actions ms-auto"><a routerLink="/direction/parents" class="mt-btn2">Annuler</a>
+  <div class="mt-actions ms-auto">
+    @if (p && id()) { <mt-mot-de-passe-provisoire [compte]="id()!" [nom]="p.prenom + ' ' + p.nom" /> }
+    <a routerLink="/direction/parents" class="mt-btn2">Annuler</a>
     <button type="submit" class="mt-btn" [disabled]="occupe() || !p"><i class="fas fa-floppy-disk"></i>Enregistrer</button></div>
 </div></div>
 <main class="mt-page">

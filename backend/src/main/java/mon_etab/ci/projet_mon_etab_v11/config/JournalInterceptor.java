@@ -70,7 +70,6 @@ public class JournalInterceptor implements HandlerInterceptor, WebMvcConfigurer 
         r("/dirigeant/vacations.*", P, "Relevé des vacations");
         r("/dirigeant/personnel/\\d+/mot-de-passe", C, "Mot de passe provisoire du personnel");
         r("/dirigeant/personnel.*", C, "Compte du personnel (création ou accès)");
-        r("/dirigeant/parents/\\d+/reinit-password", C, "Mot de passe d'un parent réinitialisé");
         r("/compte/mot-de-passe", C, "Changement de son mot de passe");
         r("/compte/double-auth.*", C, "Double authentification");
         r("/dirigeant/(eleves|enseignants|parents|classes|matieres|cours|filieres)/(\\d+/)?supprimer", S, "Suppression");

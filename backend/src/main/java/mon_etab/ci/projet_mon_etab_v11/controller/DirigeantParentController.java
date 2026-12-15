@@ -173,16 +173,4 @@ public class DirigeantParentController {
         }
         return supprimerParent(id);
     }
-
-    @PostMapping("/parents/{id}/reinit-password")
-    public String reinitialiserMotDePasseParent(@PathVariable Long id,
-                                               @RequestParam String nouveauMotDePasse) {
-        try {
-            // TODO: Implémenter la réinitialisation de mot de passe
-            // Pour l'instant, on fait juste un redirect avec succès
-            return Redirections.message("/dirigeant/parents", "success", "Mot de passe réinitialisé avec succès");
-        } catch (Exception e) {
-            return Redirections.message("/dirigeant/parents", "error", "Erreur lors de la réinitialisation: " + e.getMessage());
-        }
-    }
 }

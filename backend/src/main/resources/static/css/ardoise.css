@@ -237,7 +237,7 @@ body.mt .mt-login-side p { color: #D5DCF7; font-size: 17px; }
   .mt-page { padding: 16px 14px 32px; }
 }
 @media print {
-  .mt-side, .mt-topmob, .mt-side-voile { display: none !important; }
+  .mt-side, .mt-topmob, .mt-side-voile, .mt-cloche-fixe, .mt-mdp-provisoire { display: none !important; }
   body.mt:has(.mt-side) { padding-left: 0; }
 }
 

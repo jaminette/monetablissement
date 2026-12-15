@@ -65,7 +65,7 @@ import { initiales } from '../famille/outils';
         </section>
         <section class="mt-card">
           <div class="mt-card-b mt-acc-raccourcis">
-            <a href="/eleve/carte"><i class="fas fa-id-card"></i><span>Ma carte</span></a>
+            <a routerLink="/eleve/carte"><i class="fas fa-id-card"></i><span>Ma carte</span></a>
             @if (v.eleve.classe) { <a href="/eleve/certificat" target="_blank"><i class="fas fa-file-signature"></i><span>Certificat de scolarité</span></a> }
           </div>
         </section>

@@ -1,6 +1,10 @@
-# MonEtab (projet-Smartacademy v1.1)
+# Smart Academy
 
-Application Spring Boot 3.5 (Java 17) de gestion d'établissement scolaire avec intégration bancaire.
+Gestion scolaire en ligne (Spring Boot 3.5, Java 17, Angular) : direction, personnel administratif,
+enseignants, parents et élèves. Inscriptions, emplois du temps, appel, notes et bulletins,
+vie scolaire, frais de scolarité avec paiement en ligne PayDunya (Mobile Money, carte).
+
+« MonEtab » (`mon_etab`, `monetab.css`…) n'est que le nom technique du dépôt.
 
 ## Prérequis
 
@@ -16,9 +20,9 @@ frontend/   Angular : nouvelle interface, servie par le backend sous /app
 demarrer.sh Lance tout en une commande (demarrer.cmd sous Windows)
 ```
 
-La migration vers Angular se fait espace par espace. L'espace **Direction** (tableau de bord,
-élèves, journal des actions) est déjà en Angular ; les autres pages restent servies par le
-serveur en attendant, avec la même session et la même charte.
+Les cinq espaces (Direction, Personnel administratif, Enseignant, Parent, Élève) sont en Angular,
+servis sous `/app`. Les anciennes adresses du serveur (`/dirigeant/…`, `/eleve/carte`…) redirigent
+vers les pages Angular ; la page d'accueil publique (`/`) et la connexion restent en Thymeleaf.
 
 ## Configuration
 
@@ -33,9 +37,10 @@ cp backend/.env.example backend/.env   # puis remplir les valeurs
 |---|---|
 | `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | Connexion PostgreSQL |
 | `JWT_SECRET`, `JWT_BASE64_SECRET` | Signature des jetons JWT |
-| `BANK_API_EMAIL`, `BANK_API_PASSWORD` | Identifiants de l'API bancaire |
-| `BANK_TRUSTSTORE_PASSWORD` | Mot de passe de `bank-truststore.jks` |
-| `BANK_API_BASE_URL` | URL de l'API bancaire |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_EXPEDITEUR` | Envoi des e-mails (SMTP). Sans `MAIL_HOST`, aucun e-mail ne part |
+| `SMS_URL`, `SMS_TOKEN`, `SMS_EXPEDITEUR` | Passerelle SMS HTTP. Sans `SMS_URL`, aucun SMS ne part |
+| `PAYDUNYA_MODE`, `PAYDUNYA_MASTER_KEY`, `PAYDUNYA_PRIVATE_KEY`, `PAYDUNYA_TOKEN` | Paiement en ligne (`live` = production, sinon sandbox) |
+| `UPLOADS_DIR` | Dossier des photos (à placer sur un disque persistant en production) |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Compte dirigeant créé au premier démarrage (10 caractères min.) |
 | `DEMO_DATA` | `true` pour créer les comptes de démo (mot de passe `123456`) : **local uniquement** |
 | `PORT` | Port HTTP (défaut 8080) |
@@ -91,13 +96,22 @@ ou tout hébergeur Docker.
 
 **Render** : *New → Blueprint* → choisir ce dépôt. `render.yaml` crée la base PostgreSQL et le
 service web ; renseigner ensuite `JWT_BASE64_SECRET` (`openssl rand -base64 64 | tr -d '\n'`),
-`ADMIN_EMAIL`, `ADMIN_PASSWORD` et les identifiants bancaires.
+`ADMIN_EMAIL`, `ADMIN_PASSWORD`, l'envoi d'e-mails (`MAIL_*`) et les clés PayDunya.
+
+Points à prévoir en production :
+
+- **HTTPS** obligatoire (cookies sécurisés, notifications PayDunya sur
+  `https://<domaine>/api/paydunya/notification`).
+- **Photos** : `UPLOADS_DIR` (par défaut `/data/uploads` dans l'image) doit être un disque
+  persistant, sinon les photos disparaissent à chaque redéploiement.
+- **Sauvegardes** : celles du fournisseur PostgreSQL, ou `app.sauvegarde.*` (pg_dump de la même
+  version majeure que le serveur).
 
 **Docker** :
 
 ```bash
-docker build -t monetab .
-docker run -p 8080:8080 --env-file .env monetab
+docker build -t smart-academy .
+docker run -p 8080:8080 -v smart-academy-photos:/data --env-file backend/.env smart-academy
 ```
 
 ## Intégration continue

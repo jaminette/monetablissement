@@ -1,3 +1,4 @@
+import { MotDePasseProvisoire } from '../../../partage/mot-de-passe-provisoire';
 import { Component, inject, input, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
@@ -16,12 +17,14 @@ function vide(): Enseignant {
 
 @Component({
   selector: 'mt-enseignant-form',
-  imports: [FormsModule, RouterLink, ChampsIdentite],
+  imports: [FormsModule, RouterLink, ChampsIdentite, MotDePasseProvisoire],
   template: `
 <form (ngSubmit)="enregistrer()">
 <div class="mt-control"><div class="in">
   <div class="mt-crumbs"><a routerLink="/direction/enseignants">Enseignants</a><span class="sep">/</span><span class="cur">{{ id() ? titre() : 'Nouveau' }}</span></div>
-  <div class="mt-actions ms-auto"><a routerLink="/direction/enseignants" class="mt-btn2">Annuler</a>
+  <div class="mt-actions ms-auto">
+    @if (id()) { <mt-mot-de-passe-provisoire [compte]="id()!" [nom]="e.prenom + ' ' + e.nom" /> }
+    <a routerLink="/direction/enseignants" class="mt-btn2">Annuler</a>
     <button type="submit" class="mt-btn" [disabled]="occupe()"><i class="fas fa-floppy-disk"></i>{{ id() ? 'Enregistrer' : "Créer l'enseignant" }}</button></div>
 </div></div>
 <main class="mt-page">

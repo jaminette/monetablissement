@@ -7,7 +7,7 @@ databases:
 
 services:
   - type: web
-    name: monetab
+    name: smart-academy
     runtime: docker
     plan: free
     healthCheckPath: /actuator/health
@@ -29,9 +29,21 @@ services:
         sync: false
       - key: ADMIN_PASSWORD
         sync: false
-      - key: BANK_API_EMAIL
+      # Envoi des e-mails (mot de passe oublie, relances, notifications) : voir backend/.env.example
+      - key: MAIL_HOST
         sync: false
-      - key: BANK_API_PASSWORD
+      - key: MAIL_USERNAME
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false
+      # Paiement en ligne PayDunya (PAYDUNYA_MODE=live en production)
+      - key: PAYDUNYA_MODE
+        value: "test"
+      - key: PAYDUNYA_MASTER_KEY
+        sync: false
+      - key: PAYDUNYA_PRIVATE_KEY
+        sync: false
+      - key: PAYDUNYA_TOKEN
         sync: false
       - key: SWAGGER_ENABLED
         value: "false"

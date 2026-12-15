@@ -39,6 +39,9 @@ public class PhotoService {
         if (!type.startsWith("image/") || !EXTENSIONS.contains(ext)) {
             throw new IllegalArgumentException("La photo doit être une image JPG, PNG ou WebP.");
         }
+        if (!vraieImage(fichier)) {
+            throw new IllegalArgumentException("Le fichier n'est pas une image JPG, PNG ou WebP valide.");
+        }
         String nom = UUID.randomUUID() + "." + ext;
         try (InputStream in = fichier.getInputStream()) {
             Path cible = racine.resolve(dossier);
@@ -65,6 +68,22 @@ public class PhotoService {
             return null; // anciens chemins jamais écrits sur disque
         }
         return "/photos/" + photoPath;
+    }
+
+    /** Vérifie la signature du fichier (le type annoncé par le navigateur ne suffit pas). */
+    private static boolean vraieImage(MultipartFile fichier) {
+        byte[] t = new byte[12];
+        int n;
+        try (InputStream in = fichier.getInputStream()) {
+            n = in.readNBytes(t, 0, t.length);
+        } catch (IOException e) {
+            return false;
+        }
+        boolean jpeg = n >= 3 && (t[0] & 0xFF) == 0xFF && (t[1] & 0xFF) == 0xD8 && (t[2] & 0xFF) == 0xFF;
+        boolean png = n >= 8 && (t[0] & 0xFF) == 0x89 && t[1] == 'P' && t[2] == 'N' && t[3] == 'G'
+                && t[4] == 0x0D && t[5] == 0x0A && t[6] == 0x1A && t[7] == 0x0A;
+        boolean webp = n >= 12 && t[0] == 'R' && t[1] == 'I' && t[2] == 'F' && t[3] == 'F' && t[8] == 'W' && t[9] == 'E' && t[10] == 'B' && t[11] == 'P';
+        return jpeg || png || webp;
     }
 
     private static String extension(String nom) {

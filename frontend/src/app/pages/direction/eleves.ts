@@ -40,7 +40,7 @@ import { LigneEleve, Option } from '../../core/modeles';
               <td class="mt-num">{{ e.dateNaissance ? (e.dateNaissance | date: 'dd/MM/yyyy') : '—' }}</td>
               <td>{{ e.parent || '—' }}@if (e.telephoneParent) { <div class="mt-t2">{{ e.telephoneParent }}</div> }</td>
               <td class="act">
-                <a class="mt-ib" [href]="'/dirigeant/eleves/' + e.id + '/carte'" title="Carte scolaire" aria-label="Carte scolaire"><i class="fas fa-id-card"></i></a>
+                <a class="mt-ib" [routerLink]="['/direction/eleves', e.id, 'carte']" title="Carte scolaire" aria-label="Carte scolaire"><i class="fas fa-id-card"></i></a>
                 <a class="mt-ib" [routerLink]="['/direction/eleves', e.id]" title="Ouvrir la fiche" aria-label="Ouvrir la fiche"><i class="fas fa-chevron-right"></i></a>
               </td>
             </tr>

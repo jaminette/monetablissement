@@ -47,7 +47,7 @@ import { Classe, ContexteClasses } from '../../../core/modeles';
                   }
                 </div>
                 @if (c.eleves.length > 5) { <span>+{{ c.eleves.length - 5 }}</span> }
-                <a class="ms-auto" [href]="'/dirigeant/classes/' + c.id + '/cartes'" title="Imprimer les cartes de la classe"><i class="fas fa-id-card"></i> Cartes</a>
+                <a class="ms-auto" [routerLink]="['/direction/classes', c.id, 'cartes']" title="Imprimer les cartes de la classe"><i class="fas fa-id-card"></i> Cartes</a>
               } @else { <span>Classe vide</span> }
               <a [class.ms-auto]="!c.eleves.length" [href]="'/dirigeant/cours/emploi-du-temps?classeId=' + c.id">Emploi du temps <i class="fas fa-arrow-right" style="font-size:10px"></i></a>
             </div>

@@ -84,7 +84,7 @@ public class PersonnelService {
         return m == null || m.isEmpty() ? EnumSet.noneOf(ModuleAcces.class) : EnumSet.copyOf(m);
     }
 
-    static String motDePasseProvisoire() {
+    public static String motDePasseProvisoire() {
         StringBuilder b = new StringBuilder();
         for (int i = 0; i < 10; i++) {
             b.append(ALPHABET.charAt(HASARD.nextInt(ALPHABET.length())));

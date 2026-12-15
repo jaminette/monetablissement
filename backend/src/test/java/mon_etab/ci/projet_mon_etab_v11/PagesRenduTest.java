@@ -69,10 +69,6 @@ class PagesRenduTest {
 
     @ParameterizedTest(name = "{0} {1}")
     @CsvSource({
-            "admin@gmail.com, ADMIN, /dirigeant/eleves/{enfant}/carte",
-            "admin@gmail.com, ADMIN, /dirigeant/classes/{classe}/cartes",
-            "eleve@etab.ci, STUDENT, /eleve/carte",
-            "parent@etab.ci, PARENT, /parent/cartes",
             "admin@gmail.com, ADMIN, /dirigeant/dashboard",
             "admin@gmail.com, ADMIN, /dirigeant/eleves",
             "admin@gmail.com, ADMIN, /dirigeant/eleves/nouveau",

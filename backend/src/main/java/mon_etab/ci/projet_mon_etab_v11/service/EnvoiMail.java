@@ -14,19 +14,23 @@ public class EnvoiMail {
 
     private final ObjectProvider<JavaMailSender> mail;
     private final String expediteur;
+    private final boolean configure;
 
-    public EnvoiMail(ObjectProvider<JavaMailSender> mail, @Value("${app.mail.expediteur:${spring.mail.username:}}") String expediteur) {
+    public EnvoiMail(ObjectProvider<JavaMailSender> mail, @Value("${app.mail.expediteur:${spring.mail.username:}}") String expediteur,
+                     @Value("${spring.mail.host:}") String serveur) {
         this.mail = mail;
         this.expediteur = expediteur;
+        this.configure = serveur != null && !serveur.isBlank();
     }
 
+    /** Vrai si un serveur d'envoi (MAIL_HOST) est renseigné. */
     public boolean disponible() {
-        return mail.getIfAvailable() != null;
+        return configure && mail.getIfAvailable() != null;
     }
 
     /** Vrai si l'e-mail est parti. */
     public boolean envoyer(String a, String sujet, String texte) {
-        JavaMailSender envoi = mail.getIfAvailable();
+        JavaMailSender envoi = configure ? mail.getIfAvailable() : null;
         if (envoi == null || a == null || a.isBlank()) {
             return false;
         }

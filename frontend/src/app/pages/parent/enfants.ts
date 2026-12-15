@@ -12,7 +12,7 @@ import { initiales } from '../famille/outils';
   template: `
 <div class="mt-control"><div class="in">
   <div class="mt-crumbs"><span class="cur">Mes enfants</span></div>
-  @if (l()?.length) { <a href="/parent/cartes" class="mt-btn2" style="margin-left:auto"><i class="fas fa-id-card"></i>Cartes scolaires</a> }
+  @if (l()?.length) { <a routerLink="/parent/cartes" class="mt-btn2" style="margin-left:auto"><i class="fas fa-id-card"></i>Cartes scolaires</a> }
   @if (l(); as v) { <span class="mt-count">{{ v.length }} {{ v.length > 1 ? 'enfants' : 'enfant' }}</span> }
 </div></div>
 <main class="mt-page">

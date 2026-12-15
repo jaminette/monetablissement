@@ -50,7 +50,7 @@ const PARENT: Lien[] = [
   { titre: 'Tableau de bord', icone: 'fa-chart-pie', module: null, route: '/parent', href: '/parent/dashboard' },
   { groupe: 'Suivi', titre: 'Mes enfants', icone: 'fa-children', module: null, route: '/parent/enfants', href: '/parent/enfants' },
   { titre: 'Devoirs et vie scolaire', icone: 'fa-book', module: null, route: '/parent/vie-scolaire', href: '/parent/vie-scolaire' },
-  { titre: 'Cartes scolaires', icone: 'fa-id-card', module: null, href: '/parent/cartes' },
+  { titre: 'Cartes scolaires', icone: 'fa-id-card', module: null, route: '/parent/cartes', href: '/parent/cartes' },
   { groupe: 'Échanges', titre: 'Contacter', icone: 'fa-envelope', module: null, route: '/parent/contacter', href: '/parent/messages' },
   { titre: 'Rendez-vous', icone: 'fa-calendar-check', module: null, route: '/parent/rendez-vous', href: '/parent/rendez-vous' },
   { groupe: 'Paiements', titre: 'Frais de scolarité', icone: 'fa-coins', module: null, route: '/parent/scolarite', href: '/parent/scolarite' },
@@ -62,7 +62,7 @@ const ELEVE: Lien[] = [
   { titre: 'Absences', icone: 'fa-user-clock', module: null, route: '/eleve/absences', href: '/eleve/absences' },
   { titre: 'Devoirs et vie scolaire', icone: 'fa-book', module: null, route: '/eleve/vie-scolaire', href: '/eleve/vie-scolaire' },
   { titre: 'Emploi du temps', icone: 'fa-calendar-week', module: null, route: '/eleve/emploi-du-temps', href: '/eleve/emploi-du-temps' },
-  { groupe: 'Mon compte', titre: 'Ma carte', icone: 'fa-id-card', module: null, href: '/eleve/carte' },
+  { groupe: 'Mon compte', titre: 'Ma carte', icone: 'fa-id-card', module: null, route: '/eleve/carte', href: '/eleve/carte' },
 ];
 
 const MENUS: Record<string, Lien[]> = { direction: DIRECTION, enseignant: ENSEIGNANT, parent: PARENT, eleve: ELEVE };

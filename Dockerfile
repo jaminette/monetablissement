@@ -15,11 +15,12 @@ FROM eclipse-temurin:17-jre
 WORKDIR /app
 RUN useradd --system --uid 1001 app
 COPY --from=build /workspace/backend/target/*.jar app.jar
-# Certificat de l'API bancaire (bank.ssl.trust-store=file:./bank-truststore.jks)
-COPY backend/bank-truststore.jks ./
+# Photos envoyées (élèves, enseignants) : monter un volume persistant sur /data
+RUN mkdir -p /data/uploads && chown -R app /data
 USER app
 ENV PORT=8080 \
     COOKIE_SECURE=true \
+    UPLOADS_DIR=/data/uploads \
     JAVA_OPTS="-XX:MaxRAMPercentage=75"
 EXPOSE 8080
 ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar app.jar"]

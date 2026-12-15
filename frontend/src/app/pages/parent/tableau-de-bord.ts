@@ -62,7 +62,7 @@ import { initiales } from '../famille/outils';
             <div class="mt-card-b mt-acc-raccourcis">
               <a [routerLink]="'/parent/enfants/' + s.eleve.id + '/emploi-du-temps'"><i class="fas fa-calendar-week"></i><span>Emploi du temps</span></a>
               <a [routerLink]="'/parent/enfants/' + s.eleve.id + '/absences'"><i class="fas fa-user-clock"></i><span>Absences</span></a>
-              <a href="/parent/cartes"><i class="fas fa-id-card"></i><span>Carte scolaire</span></a>
+              <a routerLink="/parent/cartes"><i class="fas fa-id-card"></i><span>Carte scolaire</span></a>
               @if (s.eleve.classe) { <a [href]="'/parent/enfant/' + s.eleve.id + '/certificat'" target="_blank"><i class="fas fa-file-signature"></i><span>Certificat de scolarité</span></a> }
               <a routerLink="/parent/scolarite"><i class="fas fa-coins"></i><span>Frais de scolarité</span></a>
             </div>

@@ -1,3 +1,4 @@
+import { MotDePasseProvisoire } from '../../partage/mot-de-passe-provisoire';
 import { Component, inject, input, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
@@ -24,16 +25,17 @@ function vide(): Saisie {
 /** Fiche élève : inscription (avec parent existant, nouveau ou plus tard) et modification ; parcours des années précédentes. */
 @Component({
   selector: 'mt-eleve-form',
-  imports: [DecimalPipe, FormsModule, RouterLink],
+  imports: [DecimalPipe, FormsModule, RouterLink, MotDePasseProvisoire],
   template: `
 <form #f="ngForm" (ngSubmit)="enregistrer()">
 <div class="mt-control"><div class="in">
   <div class="mt-crumbs"><a routerLink="/direction/eleves">{{ lib() }}s</a><span class="sep">/</span><span class="cur">{{ fiche()?.prenom ?? 'Nouveau' }} {{ fiche()?.nom ?? '' }}</span></div>
   <div class="mt-actions ms-auto">
     @if (fiche(); as e) {
-      <a class="mt-btn2" [href]="'/dirigeant/eleves/' + e.id + '/carte'"><i class="fas fa-id-card"></i>Carte scolaire</a>
+      <a class="mt-btn2" [routerLink]="['/direction/eleves', e.id, 'carte']"><i class="fas fa-id-card"></i>Carte scolaire</a>
       @if (e.classeId) { <a class="mt-btn2" target="_blank" [href]="'/dirigeant/eleves/' + e.id + '/certificat'"><i class="fas fa-file-signature"></i>Certificat</a> }
       <a class="mt-btn2" [routerLink]="['/direction/scolarite/eleves', e.id]"><i class="fas fa-coins"></i>Scolarité</a>
+      <mt-mot-de-passe-provisoire [compte]="e.id" [nom]="e.prenom + ' ' + e.nom" />
     }
     <a routerLink="/direction/eleves" class="mt-btn2">Annuler</a>
     <button type="submit" class="mt-btn" [disabled]="f.invalid || occupe()">
