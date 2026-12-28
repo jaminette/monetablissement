@@ -6,14 +6,13 @@ import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Retour } from '../../core/retour';
 import { MontantPipe } from '../../core/montant';
-import { Creation, DetailEtablissement, MotDePasse, SaisieEtablissement, jour } from './modeles';
-
-interface Choix { valeur: string; libelle: string; }
+import { AbonnementEtablissement } from './abonnement-etablissement';
+import { Choix, Creation, DetailEtablissement, Formule, MotDePasse, SaisieEtablissement, jour } from './modeles';
 
 /** Fiche d'un établissement client : création (avec le compte du chef d'établissement), modification, suspension. */
 @Component({
   selector: 'mt-plateforme-etablissement',
-  imports: [FormsModule, RouterLink, DecimalPipe, MontantPipe],
+  imports: [FormsModule, RouterLink, DecimalPipe, MontantPipe, AbonnementEtablissement],
   template: `
 <form (ngSubmit)="enregistrer()">
 <div class="mt-control"><div class="in">
@@ -89,6 +88,20 @@ interface Choix { valeur: string; libelle: string; }
             <div class="mt-field"><label for="dEmail">E-mail de connexion <span class="req">*</span></label>
               <input type="email" class="form-control" id="dEmail" name="dirigeantEmail" required [(ngModel)]="s.dirigeantEmail"></div>
           </div></section>
+        <section class="mt-section"><h3><i class="fas fa-file-contract"></i>Abonnement</h3>
+          <p class="mt-muted">Facultatif : la première facture est émise dès la création. Vous pourrez aussi souscrire plus tard depuis la fiche.</p>
+          <div class="mt-fields">
+            <div class="mt-field"><label for="formule">Formule</label>
+              <select class="form-select" id="formule" name="formuleId" [(ngModel)]="s.formuleId">
+                <option [ngValue]="null">Pas encore d'abonnement</option>
+                @for (f of formules(); track f.id) { @if (f.active) { <option [ngValue]="f.id">{{ f.nom }} · {{ f.prixMensuel | montant: 'FCFA' }} / mois</option> } }
+              </select></div>
+            @if (s.formuleId) {
+              <div class="mt-field"><label for="periodicite">Périodicité</label>
+                <select class="form-select" id="periodicite" name="periodicite" [(ngModel)]="s.periodicite">
+                  <option value="MENSUEL">Mensuel</option><option value="TRIMESTRIEL">Trimestriel</option><option value="ANNUEL">Annuel</option></select></div>
+            }
+          </div></section>
       } @else if (detail(); as d) {
         <section class="mt-section"><h3><i class="fas fa-user-tie"></i>Comptes de direction</h3>
           @for (c of d.direction; track c.id) {
@@ -98,6 +111,7 @@ interface Choix { valeur: string; libelle: string; }
             </div>
           } @empty { <span class="mt-muted">Aucun compte de direction.</span> }
         </section>
+        <mt-abonnement-etablissement [etablissement]="d.etablissement.id + ''" />
       }
     </div>
   } @else { <div class="mt-chargement"><i class="fas fa-circle-notch fa-spin"></i></div> }
@@ -126,6 +140,7 @@ export class EtablissementPlateforme {
   protected readonly s = signal<SaisieEtablissement | null>(null);
   protected readonly detail = signal<DetailEtablissement | null>(null);
   protected readonly types = signal<Choix[]>([]);
+  protected readonly formules = signal<Formule[]>([]);
   protected readonly occupe = signal(false);
   protected readonly mdp = signal<MotDePasse | null>(null);
   protected readonly titre = computed(() => this.detail()?.etablissement.nom ?? (this.id() ? 'Établissement' : 'Nouvel établissement'));
@@ -142,8 +157,9 @@ export class EtablissementPlateforme {
       if (this.id()) {
         await this.charger();
       } else {
+        this.formules.set(await firstValueFrom(this.http.get<Formule[]>('/web-api/plateforme/formules')));
         this.s.set({ nom: '', code: '', ville: '', pays: 'Côte d\'Ivoire', telephone: '', email: '', type: 'SECONDAIRE',
-          dirigeantPrenom: '', dirigeantNom: '', dirigeantEmail: '' });
+          dirigeantPrenom: '', dirigeantNom: '', dirigeantEmail: '', formuleId: null, periodicite: 'MENSUEL' });
       }
     } catch (err) {
       this.retour.erreur(err);
@@ -156,7 +172,7 @@ export class EtablissementPlateforme {
     this.detail.set(d);
     const e = d.etablissement;
     this.s.set({ nom: e.nom, code: e.code, ville: e.ville ?? '', pays: e.pays ?? '', telephone: e.telephone ?? '', email: e.email ?? '',
-      type: '', dirigeantPrenom: '', dirigeantNom: '', dirigeantEmail: '' });
+      type: '', dirigeantPrenom: '', dirigeantNom: '', dirigeantEmail: '', formuleId: null, periodicite: '' });
   }
 
   protected async enregistrer() {

@@ -66,6 +66,8 @@ export const routes: Routes = [
       { path: 'etablissements', loadComponent: () => import('./pages/plateforme/etablissements').then(m => m.EtablissementsPlateforme), title: 'Établissements · Smart Academy' },
       { path: 'etablissements/nouveau', loadComponent: () => import('./pages/plateforme/etablissement-form').then(m => m.EtablissementPlateforme), title: 'Nouvel établissement · Smart Academy' },
       { path: 'etablissements/:id', loadComponent: () => import('./pages/plateforme/etablissement-form').then(m => m.EtablissementPlateforme), title: 'Établissement · Smart Academy' },
+      { path: 'factures', loadComponent: () => import('./pages/plateforme/factures').then(m => m.FacturesPlateforme), title: 'Factures · Smart Academy' },
+      { path: 'formules', loadComponent: () => import('./pages/plateforme/formules').then(m => m.FormulesPlateforme), title: 'Formules · Smart Academy' },
       { path: 'profil', loadComponent: () => import('./pages/direction/reglages/profil').then(m => m.Profil), data: { espace: 'plateforme' }, title: 'Mon profil · Smart Academy' },
     ],
   },

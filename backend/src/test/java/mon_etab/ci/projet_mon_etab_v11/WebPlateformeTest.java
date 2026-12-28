@@ -75,7 +75,8 @@ class WebPlateformeTest {
     void cycleDeVieDUnEtablissement() throws Exception {
         Connexion p = plateforme();
         JsonNode avant = lire(mvc.perform(get("/web-api/plateforme/synthese").session(p.session())).andReturn());
-        assertThat(avant.get("etablissements").asInt()).isEqualTo(1);
+        int nombre = avant.get("etablissements").asInt();
+        assertThat(nombre).isPositive();
         assertThat(avant.at("/liste/0/eleves").asLong()).isPositive(); // données de démo de l'établissement n° 1
 
         // Création : établissement + compte du chef d'établissement, mot de passe provisoire renvoyé une fois
@@ -94,7 +95,7 @@ class WebPlateformeTest {
         MvcResult doublon = mvc.perform(p.avec(post("/web-api/plateforme/etablissements"))
                 .content(saisie.replace("Lycée Moderne de Cocody", "Autre école"))).andReturn();
         assertThat(doublon.getResponse().getStatus()).isEqualTo(400);
-        assertThat(lire(mvc.perform(get("/web-api/plateforme/synthese").session(p.session())).andReturn()).get("etablissements").asInt()).isEqualTo(2);
+        assertThat(lire(mvc.perform(get("/web-api/plateforme/synthese").session(p.session())).andReturn()).get("etablissements").asInt()).isEqualTo(nombre + 1);
 
         // Le chef d'établissement se connecte : son établissement, vide, porte le nom choisi
         Connexion d = connexion("direction@lmc.ci", mdp);
@@ -132,5 +133,71 @@ class WebPlateformeTest {
         assertThat(lire(modif).get("code").asText()).isEqualTo("lmc");
         MvcResult codeInvalide = mvc.perform(p.avec(put("/web-api/plateforme/etablissements/" + id)).content("{\"nom\":\"X\",\"code\":\"Pas Bon\"}")).andReturn();
         assertThat(codeInvalide.getResponse().getStatus()).isEqualTo(400);
+    }
+
+    @Test
+    void abonnementsFacturesEtPaiements() throws Exception {
+        Connexion p = plateforme();
+        // Formule à prix fixe
+        JsonNode formule = lire(mvc.perform(p.avec(post("/web-api/plateforme/formules"))
+                .content("{\"nom\":\"Standard\",\"prixMensuel\":50000,\"description\":\"Jusqu'à 500 élèves\"}")).andReturn());
+        long fid = formule.get("id").asLong();
+
+        // Création avec abonnement trimestriel : la première période (qui commence aujourd'hui) est facturée tout de suite
+        MvcResult cree = mvc.perform(p.avec(post("/web-api/plateforme/etablissements")).content("""
+                {"nom":"Collège Les Palmiers","dirigeantPrenom":"Ali","dirigeantNom":"Diallo","dirigeantEmail":"direction@palmiers.ci",
+                 "formuleId":%d,"periodicite":"TRIMESTRIEL"}""".formatted(fid))).andReturn();
+        assertThat(cree.getResponse().getStatus()).as(cree.getResponse().getContentAsString()).isEqualTo(201);
+        long etab = lire(cree).at("/etablissement/id").asLong();
+        JsonNode abo = lire(mvc.perform(get("/web-api/plateforme/etablissements/" + etab + "/abonnement").session(p.session())).andReturn());
+        assertThat(abo.get("montantPeriode").asLong()).isEqualTo(150000);
+        JsonNode fs = lire(mvc.perform(get("/web-api/plateforme/factures").param("etablissement", "" + etab).session(p.session())).andReturn());
+        assertThat(fs.size()).isEqualTo(1);
+        JsonNode f = fs.get(0);
+        assertThat(f.get("montant").asLong()).isEqualTo(150000);
+        assertThat(f.get("statut").asText()).isEqualTo("A_PAYER");
+        assertThat(f.get("numero").asText()).startsWith("F");
+        long fac = f.get("id").asLong();
+
+        // Paiements à la main : partiel, trop élevé (refusé), solde
+        String url = "/web-api/plateforme/factures/" + fac + "/paiements";
+        JsonNode apres1 = lire(mvc.perform(p.avec(post(url)).content("{\"montant\":100000,\"mode\":\"VIREMENT\",\"reference\":\"VIR-1\"}")).andReturn());
+        assertThat(apres1.get("reste").asLong()).isEqualTo(50000);
+        assertThat(apres1.at("/paiements/0/recu").asText()).startsWith("RP");
+        assertThat(mvc.perform(p.avec(post(url)).content("{\"montant\":60000,\"mode\":\"ESPECES\"}")).andReturn().getResponse().getStatus()).isEqualTo(400);
+        JsonNode apres2 = lire(mvc.perform(p.avec(post(url)).content("{\"montant\":50000,\"mode\":\"MOBILE_MONEY\"}")).andReturn());
+        assertThat(apres2.get("statut").asText()).isEqualTo("PAYEE");
+        // Une facture réglée ne s'annule pas
+        assertThat(mvc.perform(p.avec(post("/web-api/plateforme/factures/" + fac + "/annuler")).content("{\"motif\":\"Erreur\"}"))
+                .andReturn().getResponse().getStatus()).isEqualTo(400);
+
+        // Abonnement mensuel commencé il y a 70 jours : trois périodes facturées, deux en retard
+        long autre = lire(mvc.perform(p.avec(post("/web-api/plateforme/etablissements")).content("""
+                {"nom":"École Les Manguiers","dirigeantPrenom":"Fanta","dirigeantNom":"Bamba","dirigeantEmail":"direction@manguiers.ci"}"""))
+                .andReturn()).at("/etablissement/id").asLong();
+        String debut = java.time.LocalDate.now().minusDays(70).toString();
+        mvc.perform(p.avec(put("/web-api/plateforme/etablissements/" + autre + "/abonnement"))
+                .content("{\"formuleId\":%d,\"periodicite\":\"MENSUEL\",\"dateDebut\":\"%s\"}".formatted(fid, debut))).andReturn();
+        JsonNode retard = lire(mvc.perform(get("/web-api/plateforme/factures").param("etablissement", "" + autre).session(p.session())).andReturn());
+        assertThat(retard.size()).isEqualTo(3);
+        assertThat(java.util.stream.StreamSupport.stream(retard.spliterator(), false).filter(x -> x.get("statut").asText().equals("EN_RETARD")).count()).isEqualTo(2);
+
+        JsonNode synthese = lire(mvc.perform(get("/web-api/plateforme/synthese").session(p.session())).andReturn());
+        assertThat(synthese.get("enRetard").asLong()).isEqualTo(100000);
+        assertThat(synthese.get("etablissementsEnRetard").asLong()).isEqualTo(1);
+        assertThat(synthese.get("du").asLong()).isEqualTo(150000);
+        // Rien de neuf à facturer : un second passage n'émet aucune facture en double
+        assertThat(lire(mvc.perform(get("/web-api/plateforme/factures").param("etablissement", "" + autre).session(p.session())).andReturn()).size()).isEqualTo(3);
+
+        // Annulation d'une facture impayée (motif obligatoire), résiliation
+        long aAnnuler = retard.get(0).get("id").asLong();
+        assertThat(mvc.perform(p.avec(post("/web-api/plateforme/factures/" + aAnnuler + "/annuler")).content("{}")).andReturn().getResponse().getStatus()).isEqualTo(400);
+        assertThat(lire(mvc.perform(p.avec(post("/web-api/plateforme/factures/" + aAnnuler + "/annuler")).content("{\"motif\":\"Geste commercial\"}")).andReturn())
+                .get("statut").asText()).isEqualTo("ANNULEE");
+        assertThat(lire(mvc.perform(p.avec(post("/web-api/plateforme/etablissements/" + autre + "/abonnement/resilier"))).andReturn()).get("actif").asBoolean()).isFalse();
+
+        // Les factures restent invisibles pour un chef d'établissement
+        Connexion d = connexion("admin@gmail.com", "123456");
+        assertThat(mvc.perform(get("/web-api/plateforme/factures").session(d.session())).andReturn().getResponse().getStatus()).isEqualTo(403);
     }
 }

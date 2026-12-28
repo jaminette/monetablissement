@@ -44,6 +44,8 @@ public class PlateformeService {
     private final ParametresService parametres;
     private final PasswordEncoder passwordEncoder;
     private final JournalService journal;
+    private final FacturationService facturation;
+    private final mon_etab.ci.projet_mon_etab_v11.repository.FormuleRepository formules;
 
     @PersistenceContext
     private EntityManager em;
@@ -51,17 +53,20 @@ public class PlateformeService {
     public record Ligne(Long id, String nom, String code, String ville, String pays, String telephone, String email,
                         String statut, String statutLibelle, String motifSuspension, LocalDateTime suspenduLe, LocalDateTime creeLe,
                         long eleves, long enseignants, long parents, long personnel, long encaisse, LocalDateTime derniereActivite,
-                        String dirigeant, String dirigeantEmail) {}
+                        String dirigeant, String dirigeantEmail,
+                        String formule, String periodicite, long du, long enRetard, long joursRetard) {}
 
     public record Synthese(long etablissements, long actifs, long suspendus, long eleves, long enseignants, long parents,
-                           long encaisse, long encaisse30j, List<Ligne> liste) {}
+                           long encaisse, long encaisse30j, long du, long enRetard, long etablissementsEnRetard,
+                           long sansAbonnement, List<Ligne> liste) {}
 
     public record Compte(Long id, String nom, String email) {}
 
     public record Detail(Ligne etablissement, List<Compte> direction) {}
 
     public record Saisie(String nom, String code, String ville, String pays, String telephone, String email,
-                         TypeEtablissement type, String dirigeantPrenom, String dirigeantNom, String dirigeantEmail) {}
+                         TypeEtablissement type, String dirigeantPrenom, String dirigeantNom, String dirigeantEmail,
+                         Long formuleId, mon_etab.ci.projet_mon_etab_v11.enums.Periodicite periodicite) {}
 
     public record MotDePasse(String nom, String email, String motDePasse) {}
 
@@ -70,6 +75,7 @@ public class PlateformeService {
     // ── Lecture ───────────────────────────────────────────────────────────────────────────────
 
     public Synthese synthese() {
+        facturation.generer(); // factures des périodes qui commencent bientôt
         return execution.enPlateforme(() -> {
             List<Ligne> lignes = lignes();
             LocalDateTime il30j = LocalDateTime.now().minusDays(30);
@@ -79,7 +85,8 @@ public class PlateformeService {
             return new Synthese(lignes.size(), actifs, lignes.size() - actifs,
                     lignes.stream().mapToLong(Ligne::eleves).sum(), lignes.stream().mapToLong(Ligne::enseignants).sum(),
                     lignes.stream().mapToLong(Ligne::parents).sum(), lignes.stream().mapToLong(Ligne::encaisse).sum(),
-                    encaisse30j, lignes);
+                    encaisse30j, lignes.stream().mapToLong(Ligne::du).sum(), lignes.stream().mapToLong(Ligne::enRetard).sum(),
+                    lignes.stream().filter(l -> l.enRetard() > 0).count(), lignes.stream().filter(l -> l.formule() == null).count(), lignes);
         });
     }
 
@@ -103,6 +110,7 @@ public class PlateformeService {
         for (Object[] r : em.createQuery("select j.etablissementId, max(j.quand) from JournalAction j group by j.etablissementId", Object[].class).getResultList()) {
             activite.put((Long) r[0], (LocalDateTime) r[1]);
         }
+        Map<Long, FacturationService.Situation> situations = facturation.situations();
         Map<Long, Dirigeant> premierDirigeant = new HashMap<>();
         for (Dirigeant d : em.createQuery("select d from Dirigeant d order by d.id", Dirigeant.class).getResultList()) {
             premierDirigeant.putIfAbsent(d.getEtablissementId(), d);
@@ -111,13 +119,15 @@ public class PlateformeService {
                 .sorted(Comparator.comparing(Etablissement::getId))
                 .map(e -> {
                     Dirigeant d = premierDirigeant.get(e.getId());
+                    FacturationService.Situation f = situations.getOrDefault(e.getId(), new FacturationService.Situation(null, null, 0, 0, 0));
                     StatutEtablissement s = e.getStatut() == null ? StatutEtablissement.ACTIF : e.getStatut();
                     return new Ligne(e.getId(), e.getNom(), e.getCode(), e.getVille(), e.getPays(), e.getTelephone(), e.getEmail(),
                             s.name(), s.getLibelle(), e.getMotifSuspension(), e.getSuspenduLe(), e.getCreeLe(),
                             eleves.getOrDefault(e.getId(), 0L), enseignants.getOrDefault(e.getId(), 0L),
                             parents.getOrDefault(e.getId(), 0L), personnel.getOrDefault(e.getId(), 0L),
                             encaisse.getOrDefault(e.getId(), 0L), activite.get(e.getId()),
-                            d == null ? null : nomComplet(d), d == null ? null : d.getEmail());
+                            d == null ? null : nomComplet(d), d == null ? null : d.getEmail(),
+                            f.formule(), f.periodicite(), f.du(), f.enRetard(), f.joursRetard());
                 }).toList();
     }
 
@@ -152,6 +162,9 @@ public class PlateformeService {
             if (utilisateurs.findByEmail(mail).isPresent()) {
                 throw new IllegalArgumentException("L'e-mail " + mail + " est déjà utilisé par un compte de la plateforme.");
             }
+            if (s.formuleId() != null && formules.findById(s.formuleId()).filter(mon_etab.ci.projet_mon_etab_v11.entity.Formule::isActive).isEmpty()) {
+                throw new IllegalArgumentException("Cette formule n'est pas proposée.");
+            }
             String code = StringUtils.hasText(s.code()) ? verifierCode(s.code().trim().toLowerCase(Locale.ROOT), null) : codeLibre(nom);
             Etablissement nouveau = etablissements.save(Etablissement.builder().nom(nom).code(code)
                     .ville(texte(s.ville())).pays(StringUtils.hasText(s.pays()) ? s.pays().trim() : "Côte d'Ivoire")
@@ -182,6 +195,10 @@ public class PlateformeService {
                 return null;
             });
             throw ex;
+        }
+        if (s.formuleId() != null) {
+            facturation.definirAbonnement(e.getId(), new FacturationService.SaisieAbonnement(s.formuleId(),
+                    s.periodicite() != null ? s.periodicite() : mon_etab.ci.projet_mon_etab_v11.enums.Periodicite.MENSUEL, null));
         }
         Ligne ligne = detail(e.getId()).etablissement();
         return new Creation(ligne, new MotDePasse(prenomDir + " " + nomDir, mail, mdp));

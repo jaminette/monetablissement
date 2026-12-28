@@ -25,10 +25,11 @@ import { EtablissementLigne, Synthese, jour } from './modeles';
         <button type="button" [class.on]="seg() === ''" (click)="seg.set('')" [attr.aria-pressed]="seg() === ''">Tous <b>{{ l.length }}</b></button>
         <button type="button" [class.on]="seg() === 'ACTIF'" (click)="seg.set('ACTIF')" [attr.aria-pressed]="seg() === 'ACTIF'">Actifs <b>{{ nombre('ACTIF') }}</b></button>
         <button type="button" [class.on]="seg() === 'SUSPENDU'" (click)="seg.set('SUSPENDU')" [attr.aria-pressed]="seg() === 'SUSPENDU'">Suspendus <b>{{ nombre('SUSPENDU') }}</b></button>
+        <button type="button" [class.on]="seg() === 'RETARD'" (click)="seg.set('RETARD')" [attr.aria-pressed]="seg() === 'RETARD'">En retard de paiement <b>{{ nombre('RETARD') }}</b></button>
       </div></div>
       <section class="mt-card"><div class="mt-scroll"><table class="mt-table">
         <thead><tr><th>Établissement</th><th>Chef d'établissement</th><th>État</th><th class="mt-num">Élèves</th>
-          <th class="mt-num">Enseignants</th><th class="mt-num">Encaissé</th><th>Créé le</th><th class="act"><span class="mt-sr">Actions</span></th></tr></thead>
+          <th>Abonnement</th><th class="mt-num">Dû à la plateforme</th><th>Créé le</th><th class="act"><span class="mt-sr">Actions</span></th></tr></thead>
         <tbody>
           @for (e of visibles(); track e.id) {
             <tr class="click" (click)="router.navigate(['/plateforme/etablissements', e.id])">
@@ -37,8 +38,10 @@ import { EtablissementLigne, Synthese, jour } from './modeles';
                 @else { <span class="mt-pill warn">Aucun compte</span> }</td>
               <td><span class="mt-pill" [class.ok]="e.statut === 'ACTIF'" [class.late]="e.statut === 'SUSPENDU'">{{ e.statutLibelle }}</span></td>
               <td class="mt-num">{{ e.eleves | number }}</td>
-              <td class="mt-num">{{ e.enseignants | number }}</td>
-              <td class="mt-num">{{ e.encaisse | montant: 'FCFA' }}</td>
+              <td>@if (e.formule) { {{ e.formule }} <span class="mt-t2">· {{ e.periodicite }}</span> }
+                @else { <span class="mt-pill warn">Aucun</span> }</td>
+              <td class="mt-num">@if (e.enRetard) { <span class="mt-pill late" [title]="'Retard de ' + e.joursRetard + ' jour(s)'">{{ e.enRetard | montant: 'FCFA' }} en retard</span> }
+                @else if (e.du) { {{ e.du | montant: 'FCFA' }} } @else { — }</td>
               <td>{{ jour(e.creeLe) }}</td>
               <td class="act" (click)="$event.stopPropagation()">
                 <a class="mt-ib" [routerLink]="[e.id]" title="Ouvrir" aria-label="Ouvrir"><i class="fas fa-pen"></i></a></td>
@@ -62,11 +65,11 @@ export class EtablissementsPlateforme {
   protected readonly router = inject(Router);
   protected readonly liste = signal<EtablissementLigne[] | null>(null);
   protected readonly q = signal('');
-  protected readonly seg = signal<'' | 'ACTIF' | 'SUSPENDU'>('');
+  protected readonly seg = signal<'' | 'ACTIF' | 'SUSPENDU' | 'RETARD'>('');
   protected readonly jour = jour;
   protected readonly visibles = computed(() => {
     const t = this.q().trim().toLowerCase();
-    return (this.liste() ?? []).filter(e => (this.seg() === '' || e.statut === this.seg())
+    return (this.liste() ?? []).filter(e => (this.seg() === '' || e.statut === this.seg() || (this.seg() === 'RETARD' && e.enRetard > 0))
       && (!t || [e.nom, e.code, e.ville, e.dirigeant, e.dirigeantEmail, e.email].some(x => x?.toLowerCase().includes(t))));
   });
 
@@ -78,6 +81,6 @@ export class EtablissementsPlateforme {
   }
 
   protected nombre(statut: string) {
-    return (this.liste() ?? []).filter(e => e.statut === statut).length;
+    return (this.liste() ?? []).filter(e => statut === 'RETARD' ? e.enRetard > 0 : e.statut === statut).length;
   }
 }

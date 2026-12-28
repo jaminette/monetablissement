@@ -69,6 +69,8 @@ const PLATEFORME: Lien[] = [
   { titre: 'Tableau de bord', icone: 'fa-chart-pie', module: null, route: '/plateforme' },
   { groupe: 'Clients', titre: 'Établissements', icone: 'fa-building-columns', module: null, route: '/plateforme/etablissements' },
   { titre: 'Nouvel établissement', icone: 'fa-plus', module: null, route: '/plateforme/etablissements/nouveau' },
+  { groupe: 'Abonnements', titre: 'Factures', icone: 'fa-file-invoice-dollar', module: null, route: '/plateforme/factures' },
+  { titre: 'Formules', icone: 'fa-tags', module: null, route: '/plateforme/formules' },
 ];
 
 const MENUS: Record<string, Lien[]> = { direction: DIRECTION, enseignant: ENSEIGNANT, parent: PARENT, eleve: ELEVE, plateforme: PLATEFORME };

@@ -2,6 +2,7 @@ package mon_etab.ci.projet_mon_etab_v11.web;
 
 import lombok.RequiredArgsConstructor;
 import mon_etab.ci.projet_mon_etab_v11.enums.TypeEtablissement;
+import mon_etab.ci.projet_mon_etab_v11.service.FacturationService;
 import mon_etab.ci.projet_mon_etab_v11.service.PlateformeService;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -17,6 +18,7 @@ import java.util.Map;
 public class PlateformeWebController {
 
     private final PlateformeService plateforme;
+    private final mon_etab.ci.projet_mon_etab_v11.service.FacturationService facturation;
 
     public record Choix(String valeur, String libelle) {}
 
@@ -55,6 +57,74 @@ public class PlateformeWebController {
     @PostMapping("/etablissements/{id}/reactiver")
     public PlateformeService.Ligne reactiver(@PathVariable Long id) {
         return plateforme.reactiver(id);
+    }
+
+    // ── Abonnements et facturation ───────────────────────────────────────────────────────────
+
+    @GetMapping("/formules")
+    public List<FacturationService.FormuleVue> formules() {
+        return facturation.formules();
+    }
+
+    @PostMapping("/formules")
+    @ResponseStatus(HttpStatus.CREATED)
+    public FacturationService.FormuleVue creerFormule(@RequestBody FacturationService.SaisieFormule s) {
+        return facturation.enregistrerFormule(null, s);
+    }
+
+    @PutMapping("/formules/{id}")
+    public FacturationService.FormuleVue modifierFormule(@PathVariable Long id, @RequestBody FacturationService.SaisieFormule s) {
+        return facturation.enregistrerFormule(id, s);
+    }
+
+    @GetMapping("/periodicites")
+    public List<FacturationService.Choix> periodicites() {
+        return facturation.periodicites();
+    }
+
+    @GetMapping("/modes-paiement")
+    public List<FacturationService.Choix> modesPaiement() {
+        return Arrays.stream(mon_etab.ci.projet_mon_etab_v11.enums.ModePaiement.values())
+                .filter(m -> m != mon_etab.ci.projet_mon_etab_v11.enums.ModePaiement.BANQUE_EN_LIGNE)
+                .map(m -> new FacturationService.Choix(m.name(), m.getLibelle())).toList();
+    }
+
+    /** Abonnement de l'établissement (corps vide s'il n'en a pas). */
+    @GetMapping("/etablissements/{id}/abonnement")
+    public FacturationService.AbonnementVue abonnement(@PathVariable Long id) {
+        return facturation.abonnement(id);
+    }
+
+    @PutMapping("/etablissements/{id}/abonnement")
+    public FacturationService.AbonnementVue definirAbonnement(@PathVariable Long id, @RequestBody FacturationService.SaisieAbonnement s) {
+        return facturation.definirAbonnement(id, s);
+    }
+
+    @PostMapping("/etablissements/{id}/abonnement/resilier")
+    public FacturationService.AbonnementVue resilier(@PathVariable Long id) {
+        return facturation.resilier(id);
+    }
+
+    /** Factures (toutes, ou d'un établissement) ; les périodes qui commencent bientôt sont facturées d'abord. */
+    @GetMapping("/factures")
+    public List<FacturationService.FactureVue> factures(@RequestParam(required = false) Long etablissement) {
+        facturation.generer();
+        return facturation.factures(etablissement);
+    }
+
+    @GetMapping("/factures/{id}")
+    public FacturationService.FactureVue facture(@PathVariable Long id) {
+        return facturation.facture(id);
+    }
+
+    @PostMapping("/factures/{id}/paiements")
+    public FacturationService.FactureVue payer(@PathVariable Long id, @RequestBody FacturationService.SaisiePaiement s) {
+        return facturation.payer(id, s);
+    }
+
+    @PostMapping("/factures/{id}/annuler")
+    public FacturationService.FactureVue annuler(@PathVariable Long id, @RequestBody(required = false) Map<String, String> corps) {
+        return facturation.annuler(id, corps == null ? null : corps.get("motif"));
     }
 
     @PostMapping("/etablissements/{id}/direction/{compte}/mot-de-passe")
