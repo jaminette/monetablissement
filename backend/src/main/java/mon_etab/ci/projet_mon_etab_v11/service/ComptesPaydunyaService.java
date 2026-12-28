@@ -23,12 +23,14 @@ public class ComptesPaydunyaService {
     private final PaydunyaService paydunya;
     private final ExecutionEtablissement execution;
     private final JournalService journal;
+    private final mon_etab.ci.projet_mon_etab_v11.config.Chiffrement chiffrement;
 
     /**
      * État du paiement en ligne d'un établissement. {@code source} : ETABLISSEMENT (ses clés), ENVIRONNEMENT
      * (clés du serveur, établissement n° 1) ou null (pas de paiement en ligne).
      */
-    public record Etat(boolean configure, boolean production, String source, String masterFin, String tokenFin, LocalDateTime modifieLe) {}
+    public record Etat(boolean configure, boolean production, String source, String masterFin, String tokenFin, LocalDateTime modifieLe,
+                       boolean illisible) {}
 
     public record Saisie(String masterKey, String privateKey, String token, Boolean production) {}
 
@@ -37,11 +39,17 @@ public class ComptesPaydunyaService {
             exister(etablissement);
             ComptePaydunya c = comptes.findById(etablissement).orElse(null);
             if (c != null) {
-                return new Etat(true, c.isProduction(), "ETABLISSEMENT", fin(c.getMasterKey()), fin(c.getToken()), c.getModifieLe());
+                try {
+                    return new Etat(true, c.isProduction(), "ETABLISSEMENT", fin(chiffrement.dechiffrer(c.getMasterKey())),
+                            fin(chiffrement.dechiffrer(c.getToken())), c.getModifieLe(), false);
+                } catch (IllegalStateException ex) {
+                    // Clé de chiffrement changée : les clés doivent être saisies de nouveau
+                    return new Etat(false, c.isProduction(), "ETABLISSEMENT", null, null, c.getModifieLe(), true);
+                }
             }
             PaydunyaService.Cles e = paydunya.cles(etablissement);
-            return e.completes() ? new Etat(true, e.production(), "ENVIRONNEMENT", fin(e.master()), fin(e.jeton()), null)
-                    : new Etat(false, false, null, null, null, null);
+            return e.completes() ? new Etat(true, e.production(), "ENVIRONNEMENT", fin(e.master()), fin(e.jeton()), null, false)
+                    : new Etat(false, false, null, null, null, null, false);
         });
     }
 
@@ -50,9 +58,10 @@ public class ComptesPaydunyaService {
         execution.enPlateforme(() -> {
             String nom = exister(etablissement);
             ComptePaydunya c = comptes.findById(etablissement).orElse(ComptePaydunya.builder().etablissementId(etablissement).build());
-            c.setMasterKey(valeur(s.masterKey(), c.getMasterKey(), "la clé principale"));
-            c.setPrivateKey(valeur(s.privateKey(), c.getPrivateKey(), "la clé privée"));
-            c.setToken(valeur(s.token(), c.getToken(), "le token"));
+            // Stockées chiffrées ; une valeur illisible (clé de chiffrement changée) doit être saisie de nouveau
+            c.setMasterKey(chiffrement.chiffrer(valeur(s.masterKey(), actuelle(c.getMasterKey()), "la clé principale")));
+            c.setPrivateKey(chiffrement.chiffrer(valeur(s.privateKey(), actuelle(c.getPrivateKey()), "la clé privée")));
+            c.setToken(chiffrement.chiffrer(valeur(s.token(), actuelle(c.getToken()), "le token")));
             c.setProduction(Boolean.TRUE.equals(s.production()));
             c.setModifieLe(LocalDateTime.now());
             comptes.save(c);
@@ -72,6 +81,14 @@ public class ComptesPaydunyaService {
             return null;
         });
         return etat(etablissement);
+    }
+
+    private String actuelle(String stockee) {
+        try {
+            return chiffrement.dechiffrer(stockee);
+        } catch (IllegalStateException e) {
+            return null;
+        }
     }
 
     private String exister(Long etablissement) {

@@ -55,6 +55,7 @@ public class PaydunyaService {
     private final ObjectMapper json;
     private final org.springframework.jdbc.core.JdbcTemplate jdbc;
     private final SimpleClientHttpRequestFactory fabrique;
+    private final mon_etab.ci.projet_mon_etab_v11.config.Chiffrement chiffrement;
 
     @org.springframework.beans.factory.annotation.Autowired
     public PaydunyaService(@Value("${paydunya.master-key:}") String master,
@@ -63,7 +64,9 @@ public class PaydunyaService {
                            @Value("${paydunya.mode:test}") String mode,
                            @Value("${paydunya.base-url:https://app.paydunya.com}") String url,
                            ObjectMapper json,
-                           org.springframework.beans.factory.ObjectProvider<org.springframework.jdbc.core.JdbcTemplate> jdbc) {
+                           org.springframework.beans.factory.ObjectProvider<org.springframework.jdbc.core.JdbcTemplate> jdbc,
+                           mon_etab.ci.projet_mon_etab_v11.config.Chiffrement chiffrement) {
+        this.chiffrement = chiffrement;
         this.environnement = new Cles(master == null ? "" : master.trim(), cle == null ? "" : cle.trim(),
                 jeton == null ? "" : jeton.trim(), "live".equalsIgnoreCase(mode == null ? "" : mode.trim()));
         this.url = url;
@@ -76,7 +79,7 @@ public class PaydunyaService {
 
     /** Sans base (tests unitaires) : seules les clés de l'environnement. */
     public PaydunyaService(String master, String cle, String jeton, String mode, String url, ObjectMapper json) {
-        this(master, cle, jeton, mode, url, json, null);
+        this(master, cle, jeton, mode, url, json, null, null);
     }
 
     /** Clés de l'établissement courant. */
@@ -93,9 +96,7 @@ public class PaydunyaService {
             var lignes = jdbc.queryForList("select master_key, private_key, token, production from comptes_paydunya where etablissement_id = ?",
                     etablissement);
             if (!lignes.isEmpty()) {
-                var l = lignes.get(0);
-                return new Cles((String) l.get("master_key"), (String) l.get("private_key"), (String) l.get("token"),
-                        Boolean.TRUE.equals(l.get("production")));
+                return lire(lignes.get(0));
             }
         }
         return etablissement == 1L ? environnement : AUCUNE;
@@ -172,13 +173,28 @@ public class PaydunyaService {
         }
         if (jdbc != null) {
             for (var l : jdbc.queryForList("select etablissement_id, master_key, private_key, token, production from comptes_paydunya")) {
-                Cles c = new Cles((String) l.get("master_key"), (String) l.get("private_key"), (String) l.get("token"), Boolean.TRUE.equals(l.get("production")));
+                Cles c = lire(l);
                 if (correspond(c, empreinte)) {
                     return ((Number) l.get("etablissement_id")).longValue();
                 }
             }
         }
         return cles(1L) == environnement && correspond(environnement, empreinte) ? 1L : null;
+    }
+
+    /** Clés d'une ligne de comptes_paydunya, déchiffrées (aucune si elles sont illisibles : clé de chiffrement changée). */
+    private Cles lire(Map<String, Object> l) {
+        try {
+            return new Cles(clair((String) l.get("master_key")), clair((String) l.get("private_key")), clair((String) l.get("token")),
+                    Boolean.TRUE.equals(l.get("production")));
+        } catch (IllegalStateException e) {
+            log.error("Clés PayDunya de l'établissement {} illisibles : {}", l.get("etablissement_id"), e.getMessage());
+            return AUCUNE;
+        }
+    }
+
+    private String clair(String v) {
+        return chiffrement == null ? v : chiffrement.dechiffrer(v);
     }
 
     private static boolean correspond(Cles c, String empreinte) {

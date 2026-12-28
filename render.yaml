@@ -37,6 +37,9 @@ services:
       # Coordonnees imprimees sur les factures d'abonnement (separees par |) ; FACTURATION_EMETTEUR et FACTURATION_DELAI_JOURS facultatifs
       - key: FACTURATION_COORDONNEES
         sync: false
+      # Chiffrement des cles PayDunya en base : generee une fois par Render, ne plus la changer ensuite
+      - key: CHIFFREMENT_CLE
+        generateValue: true
       # Envoi des e-mails (mot de passe oublie, relances, notifications) : voir backend/.env.example
       - key: MAIL_HOST
         sync: false

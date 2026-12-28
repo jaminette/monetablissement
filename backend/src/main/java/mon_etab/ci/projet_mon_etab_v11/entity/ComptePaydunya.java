@@ -23,13 +23,13 @@ public class ComptePaydunya {
     @Column(name = "etablissement_id")
     private Long etablissementId;
 
-    @Column(name = "master_key", nullable = false, length = 200)
+    @Column(name = "master_key", nullable = false, length = 400)
     private String masterKey;
 
-    @Column(name = "private_key", nullable = false, length = 200)
+    @Column(name = "private_key", nullable = false, length = 400)
     private String privateKey;
 
-    @Column(nullable = false, length = 200)
+    @Column(nullable = false, length = 400)
     private String token;
 
     /** Production (live) ou test (sandbox). */

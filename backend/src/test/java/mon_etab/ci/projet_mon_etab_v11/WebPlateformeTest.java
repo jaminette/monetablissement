@@ -39,6 +39,8 @@ class WebPlateformeTest {
     @Autowired PasswordEncoder encodeur;
     @MockitoBean EnvoiMail mail;
     @Autowired mon_etab.ci.projet_mon_etab_v11.service.PaydunyaService paydunya;
+    @Autowired org.springframework.jdbc.core.JdbcTemplate jdbc;
+    @Autowired mon_etab.ci.projet_mon_etab_v11.config.etablissement.MigrationSecrets migrationSecrets;
 
     /** Session connectée et son jeton CSRF. */
     private record Connexion(MockHttpSession session, String entete, String jeton, int statut, JsonNode corps) {
@@ -265,6 +267,27 @@ class WebPlateformeTest {
         assertThat(paydunya.etablissementDeNotification(empreinte)).isEqualTo(id);
         assertThat(paydunya.etablissementDeNotification("autre")).isNull();
         assertThat(paydunya.cles(1L).completes()).isFalse(); // l'établissement n° 1 n'utilise pas les clés d'Horizon
+        // Stockées chiffrées en base
+        var stockees = jdbc.queryForMap("select master_key, private_key, token from comptes_paydunya where etablissement_id = ?", id);
+        assertThat(stockees.values()).allSatisfy(x -> assertThat((String) x).startsWith("v1:").doesNotContain("horizon").doesNotContain("TK-"));
+        // Des clés d'avant le chiffrement (en clair) sont chiffrées au démarrage, et restent utilisables
+        jdbc.update("update comptes_paydunya set master_key = 'MK-clair-1', private_key = 'PK-clair', token = 'TK-clair' where etablissement_id = ?", id);
+        assertThat(paydunya.cles(id).master()).isEqualTo("MK-clair-1");
+        migrationSecrets.migrer();
+        assertThat(jdbc.queryForObject("select master_key from comptes_paydunya where etablissement_id = ?", String.class, id)).startsWith("v1:");
+        assertThat(paydunya.cles(id).master()).isEqualTo("MK-clair-1");
+        // Valeur chiffrée avec une autre clé (clé de chiffrement changée) : signalée, plus utilisée
+        String autreCle = new mon_etab.ci.projet_mon_etab_v11.config.Chiffrement("une-tout-autre-cle-de-chiffrement-1234567", "").chiffrer("MK-x");
+        jdbc.update("update comptes_paydunya set master_key = ? where etablissement_id = ?", autreCle, id);
+        assertThat(paydunya.cles(id).completes()).isFalse();
+        JsonNode illisible = lire(mvc.perform(get(url).session(p.session())).andReturn());
+        assertThat(illisible.get("illisible").asBoolean()).isTrue();
+        assertThat(illisible.get("configure").asBoolean()).isFalse();
+        // Nouvelle saisie : la clé illisible doit être fournie
+        assertThat(mvc.perform(p.avec(put(url)).content("{\"masterKey\":\"\",\"privateKey\":\"\",\"token\":\"\"}")).andReturn().getResponse().getStatus()).isEqualTo(400);
+        mvc.perform(p.avec(put(url)).content("{\"masterKey\":\"MK-horizon-1234\",\"privateKey\":\"\",\"token\":\"\"}")).andReturn();
+        assertThat(paydunya.cles(id).completes()).isTrue();
+        assertThat(paydunya.cles(id).cle()).isEqualTo("PK-clair");
 
         // Abonnement vu par la direction, factures en PDF ; jamais celles d'un autre établissement
         long fid = lire(mvc.perform(p.avec(post("/web-api/plateforme/formules")).content("{\"nom\":\"Essentiel\",\"prixMensuel\":30000}")).andReturn()).get("id").asLong();
