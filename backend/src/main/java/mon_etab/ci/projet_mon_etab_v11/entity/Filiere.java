@@ -13,7 +13,7 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Filiere {
+public class Filiere extends RattacheEtablissement {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

@@ -13,7 +13,7 @@ import java.time.OffsetDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class ParametresEtablissement {
+public class ParametresEtablissement extends RattacheEtablissement {
 
     @Id
     private Long id;

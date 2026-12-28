@@ -14,7 +14,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class SeanceCahier {
+public class SeanceCahier extends RattacheEtablissement {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

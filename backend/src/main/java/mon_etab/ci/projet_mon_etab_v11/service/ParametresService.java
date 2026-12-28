@@ -17,17 +17,37 @@ import java.time.LocalDate;
  */
 @Service
 @RequiredArgsConstructor
+@Transactional // la session (et donc l'établissement) est celle de la transaction
 public class ParametresService {
 
-    static final long ID = 1L;
-
     private final ParametresEtablissementRepository repository;
+
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager em;
+
+    /**
+     * Établissement de la session Hibernate en cours (et non celui de l'utilisateur, qui peut différer si la
+     * session a été ouverte avant la connexion) : chaque établissement a sa fiche, d'identifiant égal au sien.
+     */
+    private Long etablissement() {
+        Object id = em.unwrap(org.hibernate.Session.class).getTenantIdentifierValue();
+        return id instanceof Long l ? l : null;
+    }
 
     /** Paramètres enregistrés (jamais null : une fiche vide est créée au premier appel). */
     @Transactional
     public ParametresEtablissement get() {
-        return repository.findById(ID).orElseGet(() -> repository.save(ParametresEtablissement.builder()
-                .id(ID)
+        Long id = etablissement();
+        if (!mon_etab.ci.projet_mon_etab_v11.config.etablissement.EtablissementCourant.reel(id)) {
+            // Plateforme ou contexte sans établissement : valeurs par défaut, rien n'est enregistré
+            return ParametresEtablissement.builder()
+                    .anneeScolaire(anneeScolaireCourante())
+                    .devise("XOF")
+                    .pays("Côte d'Ivoire")
+                    .build();
+        }
+        return repository.findById(id).orElseGet(() -> repository.save(ParametresEtablissement.builder()
+                .id(id)
                 .anneeScolaire(anneeScolaireCourante())
                 .devise("XOF")
                 .pays("Côte d'Ivoire")
@@ -36,7 +56,12 @@ public class ParametresService {
 
     @Transactional
     public ParametresEtablissement enregistrer(ParametresEtablissement saisie) {
-        saisie.setId(ID);
+        Long id = etablissement();
+        if (!mon_etab.ci.projet_mon_etab_v11.config.etablissement.EtablissementCourant.reel(id)) {
+            throw new IllegalStateException("Aucun établissement : paramètres non enregistrables");
+        }
+        saisie.setId(id);
+        saisie.setEtablissementId(id);
         return repository.save(saisie);
     }
 

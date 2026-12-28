@@ -23,6 +23,8 @@ public class Dirigeant extends Utilisateur {
 @Setter
 @NoArgsConstructor  // indispensable pour JPA
 @SuperBuilder       // builder compatible avec la superclasse
+@org.hibernate.annotations.Filter(name = Utilisateur.FILTRE, condition = Utilisateur.CONDITION, deduceAliasInjectionPoints = false,
+        aliases = @org.hibernate.annotations.SqlFragmentAlias(alias = "t", table = "dirigeant"))
 public class Dirigeant extends Utilisateur {
     // Accès aux statistiques via les services
 }

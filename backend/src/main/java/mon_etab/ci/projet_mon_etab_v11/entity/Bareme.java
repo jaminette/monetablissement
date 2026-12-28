@@ -16,7 +16,7 @@ import mon_etab.ci.projet_mon_etab_v11.enums.SystemeNotation;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Bareme {
+public class Bareme extends RattacheEtablissement {
     @Id
     private Long id;
 

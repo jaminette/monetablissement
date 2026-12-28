@@ -33,6 +33,7 @@ public class AccueilController {
     /** Première page de l'espace de la personne connectée. */
     static String espace(Authentication auth) {
         var droits = auth.getAuthorities().stream().map(a -> a.getAuthority()).toList();
+        if (droits.contains("ROLE_SUPER_ADMIN")) return "/app/plateforme"; // back-office des établissements
         if (droits.contains("ROLE_ADMIN")) return "/app/direction"; // espace Direction en Angular
         if (droits.contains("ROLE_TEACHER")) return "/app/enseignant"; // espace Enseignant en Angular
         if (droits.contains("ROLE_PARENT")) return "/app/parent"; // espace Parent en Angular

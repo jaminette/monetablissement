@@ -13,6 +13,8 @@ import java.util.*;
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
+@org.hibernate.annotations.Filter(name = Utilisateur.FILTRE, condition = Utilisateur.CONDITION, deduceAliasInjectionPoints = false,
+        aliases = @org.hibernate.annotations.SqlFragmentAlias(alias = "t", table = "enseignant"))
 public class Enseignant extends Utilisateur {
 
     private String specialite;

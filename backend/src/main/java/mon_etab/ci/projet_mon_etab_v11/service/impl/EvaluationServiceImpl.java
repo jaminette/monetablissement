@@ -35,6 +35,7 @@ public class EvaluationServiceImpl implements EvaluationService {
     private final mon_etab.ci.projet_mon_etab_v11.service.NotificationService notifications;
     private final mon_etab.ci.projet_mon_etab_v11.service.CalendrierScolaire calendrier;
     private final mon_etab.ci.projet_mon_etab_v11.service.BaremeService baremeService;
+    private final mon_etab.ci.projet_mon_etab_v11.config.etablissement.ExecutionEtablissement execution;
 
     /** Refuse toute modification de notes d'une période verrouillée ou d'une année clôturée. */
     private void verifierPeriodeOuverte(LocalDate date) {
@@ -220,7 +221,13 @@ public class EvaluationServiceImpl implements EvaluationService {
     
     @Override
     @Scheduled(cron = "0 0 1 * * ?") // Tous les jours à 1h du matin
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
     public void masquerEvaluationsPassees() {
+        // Tâche de nuit, sans utilisateur : elle traite les évaluations de tous les établissements
+        execution.executer(mon_etab.ci.projet_mon_etab_v11.config.etablissement.EtablissementCourant.RACINE, this::masquerPartout);
+    }
+
+    private void masquerPartout() {
         log.info("Masquage automatique des évaluations passées...");
         
         List<Evaluation> evaluationsPassees = evaluationRepository.findAll()

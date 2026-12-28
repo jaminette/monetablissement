@@ -40,6 +40,8 @@ public class SessionWebController {
     private final JournalService journal;
     private final NotificationService notifications;
     private final ParametresService parametres;
+    private final mon_etab.ci.projet_mon_etab_v11.config.etablissement.EtablissementCourant etablissements;
+    private final mon_etab.ci.projet_mon_etab_v11.config.etablissement.ExecutionEtablissement execution;
     private final SecurityContextRepository contexte = new HttpSessionSecurityContextRepository();
 
     public record Moi(Long id, String nomComplet, String prenom, String email, String initiales, String role, String roleLibelle,
@@ -67,6 +69,11 @@ public class SessionWebController {
             // L'échec est journalisé par JournalConnexions (événement publié par le gestionnaire d'authentification)
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "Adresse e-mail ou mot de passe incorrect."));
         }
+        // La session de la requête a été ouverte avant la connexion : la suite se fait dans l'établissement du compte
+        return execution.executer(etablissements.deCompte(auth.getName()), () -> ouvrir(auth, req, rep));
+    }
+
+    private ResponseEntity<?> ouvrir(Authentication auth, HttpServletRequest req, HttpServletResponse rep) {
         if (req.getSession(false) != null) {
             req.changeSessionId(); // protection contre la fixation de session
         }
@@ -152,6 +159,7 @@ public class SessionWebController {
             case ADMIN, STAFF -> "direction";
             case TEACHER -> "enseignant";
             case PARENT -> "parent";
+            case SUPER_ADMIN -> "plateforme";
             default -> "eleve";
         };
         long nonLues;

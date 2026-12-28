@@ -12,18 +12,19 @@ import java.util.List;
 
 /** Année scolaire (ex. 2026-2027) et ses périodes d'évaluation. */
 @Entity
-@Table(name = "annees_scolaires")
+@Table(name = "annees_scolaires", uniqueConstraints = @UniqueConstraint(columnNames = {"etablissement_id", "libelle"}))
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class AnneeScolaire {
+public class AnneeScolaire extends RattacheEtablissement {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false, unique = true, length = 20)
+    /** Unique dans chaque établissement (deux écoles ont chacune leur « 2026-2027 »). */
+    @Column(nullable = false, length = 20)
     private String libelle;
 
     @Column(nullable = false)

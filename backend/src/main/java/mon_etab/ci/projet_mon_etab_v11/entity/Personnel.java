@@ -18,6 +18,8 @@ import java.util.Set;
 @Setter
 @NoArgsConstructor
 @SuperBuilder
+@org.hibernate.annotations.Filter(name = Utilisateur.FILTRE, condition = Utilisateur.CONDITION, deduceAliasInjectionPoints = false,
+        aliases = @org.hibernate.annotations.SqlFragmentAlias(alias = "t", table = "personnel"))
 public class Personnel extends Utilisateur {
 
     @Enumerated(EnumType.STRING)

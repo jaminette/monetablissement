@@ -5,7 +5,9 @@ public enum UserRole {
     TEACHER("Enseignant"),
     PARENT("Parent"),
     ADMIN("Dirigeant"),
-    STAFF("Personnel administratif");
+    STAFF("Personnel administratif"),
+    /** Administrateur de la plateforme : gère les établissements, pas leurs données scolaires. */
+    SUPER_ADMIN("Administrateur plateforme");
 
     private final String displayName;
 

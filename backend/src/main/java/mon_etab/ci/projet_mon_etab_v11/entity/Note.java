@@ -11,7 +11,7 @@ import mon_etab.ci.projet_mon_etab_v11.enums.Trimestre;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Note {
+public class Note extends RattacheEtablissement {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

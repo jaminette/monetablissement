@@ -12,6 +12,8 @@ import java.util.*;
 @NoArgsConstructor
 @AllArgsConstructor
 @SuperBuilder
+@org.hibernate.annotations.Filter(name = Utilisateur.FILTRE, condition = Utilisateur.CONDITION, deduceAliasInjectionPoints = false,
+        aliases = @org.hibernate.annotations.SqlFragmentAlias(alias = "t", table = "eleve"))
 public class Eleve extends Utilisateur {
 
     @ManyToOne
@@ -28,7 +30,7 @@ public class Eleve extends Utilisateur {
     @Column(nullable = false)
     private String nationalite;
 
-    @Column(unique = true)
+    // Plus d'unicité globale : deux établissements peuvent utiliser le même code
     private String eleveCode; // Format: STU2024001
 
     @OneToMany(mappedBy = "eleve")

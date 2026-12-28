@@ -12,7 +12,7 @@ import mon_etab.ci.projet_mon_etab_v11.enums.DecisionFinAnnee;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Scolarite {
+public class Scolarite extends RattacheEtablissement {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

@@ -13,7 +13,7 @@ import java.time.OffsetDateTime;
 @NoArgsConstructor @AllArgsConstructor
 @Builder
 @Table(name = "alert")
-public class Alert {
+public class Alert extends RattacheEtablissement {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

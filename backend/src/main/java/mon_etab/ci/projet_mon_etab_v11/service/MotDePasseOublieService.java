@@ -105,7 +105,7 @@ public class MotDePasseOublieService {
                 .filter(j -> j.getUtiliseLe() == null && j.getExpireLe().isAfter(LocalDateTime.now()));
     }
 
-    static String empreinte(String jeton) {
+    public static String empreinte(String jeton) {
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(jeton.getBytes(StandardCharsets.UTF_8)));
         } catch (NoSuchAlgorithmException e) {

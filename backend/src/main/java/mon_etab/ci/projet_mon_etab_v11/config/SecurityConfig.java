@@ -79,7 +79,9 @@ public class SecurityConfig {
                 .anyRequest().authenticated()
             )
             .oauth2ResourceServer(oauth2 -> oauth2
-                .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())));
+                .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())))
+            .addFilterAfter(new mon_etab.ci.projet_mon_etab_v11.config.etablissement.CloisonPlateforme(jdbcCloison),
+                    org.springframework.security.web.access.intercept.AuthorizationFilter.class);
         return http.build();
     }
 
@@ -92,12 +94,17 @@ public class SecurityConfig {
     @org.springframework.context.annotation.Lazy
     private mon_etab.ci.projet_mon_etab_v11.service.JournalService journalServiceDoubleAuth;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private org.springframework.jdbc.core.JdbcTemplate jdbcCloison;
+
     @Bean
     @Order(2)
     public SecurityFilterChain webSecurityFilterChain(HttpSecurity http) throws Exception {
         http
             .authorizeHttpRequests(authz -> authz
                 .requestMatchers(PUBLIC_WEB).permitAll()
+                // Back-office de la plateforme (tous les établissements)
+                .requestMatchers("/web-api/plateforme/**").hasRole("SUPER_ADMIN")
                 .requestMatchers("/eleve/**").hasAnyRole("STUDENT", "ADMIN")
                 .requestMatchers("/enseignant/**").hasAnyRole("TEACHER", "ADMIN")
                 .requestMatchers("/parent/**").hasAnyRole("PARENT", "ADMIN")
@@ -139,6 +146,8 @@ public class SecurityConfig {
                 .permitAll()
             )
             .addFilterAfter(DoubleAuthConfig.filtre(), org.springframework.security.web.access.ExceptionTranslationFilter.class)
+            .addFilterAfter(new mon_etab.ci.projet_mon_etab_v11.config.etablissement.CloisonPlateforme(jdbcCloison),
+                    org.springframework.security.web.access.intercept.AuthorizationFilter.class)
             // L'application Angular reçoit un 401 (et non la page de connexion) quand la session manque
             .exceptionHandling(e -> e.authenticationEntryPoint(entreeWeb()))
             .logout(logout -> logout

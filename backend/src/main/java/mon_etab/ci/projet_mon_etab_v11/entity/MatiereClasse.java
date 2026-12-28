@@ -12,7 +12,7 @@ import lombok.*;
 @Table(name = "matiere_classe", uniqueConstraints = {
     @UniqueConstraint(columnNames = {"matiere_id", "classe_id"})
 })
-public class MatiereClasse {
+public class MatiereClasse extends RattacheEtablissement {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

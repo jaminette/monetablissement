@@ -16,7 +16,10 @@ public interface NoteEvaluationRepository extends JpaRepository<NoteEvaluation, 
     // ========== RECHERCHES POUR LA SAISIE DES NOTES ==========
     
     // Notes d'une évaluation (pour affichage/modification)
-    List<NoteEvaluation> findByEvaluationOrderByEleveNomAscElevePrenomAsc(Evaluation evaluation);
+    // L'élève en entité racine (et non en jointure) : Hibernate 6.6 rend une jointure filtrée vers un élève sans la
+    // table utilisateur, d'où un SQL invalide pour trier sur nom/prénom (voir Utilisateur)
+    @Query("select n from NoteEvaluation n, Eleve e where e = n.eleve and n.evaluation = :evaluation order by e.nom asc, e.prenom asc")
+    List<NoteEvaluation> findByEvaluationOrderByEleveNomAscElevePrenomAsc(@Param("evaluation") Evaluation evaluation);
     
     // Note spécifique d'un élève pour une évaluation
     Optional<NoteEvaluation> findByEvaluationAndEleve(Evaluation evaluation, Eleve eleve);

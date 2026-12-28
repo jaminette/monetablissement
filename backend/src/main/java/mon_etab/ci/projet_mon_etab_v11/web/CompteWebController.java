@@ -45,6 +45,7 @@ public class CompteWebController {
             case TEACHER -> "Enseignant";
             case PARENT -> "Parent";
             case STUDENT -> "Élève";
+            case SUPER_ADMIN -> "Administrateur de la plateforme";
         };
         String fonction = u instanceof Personnel p && p.getFonction() != null ? p.getFonction().getLibelle() : null;
         return new Profil(u.getPrenom(), u.getNom(), u.getEmail(), role, fonction, u.isDoubleAuthActive(), activation, doubleAuth.emailDisponible());

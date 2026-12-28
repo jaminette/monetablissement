@@ -21,9 +21,16 @@ import java.util.Collections;
 public class CustomUserDetailsService implements UserDetailsService {
 
     private final UtilisateurRepository utilisateurRepository;
+    private final mon_etab.ci.projet_mon_etab_v11.repository.EtablissementRepository etablissementRepository;
+    private final mon_etab.ci.projet_mon_etab_v11.config.etablissement.ExecutionEtablissement execution;
 
     @Override
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
+        // Le compte peut appartenir à n'importe quel établissement : recherche au niveau de la plateforme
+        return execution.enPlateforme(() -> charger(email));
+    }
+
+    private UserDetails charger(String email) {
         log.debug("=== DEBUG UserDetailsService ===");
         log.debug("Recherche utilisateur avec email: " + email);
         
@@ -39,10 +46,14 @@ public class CustomUserDetailsService implements UserDetailsService {
         
         // Personnel administratif désactivé : connexion refusée
         boolean actif = !(utilisateur instanceof mon_etab.ci.projet_mon_etab_v11.entity.Personnel p) || p.isActif();
+        // Établissement suspendu par la plateforme : compte verrouillé
+        boolean etablissementOuvert = utilisateur.getRole() == mon_etab.ci.projet_mon_etab_v11.enums.UserRole.SUPER_ADMIN
+                || etablissementRepository.findById(utilisateur.getEtablissementId() == null ? -1L : utilisateur.getEtablissementId())
+                        .map(mon_etab.ci.projet_mon_etab_v11.entity.Etablissement::isActif).orElse(false);
         UserDetails userDetails = new User(
                 utilisateur.getEmail(),
                 utilisateur.getMotDePasse(),
-                actif, true, true, true,
+                actif, true, true, etablissementOuvert,
                 getAuthorities(utilisateur)
         );
         

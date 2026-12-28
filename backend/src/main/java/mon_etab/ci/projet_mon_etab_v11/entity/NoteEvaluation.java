@@ -13,7 +13,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class NoteEvaluation {
+public class NoteEvaluation extends RattacheEtablissement {
     
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

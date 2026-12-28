@@ -21,6 +21,8 @@ public class PaydunyaNotificationController {
 
     private final PaydunyaService paydunya;
     private final PaiementEnLigneService enLigne;
+    private final mon_etab.ci.projet_mon_etab_v11.config.etablissement.EtablissementCourant etablissements;
+    private final mon_etab.ci.projet_mon_etab_v11.config.etablissement.ExecutionEtablissement execution;
 
     @PostMapping("/api/paydunya/notification")
     public ResponseEntity<Void> recevoir(@RequestParam(name = "data[invoice][token]", required = false) String token,
@@ -35,7 +37,10 @@ public class PaydunyaNotificationController {
             return ResponseEntity.badRequest().build();
         }
         try {
-            var r = enLigne.enregistrer(paydunya.confirmer(token));
+            var facture = paydunya.confirmer(token);
+            // Appel serveur à serveur, sans utilisateur : le paiement est enregistré dans l'établissement de l'élève
+            Long etablissement = etablissements.deUtilisateur(facture.donnees().path("eleveId").asLong(0));
+            var r = execution.executer(etablissement, () -> enLigne.enregistrer(facture));
             if (r.paiement() == null) {
                 log.info("Notification PayDunya {} non enregistrée : {}", token, r.refus());
             }

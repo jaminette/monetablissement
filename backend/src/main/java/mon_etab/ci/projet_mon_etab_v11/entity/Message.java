@@ -11,7 +11,7 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Message {
+public class Message extends RattacheEtablissement {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

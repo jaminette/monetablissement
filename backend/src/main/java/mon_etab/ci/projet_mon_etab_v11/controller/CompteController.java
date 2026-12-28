@@ -65,6 +65,7 @@ public class CompteController {
             case TEACHER -> "enseignant";
             case PARENT -> "parent";
             case STUDENT -> "eleve";
+            case SUPER_ADMIN -> "plateforme";
         };
     }
 }
