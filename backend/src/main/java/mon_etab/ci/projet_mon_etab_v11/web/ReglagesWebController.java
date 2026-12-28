@@ -28,6 +28,8 @@ public class ReglagesWebController {
     private final CalendrierScolaire calendrier;
     private final SauvegardeService sauvegardes;
     private final JournalService journal;
+    private final mon_etab.ci.projet_mon_etab_v11.service.PhotoService photos;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
 
     public record Code(String code, String libelle) {}
 
@@ -35,8 +37,8 @@ public class ReglagesWebController {
 
     public record Etablissement(String nom, String sigle, String codeEtablissement, String directionRegionale, String typeEtablissement,
                                 String adresse, String ville, String pays, String telephone, String email, String siteWeb,
-                                Double fraisInscription, String devise) {}
-    public record PageParametres(Etablissement p, List<Code> types, String annee, int nombrePeriodes, String nomPeriode) {}
+                                Double fraisInscription, String devise, String accroche, String presentation, String logo) {}
+    public record PageParametres(Etablissement p, List<Code> types, String annee, int nombrePeriodes, String nomPeriode, String vitrine) {}
 
     /** Champs comparés pour le journal (libellé lisible → valeur). */
     private static final Map<String, Function<Etablissement, Object>> CHAMPS = new LinkedHashMap<>();
@@ -54,13 +56,50 @@ public class ReglagesWebController {
         CHAMPS.put("site web", Etablissement::siteWeb);
         CHAMPS.put("frais d'inscription", Etablissement::fraisInscription);
         CHAMPS.put("devise", Etablissement::devise);
+        CHAMPS.put("accroche", Etablissement::accroche);
+        CHAMPS.put("présentation", Etablissement::presentation);
     }
 
     @GetMapping("/parametres")
     public PageParametres parametres() {
         return new PageParametres(etablissement(parametres.get()),
                 Arrays.stream(TypeEtablissement.values()).map(t -> new Code(t.name(), t.getLibelle())).toList(),
-                calendrier.getLibelleAnnee(), calendrier.getNombrePeriodes(), calendrier.getNomPeriode());
+                calendrier.getLibelleAnnee(), calendrier.getNombrePeriodes(), calendrier.getNomPeriode(), lienVitrine());
+    }
+
+    /** Adresse de la vitrine publique de l'établissement (/e/<code>). */
+    private String lienVitrine() {
+        Long id = mon_etab.ci.projet_mon_etab_v11.config.etablissement.EtablissementCourant.actuel();
+        if (!mon_etab.ci.projet_mon_etab_v11.config.etablissement.EtablissementCourant.reel(id)) {
+            return null;
+        }
+        List<String> codes = jdbc.queryForList("select code from etablissements where id = ?", String.class, id);
+        return codes.isEmpty() ? null : "/e/" + codes.get(0);
+    }
+
+    /** Logo de l'établissement (vitrine, page de connexion). */
+    @PostMapping(path = "/parametres/logo", consumes = org.springframework.http.MediaType.MULTIPART_FORM_DATA_VALUE)
+    public PageParametres logo(@RequestParam("fichier") org.springframework.web.multipart.MultipartFile fichier) {
+        if (fichier == null || fichier.isEmpty()) {
+            throw new IllegalArgumentException("Choisissez une image.");
+        }
+        if (fichier.getSize() > 2 * 1024 * 1024) {
+            throw new IllegalArgumentException("Le logo ne doit pas dépasser 2 Mo.");
+        }
+        var p = parametres.get();
+        p.setLogoPath(photos.enregistrer(fichier, "logos"));
+        parametres.enregistrer(p);
+        journal.noter(DomaineJournal.PARAMETRES, "Logo de l'établissement", "Nouveau logo");
+        return parametres();
+    }
+
+    @DeleteMapping("/parametres/logo")
+    public PageParametres retirerLogo() {
+        var p = parametres.get();
+        p.setLogoPath(null);
+        parametres.enregistrer(p);
+        journal.noter(DomaineJournal.PARAMETRES, "Logo de l'établissement", "Logo retiré");
+        return parametres();
     }
 
     @PutMapping("/parametres")
@@ -101,6 +140,16 @@ public class ReglagesWebController {
         actuel.setSiteWeb(site);
         actuel.setFraisInscription(s.fraisInscription());
         actuel.setDevise(devise == null ? "XOF" : devise.toUpperCase(Locale.ROOT));
+        String accroche = t(s.accroche());
+        if (accroche != null && accroche.length() > 200) {
+            throw new IllegalArgumentException("L'accroche ne doit pas dépasser 200 caractères.");
+        }
+        String presentation = t(s.presentation());
+        if (presentation != null && presentation.length() > 4000) {
+            throw new IllegalArgumentException("La présentation ne doit pas dépasser 4 000 caractères.");
+        }
+        actuel.setAccroche(accroche);
+        actuel.setPresentation(presentation);
         parametres.enregistrer(actuel);
         baremeService.oublier(); // le barème recommandé suit le type d'établissement
         Etablissement apres = etablissement(parametres.get());
@@ -115,7 +164,8 @@ public class ReglagesWebController {
     private static Etablissement etablissement(ParametresEtablissement p) {
         return new Etablissement(p.getNom(), p.getSigle(), p.getCodeEtablissement(), p.getDirectionRegionale(),
                 p.getTypeEtablissement() != null ? p.getTypeEtablissement().name() : TypeEtablissement.SECONDAIRE.name(),
-                p.getAdresse(), p.getVille(), p.getPays(), p.getTelephone(), p.getEmail(), p.getSiteWeb(), p.getFraisInscription(), p.getDevise());
+                p.getAdresse(), p.getVille(), p.getPays(), p.getTelephone(), p.getEmail(), p.getSiteWeb(), p.getFraisInscription(), p.getDevise(),
+                p.getAccroche(), p.getPresentation(), mon_etab.ci.projet_mon_etab_v11.service.PhotoService.url(p.getLogoPath()));
     }
 
     // ── Sauvegardes ─────────────────────────────────────────────────────────────────────────
@@ -125,6 +175,11 @@ public class ReglagesWebController {
 
     @GetMapping("/sauvegardes")
     public Sauvegardes sauvegardes() {
+        return page(sauvegardes);
+    }
+
+    /** Page des sauvegardes (direction d'un établissement seul, ou plateforme). */
+    public static Sauvegardes page(SauvegardeService sauvegardes) {
         var liste = sauvegardes.liste();
         return new Sauvegardes(sauvegardes.getBase() != null, sauvegardes.getBase(), sauvegardes.getDossier().toString(), sauvegardes.isAuto(),
                 sauvegardes.getConserver(), sauvegardes.commandeRestauration(liste.isEmpty() ? "monetab-AAAAMMJJ-HHMMSS.dump" : liste.get(0).nom()),
@@ -137,8 +192,15 @@ public class ReglagesWebController {
         if (sauvegardes.getBase() == null) {
             throw new IllegalStateException("La base utilisée n'est pas PostgreSQL : les sauvegardes ne sont pas disponibles dans cet environnement.");
         }
+        return creer(sauvegardes);
+    }
+
+    public static Map<String, Object> creer(SauvegardeService sauvegardes) {
+        if (sauvegardes.getBase() == null) {
+            throw new IllegalStateException("La base utilisée n'est pas PostgreSQL : les sauvegardes ne sont pas disponibles dans cet environnement.");
+        }
         var f = sauvegardes.sauvegarder();
-        return Map.of("message", "Sauvegarde créée : " + f.nom() + " (" + f.tailleLisible() + ").", "page", sauvegardes());
+        return Map.of("message", "Sauvegarde créée : " + f.nom() + " (" + f.tailleLisible() + ").", "page", page(sauvegardes));
     }
 
     private static String t(String s) {

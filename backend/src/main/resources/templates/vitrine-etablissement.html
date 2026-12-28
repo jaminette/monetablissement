@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${nomAffiche})}"></head>
+<body class="mt mt-vit mt-vit-etab">
+
+<header class="mt-vit-barre">
+    <a th:href="@{'/e/' + ${code}}" class="mt-side-brand">
+        <span class="ic" th:if="${logo == null}"><i class="fas fa-graduation-cap"></i></span>
+        <img class="mt-etab-logo petit" th:if="${logo != null}" th:src="${logo}" alt="">
+        <span class="nm"><b th:text="${nomAffiche}">Établissement</b><small th:text="${type ?: 'Établissement scolaire'}">Type</small></span>
+    </a>
+    <nav aria-label="Sections">
+        <a href="#presentation" th:if="${!paragraphes.isEmpty()}">Présentation</a><a href="#espaces">Espaces en ligne</a><a href="#contact" th:if="${etab.contact()}">Contact</a>
+    </nav>
+    <a class="mt-btn" th:href="@{'/e/' + ${code} + '/connexion'}"><i class="fas fa-arrow-right-to-bracket"></i>Se connecter</a>
+</header>
+
+<main>
+    <section class="mt-vit-hero mt-etab-hero">
+        <div class="mt-vit-fond" aria-hidden="true"><span></span><span></span><span></span></div>
+        <div class="tx">
+            <img class="mt-etab-logo" th:if="${logo != null}" th:src="${logo}" th:alt="'Logo de ' + ${nomAffiche}">
+            <span class="sur" th:text="${type ?: 'Établissement scolaire'} + ${etab.ville() != null ? ' · ' + etab.ville() : ''}">Secondaire · Abidjan</span>
+            <h1 th:text="${nomAffiche}">Établissement</h1>
+            <p th:if="${accroche != null}" class="mt-etab-accroche" th:text="${accroche}">Accroche</p>
+            <div class="mt-alert late" th:if="${suspendu}" role="status"><i class="fas fa-circle-pause"></i>
+                <div>Les services en ligne de l'établissement sont momentanément indisponibles.</div></div>
+            <div class="act">
+                <a class="mt-btn" th:href="@{'/e/' + ${code} + '/connexion'}"><i class="fas fa-arrow-right-to-bracket"></i>Accéder à mon espace</a>
+                <a class="mt-btn2" href="#contact" th:if="${etab.contact()}"><i class="fas fa-phone"></i>Nous contacter</a>
+            </div>
+        </div>
+    </section>
+
+    <section class="mt-vit-sec" id="presentation" th:if="${!paragraphes.isEmpty()}">
+        <h2>Présentation</h2>
+        <div class="mt-etab-texte"><p th:each="p : ${paragraphes}" th:text="${p}">Paragraphe</p></div>
+    </section>
+
+    <section class="mt-vit-sec" id="espaces">
+        <h2>Votre espace en ligne</h2>
+        <p class="intro">Chaque membre de l'établissement se connecte avec l'e-mail et le mot de passe fournis par l'administration.</p>
+        <div class="mt-vit-atouts">
+            <article><span class="ic"><i class="fas fa-people-roof"></i></span><h3>Parents</h3>
+                <p>Notes, absences, devoirs et emploi du temps de vos enfants ; frais de scolarité payables en ligne et reçus téléchargeables.</p></article>
+            <article><span class="ic"><i class="fas fa-user-graduate"></i></span><h3>Élèves</h3>
+                <p>Vos notes par période, votre emploi du temps, les évaluations annoncées, les devoirs et votre carte scolaire.</p></article>
+            <article><span class="ic"><i class="fas fa-chalkboard-user"></i></span><h3>Enseignants</h3>
+                <p>L'appel en classe, la saisie des notes, le cahier de textes et le suivi de vos classes, depuis un téléphone.</p></article>
+            <article><span class="ic"><i class="fas fa-user-tie"></i></span><h3>Administration</h3>
+                <p>Inscriptions, scolarité et caisse, bulletins, vie scolaire et pilotage de l'établissement.</p></article>
+        </div>
+    </section>
+
+    <section class="mt-vit-sec" id="contact" th:if="${etab.contact()}">
+        <h2>Nous contacter</h2>
+        <ul class="mt-etab-contact">
+            <li th:if="${etab.adresse() != null or etab.ville() != null}"><i class="fas fa-location-dot"></i>
+                <span><th:block th:text="${etab.adresse()}">Adresse</th:block><br th:if="${etab.adresse() != null and etab.ville() != null}">
+                    <th:block th:text="${etab.ville() != null ? etab.ville() + (etab.pays() != null ? ', ' + etab.pays() : '') : ''}">Ville</th:block></span></li>
+            <li th:if="${etab.telephone() != null}"><i class="fas fa-phone"></i>
+                <a th:href="'tel:' + ${#strings.replace(etab.telephone(), ' ', '')}" th:text="${etab.telephone()}">Téléphone</a></li>
+            <li th:if="${etab.email() != null}"><i class="fas fa-envelope"></i>
+                <a th:href="'mailto:' + ${etab.email()}" th:text="${etab.email()}">E-mail</a></li>
+            <li th:if="${etab.siteWeb() != null}"><i class="fas fa-globe"></i>
+                <a th:href="${etab.lienSite()}" target="_blank" rel="noopener" th:text="${etab.siteWeb()}">Site</a></li>
+        </ul>
+    </section>
+
+    <section class="mt-vit-fin">
+        <h2>Vous avez un compte ?</h2>
+        <p>Connectez-vous avec l'e-mail et le mot de passe fournis par l'établissement.</p>
+        <a class="mt-btn" th:href="@{'/e/' + ${code} + '/connexion'}">Se connecter</a>
+    </section>
+</main>
+
+<footer class="mt-vit-pied">
+    <div class="bas">
+        <span th:text="'© ' + ${annee} + ' ' + ${nomAffiche}">© Établissement</span>
+        <span>Propulsé par <a th:href="@{/presentation}"><b>Smart Academy</b></a> · Gestion scolaire en ligne ·
+            <a th:href="@{/mot-de-passe-oublie}">Mot de passe oublié</a></span>
+    </div>
+</footer>
+</body>
+</html>

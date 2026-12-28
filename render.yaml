@@ -34,6 +34,9 @@ services:
         sync: false
       - key: PLATEFORME_PASSWORD
         sync: false
+      # Coordonnees imprimees sur les factures d'abonnement (separees par |) ; FACTURATION_EMETTEUR et FACTURATION_DELAI_JOURS facultatifs
+      - key: FACTURATION_COORDONNEES
+        sync: false
       # Envoi des e-mails (mot de passe oublie, relances, notifications) : voir backend/.env.example
       - key: MAIL_HOST
         sync: false

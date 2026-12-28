@@ -48,7 +48,7 @@ public class SessionWebController {
                       String espace, boolean admin, List<String> droits, long nonLues) {}
 
     public record Etat(boolean connecte, String etape, String destination, Moi utilisateur, String nomEtablissement, String libEleve,
-                       Map<String, String> csrf) {}
+                       Map<String, String> csrf, boolean plusieursEtablissements) {}
 
     public record Identifiants(String email, String motDePasse) {}
 
@@ -142,15 +142,15 @@ public class SessionWebController {
         String libEleve = parametres.libelleEleve();
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || auth instanceof AnonymousAuthenticationToken || !auth.isAuthenticated()) {
-            return new Etat(false, null, null, null, nom, libEleve, csrf);
+            return new Etat(false, null, null, null, nom, libEleve, csrf, etablissements.unique() == null);
         }
         HttpSession s = req.getSession(false);
         var attente = s == null ? null : (DoubleAuthService.Code) s.getAttribute(DoubleAuthService.CONNEXION);
         Utilisateur u = utilisateurs.findByEmail(auth.getName()).orElse(null);
         if (attente != null) {
-            return new Etat(true, "CODE", destination != null ? destination : attente.getDestination(), null, nom, libEleve, csrf);
+            return new Etat(true, "CODE", destination != null ? destination : attente.getDestination(), null, nom, libEleve, csrf, etablissements.unique() == null);
         }
-        return new Etat(true, null, null, u == null ? null : moi(u), nom, libEleve, csrf);
+        return new Etat(true, null, null, u == null ? null : moi(u), nom, libEleve, csrf, etablissements.unique() == null);
     }
 
     private Moi moi(Utilisateur u) {

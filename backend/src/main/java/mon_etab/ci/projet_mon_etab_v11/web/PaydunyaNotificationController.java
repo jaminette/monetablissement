@@ -21,7 +21,6 @@ public class PaydunyaNotificationController {
 
     private final PaydunyaService paydunya;
     private final PaiementEnLigneService enLigne;
-    private final mon_etab.ci.projet_mon_etab_v11.config.etablissement.EtablissementCourant etablissements;
     private final mon_etab.ci.projet_mon_etab_v11.config.etablissement.ExecutionEtablissement execution;
 
     @PostMapping("/api/paydunya/notification")
@@ -30,17 +29,20 @@ public class PaydunyaNotificationController {
         if (token == null || token.isBlank() || empreinte == null) {
             return ResponseEntity.badRequest().build();
         }
-        if (!paydunya.empreinteValide(empreinte)) {
+        // L'empreinte désigne le compte PayDunya, donc l'établissement : la suite se fait chez lui, avec ses clés
+        Long etablissement = paydunya.etablissementDeNotification(empreinte);
+        if (!mon_etab.ci.projet_mon_etab_v11.config.etablissement.EtablissementCourant.reel(etablissement)) {
             return ResponseEntity.status(403).build();
         }
         if (!PaiementEnLigneService.tokenValide(token)) {
             return ResponseEntity.badRequest().build();
         }
         try {
-            var facture = paydunya.confirmer(token);
-            // Appel serveur à serveur, sans utilisateur : le paiement est enregistré dans l'établissement de l'élève
-            Long etablissement = etablissements.deUtilisateur(facture.donnees().path("eleveId").asLong(0));
-            var r = execution.executer(etablissement, () -> enLigne.enregistrer(facture));
+            var r = execution.executer(etablissement, () -> {
+                var facture = paydunya.confirmer(token);
+                // L'élève doit appartenir à cet établissement (sinon il n'est pas trouvé : paiement refusé)
+                return enLigne.enregistrer(facture);
+            });
             if (r.paiement() == null) {
                 log.info("Notification PayDunya {} non enregistrée : {}", token, r.refus());
             }

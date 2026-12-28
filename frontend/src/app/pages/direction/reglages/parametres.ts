@@ -56,6 +56,31 @@ import { Etablissement, PageParametres } from '../../../core/modeles';
           </div>
         </section>
 
+        <section class="mt-card mt-settings-bloc" id="vitrine">
+          <h2>Vitrine publique</h2>
+          <div class="mt-setting">
+            <div><div class="titre">Adresse de la vitrine</div><div class="desc">La page publique de l'établissement, à partager avec les familles : elle mène à la connexion.</div></div>
+            <div>@if (v.vitrine) { <a [href]="v.vitrine" target="_blank" rel="noopener" class="mt-btn2 sm"><i class="fas fa-arrow-up-right-from-square"></i>{{ origine }}{{ v.vitrine }}</a> }
+              @else { <span class="mt-t2">—</span> }</div>
+          </div>
+          <div class="mt-setting">
+            <div><div class="titre">Logo</div><div class="desc">Affiché sur la vitrine et la page de connexion. JPG, PNG ou WebP, 2 Mo au plus.</div></div>
+            <div class="d-flex align-items-center gap-3 flex-wrap">
+              @if (p!.logo) { <img [src]="p!.logo" alt="Logo actuel" style="width:72px;height:72px;object-fit:contain;border:1px solid var(--mt-line);border-radius:12px;padding:4px;background:#fff"> }
+              <label class="mt-btn2 sm mb-0"><i class="fas fa-upload"></i>{{ p!.logo ? 'Changer' : 'Choisir un logo' }}
+                <input type="file" accept="image/png,image/jpeg,image/webp" hidden (change)="envoyerLogo($event)"></label>
+              @if (p!.logo) { <button type="button" class="mt-btn2 sm" (click)="retirerLogo()"><i class="fas fa-trash"></i>Retirer</button> }
+            </div>
+          </div>
+          <div class="mt-setting">
+            <div><div class="titre">Présentation</div><div class="desc">Une phrase d'accroche sous le nom, puis quelques paragraphes (séparés par une ligne vide).</div></div>
+            <div class="mt-stack" style="gap:4px">
+              <div class="mt-field"><label for="accroche">Accroche</label><input class="form-control" id="accroche" name="accroche" maxlength="200" placeholder="Former des esprits libres et responsables depuis 1985" [(ngModel)]="p!.accroche"></div>
+              <div class="mt-field"><label for="presentation">Présentation</label><textarea class="form-control" id="presentation" name="presentation" rows="6" maxlength="4000" [(ngModel)]="p!.presentation"></textarea></div>
+            </div>
+          </div>
+        </section>
+
         <section class="mt-card mt-settings-bloc" id="annee">
           <h2>Année scolaire</h2>
           <div class="mt-setting">
@@ -97,7 +122,7 @@ export class Parametres {
   protected readonly envoi = signal(false);
   protected p: Etablissement | null = null;
   protected readonly rubriques = [
-    { id: 'identite', titre: 'Établissement', icone: 'fa-school' }, { id: 'annee', titre: 'Année scolaire', icone: 'fa-calendar' },
+    { id: 'identite', titre: 'Établissement', icone: 'fa-school' }, { id: 'vitrine', titre: 'Vitrine publique', icone: 'fa-globe' }, { id: 'annee', titre: 'Année scolaire', icone: 'fa-calendar' },
     { id: 'referentiels', titre: 'Référentiels', icone: 'fa-list-check' },
   ];
 
@@ -110,6 +135,32 @@ export class Parametres {
       next: v => { this.afficher(v); setTimeout(() => f?.form.markAsPristine()); },
       error: e => this.retour.erreur(e),
     });
+  }
+
+  protected readonly origine = location.origin;
+
+  protected async envoyerLogo(ev: Event) {
+    const champ = ev.target as HTMLInputElement;
+    const fichier = champ.files?.[0];
+    champ.value = '';
+    if (!fichier) return;
+    const donnees = new FormData();
+    donnees.append('fichier', fichier);
+    try {
+      const v = await firstValueFrom(this.http.post<PageParametres>('/web-api/direction/parametres/logo', donnees));
+      this.d.set(v);
+      if (this.p) this.p.logo = v.p.logo;
+      this.retour.ok('Logo enregistré.');
+    } catch (err) { this.retour.erreur(err); }
+  }
+
+  protected async retirerLogo() {
+    try {
+      const v = await firstValueFrom(this.http.delete<PageParametres>('/web-api/direction/parametres/logo'));
+      this.d.set(v);
+      if (this.p) this.p.logo = null;
+      this.retour.ok('Logo retiré.');
+    } catch (err) { this.retour.erreur(err); }
   }
 
   protected aller(id: string) { document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }

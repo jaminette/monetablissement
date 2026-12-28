@@ -22,7 +22,9 @@ import java.util.Map;
  *       notification PayDunya, tâches planifiées, back-office ;</li>
  *   <li>un utilisateur connecté voit son établissement ; l'administrateur de la plateforme est « racine »
  *       (aucun filtre) ; un compte introuvable ne voit rien ;</li>
- *   <li>sans utilisateur (pages publiques, démarrage), l'établissement n° 1, comme avant le multi-établissements.</li>
+ *   <li>un visiteur (pages publiques) : l'établissement dont il a ouvert la vitrine ({@code /e/<code>}), sinon
+ *       le seul établissement s'il n'y en a qu'un, sinon aucun (pages génériques de Smart Academy) ;</li>
+ *   <li>hors requête (démarrage, données de démonstration) : l'établissement n° 1.</li>
  * </ul>
  * Attention : Hibernate lit cette valeur à l'ouverture de la session ; une session déjà ouverte la garde.
  */
@@ -39,6 +41,14 @@ public class EtablissementCourant implements CurrentTenantIdentifierResolver<Lon
     private static final String CLE_REQUETE = EtablissementCourant.class.getName() + ".";
 
     private static final ThreadLocal<Long> FORCE = new ThreadLocal<>();
+
+    /** Attribut de session : établissement choisi par un visiteur (vitrine {@code /e/<code>}). */
+    public static final String CHOIX_VISITEUR = EtablissementCourant.class.getName() + ".visiteur";
+
+    /** Seul établissement de la plateforme (ou -1 s'il y en a plusieurs), relu au plus toutes les 15 secondes. */
+    private volatile long[] seul = null; // {instant, id ou -1, génération}
+    /** Incrémentée à chaque création d'établissement : invalide les valeurs mémorisées. */
+    private static final java.util.concurrent.atomic.AtomicLong GENERATION = new java.util.concurrent.atomic.AtomicLong();
 
     private final ObjectProvider<JdbcTemplate> jdbc;
 
@@ -89,9 +99,40 @@ public class EtablissementCourant implements CurrentTenantIdentifierResolver<Lon
         }
         Authentication a = SecurityContextHolder.getContext().getAuthentication();
         if (a == null || !a.isAuthenticated() || a instanceof AnonymousAuthenticationToken || a.getName() == null) {
-            return DEFAUT;
+            return visiteur();
         }
         return deCompte(a.getName());
+    }
+
+    /** Établissement d'un visiteur non connecté (voir la documentation de la classe). */
+    private Long visiteur() {
+        RequestAttributes requete = RequestContextHolder.getRequestAttributes();
+        if (requete == null) {
+            return DEFAUT;
+        }
+        if (requete.getAttribute(CHOIX_VISITEUR, RequestAttributes.SCOPE_SESSION) instanceof Long choisi) {
+            return choisi;
+        }
+        Long unique = unique();
+        return unique != null ? unique : AUCUN;
+    }
+
+    /** Le seul établissement, s'il n'y en a qu'un (sinon null). */
+    public Long unique() {
+        long maintenant = System.currentTimeMillis();
+        long[] connu = seul;
+        long generation = GENERATION.get();
+        if (connu == null || maintenant - connu[0] > 15_000 || connu[2] != generation) {
+            List<Long> ids = jdbc.getObject().queryForList("select id from etablissements order by id fetch first 2 rows only", Long.class);
+            connu = new long[]{maintenant, ids.size() == 1 ? ids.get(0) : -1, generation};
+            seul = connu;
+        }
+        return connu[1] > 0 ? connu[1] : null;
+    }
+
+    /** À appeler après la création d'un établissement. */
+    public static void oublierUnique() {
+        GENERATION.incrementAndGet();
     }
 
     @Override

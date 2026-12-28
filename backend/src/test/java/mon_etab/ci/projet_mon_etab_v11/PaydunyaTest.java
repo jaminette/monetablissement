@@ -138,8 +138,7 @@ class PaydunyaTest {
 
         // Notification de PayDunya (le parent a fermé la page) : carte → « Paiement en ligne »
         when(paydunya.confirmer("test_notif")).thenReturn(facture("test_notif", "completed", 15000, "MT-NOTIF", "card", parentId, enfant.getId(), null));
-        when(paydunya.empreinteValide("fausse")).thenReturn(false);
-        when(paydunya.empreinteValide("bonne")).thenReturn(true);
+        when(paydunya.etablissementDeNotification("bonne")).thenReturn(1L);
         assertThat(mvc.perform(post("/api/paydunya/notification").contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .param("data[invoice][token]", "test_notif").param("data[hash]", "fausse")).andReturn().getResponse().getStatus()).isEqualTo(403);
         assertThat(paiements.findFirstByReference("MT-NOTIF")).isEmpty();

@@ -35,6 +35,16 @@ public class ParametresEtablissement extends RattacheEtablissement {
     @Enumerated(EnumType.STRING)
     private mon_etab.ci.projet_mon_etab_v11.enums.TypeEtablissement typeEtablissement;
 
+    // Vitrine publique (/e/<code>)
+    /** Logo (chemin relatif dans app.uploads.dir, ex. « logos/xxx.png »). */
+    private String logoPath;
+    /** Phrase d'accroche sous le nom. */
+    @Column(length = 200)
+    private String accroche;
+    /** Présentation de l'établissement (paragraphes séparés par une ligne vide). */
+    @Column(length = 4000)
+    private String presentation;
+
     // Année scolaire
     private String anneeScolaire;
     private String devise;

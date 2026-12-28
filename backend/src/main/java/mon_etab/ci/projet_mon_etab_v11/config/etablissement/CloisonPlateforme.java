@@ -28,7 +28,7 @@ public class CloisonPlateforme extends OncePerRequestFilter {
 
     private static final List<String> OUVERT_A_LA_PLATEFORME = List.of(
             "/web-api/plateforme", "/web-api/session", "/web-api/compte", "/compte", "/verification",
-            "/app", "/login", "/logout", "/error", "/css", "/js", "/images", "/videos", "/static", "/favicon.ico",
+            "/app", "/login", "/logout", "/error", "/e", "/photos/logos", "/css", "/js", "/images", "/videos", "/static", "/favicon.ico",
             "/actuator/health");
 
     private static final List<String> SAUVEGARDES = List.of("/dirigeant/sauvegardes", "/web-api/direction/sauvegardes");

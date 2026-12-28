@@ -34,6 +34,13 @@ public class ErreursWeb {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("message", message));
     }
 
+    /** Corps illisible (JSON invalide, valeur hors liste) : erreur de la requête, pas du serveur. */
+    @ExceptionHandler(org.springframework.http.converter.HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, String>> illisible(org.springframework.http.converter.HttpMessageNotReadableException e) {
+        log.debug("Requête illisible : {}", e.getMessage());
+        return ResponseEntity.badRequest().body(Map.of("message", "Données envoyées invalides."));
+    }
+
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<Map<String, String>> statut(ResponseStatusException e) {
         return ResponseEntity.status(e.getStatusCode()).body(Map.of("message", e.getReason() != null ? e.getReason() : "Requête refusée."));

@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, input, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
@@ -33,7 +33,7 @@ import { Sauvegardes as Donnees } from '../../../core/modeles';
           <thead><tr><th>Fichier</th><th>Date</th><th class="r">Taille</th><th class="act"></th></tr></thead>
           <tbody>@for (f of v.fichiers; track f.nom) {
             <tr><td class="mt-t1 mt-num">{{ f.nom }}</td><td>{{ f.date ? (f.date | date: 'dd/MM/yyyy HH:mm') : '—' }}</td><td class="r mt-num">{{ f.tailleLisible }}</td>
-              <td class="act"><a class="mt-btn2 sm" [href]="'/dirigeant/sauvegardes/' + f.nom"><i class="fas fa-download"></i>Télécharger</a></td></tr>
+              <td class="act"><a class="mt-btn2 sm" [href]="telechargement() + f.nom"><i class="fas fa-download"></i>Télécharger</a></td></tr>
           }</tbody>
         </table>
         @if (!v.fichiers.length) { <div class="mt-empty"><div class="ic"><i class="fas fa-database"></i></div>
@@ -62,19 +62,22 @@ import { Sauvegardes as Donnees } from '../../../core/modeles';
 </main>`,
 })
 export class Sauvegardes {
+  /** Adresse de l'API (donnée de la route) : direction d'un établissement seul, ou plateforme. */
+  readonly api = input('/web-api/direction/sauvegardes');
+  readonly telechargement = input('/dirigeant/sauvegardes/');
   private readonly http = inject(HttpClient);
   private readonly retour = inject(Retour);
   protected readonly d = signal<Donnees | null>(null);
   protected readonly envoi = signal(false);
 
-  constructor() {
-    this.http.get<Donnees>('/web-api/direction/sauvegardes').subscribe({ next: v => this.d.set(v), error: e => this.retour.erreur(e) });
+  ngOnInit() {
+    this.http.get<Donnees>(this.api()).subscribe({ next: v => this.d.set(v), error: e => this.retour.erreur(e) });
   }
 
   protected async sauvegarder() {
     this.envoi.set(true);
     try {
-      const r = await firstValueFrom(this.http.post<{ message: string; page: Donnees }>('/web-api/direction/sauvegardes', null));
+      const r = await firstValueFrom(this.http.post<{ message: string; page: Donnees }>(this.api(), null));
       this.d.set(r.page);
       this.retour.ok(r.message);
     } catch (err) { this.retour.erreur(err); }

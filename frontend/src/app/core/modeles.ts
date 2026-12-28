@@ -6,7 +6,7 @@ export interface Moi {
 
 export interface Etat {
   connecte: boolean; etape: 'CODE' | null; destination: string | null; utilisateur: Moi | null;
-  nomEtablissement: string; libEleve: string; csrf: { entete?: string; jeton?: string };
+  nomEtablissement: string; libEleve: string; csrf: { entete?: string; jeton?: string }; plusieursEtablissements: boolean;
 }
 
 export interface Tache { titre: string; detail: string; lien: string; etiquette: string | null; enRetard: boolean; }
@@ -169,9 +169,9 @@ export interface Identifiants { nom: string; email: string; motDePasse: string; 
 export interface Etablissement {
   nom: string | null; sigle: string | null; codeEtablissement: string | null; directionRegionale: string | null; typeEtablissement: string;
   adresse: string | null; ville: string | null; pays: string | null; telephone: string | null; email: string | null; siteWeb: string | null;
-  fraisInscription: number | null; devise: string | null;
+  fraisInscription: number | null; devise: string | null; accroche: string | null; presentation: string | null; logo: string | null;
 }
-export interface PageParametres { p: Etablissement; types: Code[]; annee: string; nombrePeriodes: number; nomPeriode: string; }
+export interface PageParametres { p: Etablissement; types: Code[]; annee: string; nombrePeriodes: number; nomPeriode: string; vitrine: string | null; }
 export interface Sauvegardes { disponible: boolean; base: string | null; dossier: string; auto: boolean; conserver: number; restauration: string;
   fichiers: { nom: string; taille: number; tailleLisible: string; date: string | null }[]; }
 export interface Profil { prenom: string; nom: string; email: string; role: string; fonction: string | null; doubleAuthActive: boolean;

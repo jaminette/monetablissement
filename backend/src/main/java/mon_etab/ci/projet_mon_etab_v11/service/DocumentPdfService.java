@@ -341,6 +341,137 @@ public class DocumentPdfService {
         }
     }
 
+    // ── Facture et reçu de la plateforme (abonnement d'un établissement) ───────────────────────
+
+    /** Émetteur des factures de la plateforme (nom et lignes de coordonnées). */
+    public record Emetteur(String nom, List<String> lignes) {}
+
+    /** Client d'une facture de la plateforme. */
+    public record Client(String nom, String ville, String pays, String email, String telephone) {}
+
+    /**
+     * Facture d'abonnement (paiement null) ou reçu d'un de ses paiements. Montants en FCFA.
+     */
+    public byte[] facturePlateforme(Emetteur em, Client cl, FacturationService.FactureVue f, FacturationService.PaiementVue paiement) {
+        try (PDDocument doc = new PDDocument()) {
+            PDPage page = new PDPage(PDRectangle.A4);
+            doc.addPage(page);
+            try (Page p = new Page(doc, page)) {
+                float y = H - M;
+                // Émetteur
+                p.texte(M, y - 14, GRAS, 18, BLEU, em.nom().toUpperCase(Locale.FRENCH));
+                float ly = y - 30;
+                for (String l : em.lignes()) {
+                    p.texte(M, ly, NORMAL, 8, GRIS, l);
+                    ly -= 11;
+                }
+                // Titre
+                boolean recu = paiement != null;
+                p.texteDroite(L - M, y - 14, GRAS, 16, ENCRE, recu ? "REÇU" : "FACTURE");
+                p.texteDroite(L - M, y - 30, GRAS, 10, ENCRE, "N° " + (recu ? paiement.recu() : f.numero()));
+                p.texteDroite(L - M, y - 43, NORMAL, 8.5f, GRIS, recu ? "Date : " + paiement.date().format(JJ_MM_AAAA)
+                        : "Émise le " + f.emiseLe().format(JJ_MM_AAAA));
+                if (!recu) {
+                    p.texteDroite(L - M, y - 55, NORMAL, 8.5f, GRIS, "Échéance : " + f.echeance().format(JJ_MM_AAAA));
+                }
+                y = Math.min(ly, y - 66) - 10;
+                p.cadre(M, y - 2, L - 2 * M, 2, null, BLEU);
+                y -= 22;
+
+                // Client
+                float cw = 250;
+                p.cadre(L - M - cw, y - 74, cw, 74, TRAIT, FOND);
+                p.texte(L - M - cw + 12, y - 15, GRAS, 7.5f, GRIS, recu ? "REÇU DE" : "FACTURÉ À");
+                p.texte(L - M - cw + 12, y - 31, GRAS, 11, ENCRE, cl.nom());
+                float cy = y - 45;
+                String lieu = String.join(", ", java.util.stream.Stream.of(cl.ville(), cl.pays()).filter(v -> v != null && !v.isBlank()).toList());
+                for (String v : new String[]{lieu, cl.email(), cl.telephone()}) {
+                    if (v != null && !v.isBlank() && cy > y - 74) {
+                        p.texte(L - M - cw + 12, cy, NORMAL, 8.5f, GRIS, v);
+                        cy -= 11;
+                    }
+                }
+                if (recu) {
+                    p.texte(M, y - 15, NORMAL, 8, GRIS, "Pour la facture");
+                    p.texte(M, y - 29, GRAS, 10, ENCRE, f.numero());
+                    p.texte(M, y - 47, NORMAL, 8, GRIS, "Mode de paiement");
+                    p.texte(M, y - 61, GRAS, 10, ENCRE, paiement.modeLibelle() + (paiement.reference() != null ? "  (réf. " + paiement.reference() + ")" : ""));
+                }
+                y -= 96;
+
+                // Lignes
+                p.cadre(M, y - 22, L - 2 * M, 22, null, BLEU);
+                p.texte(M + 10, y - 14.5f, GRAS, 9, Color.WHITE, "DÉSIGNATION");
+                p.texteDroite(L - M - 10, y - 14.5f, GRAS, 9, Color.WHITE, "MONTANT");
+                y -= 22;
+                String designation = recu ? "Règlement - " + f.libelle() : f.libelle();
+                List<String> lignes = couper(designation, NORMAL, 9.5f, L - 2 * M - 140);
+                float hl = 14 + 12 * lignes.size();
+                p.cadre(M, y - hl, L - 2 * M, hl, TRAIT, null);
+                float ty = y - 16;
+                for (String l : lignes) {
+                    p.texte(M + 10, ty, NORMAL, 9.5f, ENCRE, l);
+                    ty -= 12;
+                }
+                p.texteDroite(L - M - 10, y - 16, GRAS, 10, ENCRE, fcfa(recu ? paiement.montant() : f.montant()));
+                y -= hl + 18;
+
+                // Totaux
+                float tx = L - M - 230;
+                if (recu) {
+                    ligne(p, tx, L - M, y, "Montant reçu", fcfa(paiement.montant())); y -= 16;
+                    ligne(p, tx, L - M, y, "Montant de la facture", fcfa(f.montant())); y -= 16;
+                    ligne(p, tx, L - M, y, "Total réglé à ce jour", fcfa(f.paye())); y -= 18;
+                } else {
+                    ligne(p, tx, L - M, y, "Total", fcfa(f.montant())); y -= 16;
+                    ligne(p, tx, L - M, y, "Déjà réglé", fcfa(f.paye())); y -= 18;
+                }
+                p.cadre(tx - 10, y - 24, L - M - tx + 10, 26, BLEU, new Color(0xEE, 0xF1, 0xFD));
+                p.texte(tx, y - 15, GRAS, 10, BLEU, "RESTE À PAYER");
+                p.texteDroite(L - M - 10, y - 15, GRAS, 12, BLEU, fcfa(f.reste()));
+                y -= 44;
+
+                // Tampon d'état
+                String etat = "ANNULEE".equals(f.statut()) ? "ANNULÉE" : "PAYEE".equals(f.statut()) ? "PAYÉE" : null;
+                if (etat != null && !recu) {
+                    Color c = "ANNULÉE".equals(etat) ? ROUGE : new Color(0x0B, 0x7A, 0x5C);
+                    p.cadre(M, y - 30, 130, 30, c, null);
+                    p.texteCentre(M + 65, y - 20, GRAS, 14, c, etat);
+                    if (f.motifAnnulation() != null) {
+                        p.texte(M + 142, y - 19, NORMAL, 8.5f, GRIS, "Motif : " + f.motifAnnulation());
+                    }
+                    y -= 44;
+                }
+
+                // Paiements reçus
+                if (!recu && !f.paiements().isEmpty()) {
+                    p.texte(M, y, GRAS, 10, ENCRE, "Paiements reçus");
+                    y -= 14;
+                    for (var pa : f.paiements()) {
+                        p.texte(M, y, NORMAL, 8.5f, GRIS, pa.date().format(JJ_MM_AAAA) + "  -  reçu " + pa.recu() + "  -  " + pa.modeLibelle()
+                                + (pa.reference() != null ? " (réf. " + pa.reference() + ")" : ""));
+                        p.texteDroite(L - M, y, GRAS, 9, ENCRE, fcfa(pa.montant()));
+                        y -= 13;
+                    }
+                    y -= 6;
+                }
+                if (!recu && f.reste() > 0) {
+                    p.texte(M, y, NORMAL, 8.5f, GRIS, "Règlement par virement, Mobile Money ou espèces auprès de l'équipe " + em.nom()
+                            + ", en rappelant le numéro de facture.");
+                }
+                pied(p, (recu ? "Reçu " + paiement.recu() : "Facture " + f.numero()) + " - " + em.nom()
+                        + " - période du " + f.periodeDebut().format(JJ_MM_AAAA) + " au " + f.periodeFin().format(JJ_MM_AAAA));
+            }
+            return enregistrer(doc);
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static String fcfa(long montant) {
+        return String.format(Locale.ROOT, "%,d", montant).replace(',', ' ') + " FCFA";
+    }
+
     // ── État des vacations ───────────────────────────────────────────────────────────────────
 
     public byte[] etatVacations(VacationService.Etat etat, List<mon_etab.ci.projet_mon_etab_v11.entity.HeureVacation> lignes, java.time.YearMonth mois) {

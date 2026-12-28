@@ -51,7 +51,8 @@ type Filtre = '' | 'IMPAYEES' | StatutFacture;
                 <td class="mt-num">{{ f.reste ? (f.reste | montant: 'FCFA') : '—' }}</td>
                 <td>{{ jour(f.echeance) }}</td>
                 <td><span class="mt-pill {{ pastille(f.statut) }}" [title]="f.motifAnnulation ?? ''">{{ f.statutLibelle }}{{ f.joursRetard ? ' · ' + f.joursRetard + ' j' : '' }}</span></td>
-                <td class="act">@if (f.reste) {
+                <td class="act"><a class="mt-ib" [href]="'/web-api/plateforme/factures/' + f.id + '/pdf'" target="_blank" rel="noopener" title="Facture PDF" aria-label="Facture PDF"><i class="fas fa-file-pdf"></i></a>
+                  @if (f.reste) {
                   <button type="button" class="mt-ib" title="Enregistrer un paiement" aria-label="Enregistrer un paiement" (click)="aPayer.set(f)"><i class="fas fa-money-bill-wave"></i></button> }</td>
               </tr>
             }

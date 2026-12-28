@@ -22,9 +22,12 @@ import java.util.Map;
 
 /**
  * Paiement en ligne par PayDunya (Mobile Money, carte) : création de la facture et de sa page de paiement,
- * confirmation d'une facture et contrôle des notifications. Les clés viennent de PAYDUNYA_MASTER_KEY,
- * PAYDUNYA_PRIVATE_KEY et PAYDUNYA_TOKEN ; sans elles, le paiement en ligne est indisponible.
- * PAYDUNYA_MODE=live utilise l'API de production, toute autre valeur l'API de test (sandbox).
+ * confirmation d'une facture et contrôle des notifications.
+ * <p>
+ * Chaque établissement encaisse sur son propre compte PayDunya : ses clés sont saisies dans le back-office de la
+ * plateforme (table {@code comptes_paydunya}). Les clés de l'environnement (PAYDUNYA_MASTER_KEY, PAYDUNYA_PRIVATE_KEY,
+ * PAYDUNYA_TOKEN, PAYDUNYA_MODE=live ou test) restent celles de l'établissement n° 1 tant qu'il n'a pas les siennes.
+ * Sans clés, le paiement en ligne de l'établissement est indisponible.
  */
 @Service
 @Slf4j
@@ -37,47 +40,88 @@ public class PaydunyaService {
         }
     }
 
-    private final String master;
-    private final String cle;
-    private final String jeton;
-    private final boolean production;
-    private final RestClient client;
-    private final ObjectMapper json;
+    /** Clés d'un compte PayDunya. */
+    public record Cles(String master, String cle, String jeton, boolean production) {
+        public boolean completes() {
+            return StringUtils.hasText(master) && StringUtils.hasText(cle) && StringUtils.hasText(jeton);
+        }
+    }
 
+    private static final Cles AUCUNE = new Cles("", "", "", false);
+
+    /** Clés de l'environnement : établissement n° 1. */
+    private final Cles environnement;
+    private final String url;
+    private final ObjectMapper json;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
+    private final SimpleClientHttpRequestFactory fabrique;
+
+    @org.springframework.beans.factory.annotation.Autowired
     public PaydunyaService(@Value("${paydunya.master-key:}") String master,
                            @Value("${paydunya.private-key:}") String cle,
                            @Value("${paydunya.token:}") String jeton,
                            @Value("${paydunya.mode:test}") String mode,
                            @Value("${paydunya.base-url:https://app.paydunya.com}") String url,
-                           ObjectMapper json) {
-        this.master = master == null ? "" : master.trim();
-        this.cle = cle == null ? "" : cle.trim();
-        this.jeton = jeton == null ? "" : jeton.trim();
-        this.production = "live".equalsIgnoreCase(mode == null ? "" : mode.trim());
+                           ObjectMapper json,
+                           org.springframework.beans.factory.ObjectProvider<org.springframework.jdbc.core.JdbcTemplate> jdbc) {
+        this.environnement = new Cles(master == null ? "" : master.trim(), cle == null ? "" : cle.trim(),
+                jeton == null ? "" : jeton.trim(), "live".equalsIgnoreCase(mode == null ? "" : mode.trim()));
+        this.url = url;
         this.json = json;
-        SimpleClientHttpRequestFactory f = new SimpleClientHttpRequestFactory();
-        f.setConnectTimeout(Duration.ofSeconds(10));
-        f.setReadTimeout(Duration.ofSeconds(30));
-        this.client = RestClient.builder().baseUrl(url + (production ? "/api" : "/sandbox-api") + "/v1/checkout-invoice")
-                .requestFactory(f)
-                .defaultHeader("PAYDUNYA-MASTER-KEY", this.master)
-                .defaultHeader("PAYDUNYA-PRIVATE-KEY", this.cle)
-                .defaultHeader("PAYDUNYA-TOKEN", this.jeton)
-                .build();
+        this.jdbc = jdbc == null ? null : jdbc.getIfAvailable();
+        this.fabrique = new SimpleClientHttpRequestFactory();
+        fabrique.setConnectTimeout(Duration.ofSeconds(10));
+        fabrique.setReadTimeout(Duration.ofSeconds(30));
+    }
+
+    /** Sans base (tests unitaires) : seules les clés de l'environnement. */
+    public PaydunyaService(String master, String cle, String jeton, String mode, String url, ObjectMapper json) {
+        this(master, cle, jeton, mode, url, json, null);
+    }
+
+    /** Clés de l'établissement courant. */
+    public Cles cles() {
+        return cles(mon_etab.ci.projet_mon_etab_v11.config.etablissement.EtablissementCourant.actuel());
+    }
+
+    /** Clés d'un établissement : les siennes, sinon celles de l'environnement pour l'établissement n° 1. */
+    public Cles cles(Long etablissement) {
+        if (etablissement == null || etablissement <= 0) {
+            return AUCUNE;
+        }
+        if (jdbc != null) {
+            var lignes = jdbc.queryForList("select master_key, private_key, token, production from comptes_paydunya where etablissement_id = ?",
+                    etablissement);
+            if (!lignes.isEmpty()) {
+                var l = lignes.get(0);
+                return new Cles((String) l.get("master_key"), (String) l.get("private_key"), (String) l.get("token"),
+                        Boolean.TRUE.equals(l.get("production")));
+            }
+        }
+        return etablissement == 1L ? environnement : AUCUNE;
     }
 
     public boolean configure() {
-        return StringUtils.hasText(master) && StringUtils.hasText(cle) && StringUtils.hasText(jeton);
+        return cles().completes();
     }
 
     public boolean production() {
-        return production;
+        return cles().production();
+    }
+
+    private RestClient client(Cles c) {
+        return RestClient.builder().baseUrl(url + (c.production() ? "/api" : "/sandbox-api") + "/v1/checkout-invoice")
+                .requestFactory(fabrique)
+                .defaultHeader("PAYDUNYA-MASTER-KEY", c.master())
+                .defaultHeader("PAYDUNYA-PRIVATE-KEY", c.cle())
+                .defaultHeader("PAYDUNYA-TOKEN", c.jeton())
+                .build();
     }
 
     /** Crée la facture et renvoie l'adresse de la page de paiement PayDunya (PayDunya ajoute ?token=… au retour). */
     public String creerFacture(long montant, String description, String canal, Map<String, Object> client,
                                String boutique, String retour, String notification, Map<String, Object> donnees) {
-        exigerConfiguration();
+        Cles c = exigerConfiguration();
         Map<String, Object> facture = new LinkedHashMap<>();
         facture.put("total_amount", montant);
         facture.put("description", description);
@@ -92,7 +136,7 @@ public class PaydunyaService {
         corps.put("store", Map.of("name", boutique));
         corps.put("custom_data", donnees);
         corps.put("actions", Map.of("cancel_url", retour, "return_url", retour, "callback_url", notification));
-        JsonNode r = appel(() -> this.client.post().uri("/create").contentType(MediaType.APPLICATION_JSON).body(corps)
+        JsonNode r = appel(() -> client(c).post().uri("/create").contentType(MediaType.APPLICATION_JSON).body(corps)
                 .retrieve().body(JsonNode.class));
         String url = r.path("response_text").asText(null);
         if (!"00".equals(r.path("response_code").asText()) || url == null || !url.startsWith("http")) {
@@ -103,8 +147,8 @@ public class PaydunyaService {
 
     /** Interroge PayDunya sur une facture (ne jamais se fier au seul retour du navigateur ni à la notification). */
     public Facture confirmer(String token) {
-        exigerConfiguration();
-        JsonNode r = appel(() -> client.get().uri("/confirm/{token}", token).retrieve().body(JsonNode.class));
+        Cles c = exigerConfiguration();
+        JsonNode r = appel(() -> client(c).get().uri("/confirm/{token}", token).retrieve().body(JsonNode.class));
         return lire(token, r);
     }
 
@@ -115,11 +159,34 @@ public class PaydunyaService {
 
     /** Les notifications de PayDunya portent le SHA-512 de la clé principale, en hexadécimal. */
     public boolean empreinteValide(String empreinte) {
-        if (!configure() || empreinte == null) {
+        return correspond(environnement, empreinte);
+    }
+
+    /**
+     * Établissement dont la clé principale correspond à l'empreinte d'une notification (null si aucun) :
+     * la notification est ensuite traitée dans cet établissement, avec ses clés.
+     */
+    public Long etablissementDeNotification(String empreinte) {
+        if (empreinte == null) {
+            return null;
+        }
+        if (jdbc != null) {
+            for (var l : jdbc.queryForList("select etablissement_id, master_key, private_key, token, production from comptes_paydunya")) {
+                Cles c = new Cles((String) l.get("master_key"), (String) l.get("private_key"), (String) l.get("token"), Boolean.TRUE.equals(l.get("production")));
+                if (correspond(c, empreinte)) {
+                    return ((Number) l.get("etablissement_id")).longValue();
+                }
+            }
+        }
+        return cles(1L) == environnement && correspond(environnement, empreinte) ? 1L : null;
+    }
+
+    private static boolean correspond(Cles c, String empreinte) {
+        if (!c.completes() || empreinte == null) {
             return false;
         }
         try {
-            byte[] attendu = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-512").digest(master.getBytes(StandardCharsets.UTF_8)))
+            byte[] attendu = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-512").digest(c.master().getBytes(StandardCharsets.UTF_8)))
                     .getBytes(StandardCharsets.US_ASCII);
             return MessageDigest.isEqual(attendu, empreinte.trim().toLowerCase().getBytes(StandardCharsets.US_ASCII));
         } catch (Exception e) {
@@ -154,10 +221,12 @@ public class PaydunyaService {
         return "PayDunya a refusé la demande" + (detail.isEmpty() ? "." : " : " + detail + ".");
     }
 
-    private void exigerConfiguration() {
-        if (!configure()) {
+    private Cles exigerConfiguration() {
+        Cles c = cles();
+        if (!c.completes()) {
             throw new IllegalStateException("Le paiement en ligne n'est pas encore configuré par l'établissement.");
         }
+        return c;
     }
 
     private JsonNode appel(java.util.function.Supplier<JsonNode> requete) {

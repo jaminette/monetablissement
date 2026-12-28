@@ -19,9 +19,9 @@ export interface MotDePasse { nom: string; email: string; motDePasse: string; }
 export interface Creation { etablissement: EtablissementLigne; dirigeant: MotDePasse; }
 
 export interface SaisieEtablissement {
-  nom: string; code: string; ville: string; pays: string; telephone: string; email: string; type: string;
+  nom: string; code: string; ville: string; pays: string; telephone: string; email: string; type: string | null;
   dirigeantPrenom: string; dirigeantNom: string; dirigeantEmail: string;
-  formuleId: number | null; periodicite: string;
+  formuleId: number | null; periodicite: string | null;
 }
 
 export interface Choix { valeur: string; libelle: string; }

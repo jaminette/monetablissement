@@ -50,7 +50,7 @@ public class SecurityConfig {
     };
 
     private static final String[] PUBLIC_WEB = {
-            "/", "/presentation", "/app", "/app/**", "/web-api/session", "/web-api/session/code", "/login", "/mot-de-passe-oublie", "/reinitialiser", "/css/**", "/js/**", "/images/**", "/videos/**", "/static/**", "/favicon.ico", "/error",
+            "/", "/presentation", "/app", "/app/**", "/web-api/session", "/web-api/session/code", "/web-api/session/etablissement", "/e/**", "/photos/logos/**", "/login", "/mot-de-passe-oublie", "/reinitialiser", "/css/**", "/js/**", "/images/**", "/videos/**", "/static/**", "/favicon.ico", "/error",
             "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/webjars/**",
             "/actuator/health", "/actuator/health/**", "/actuator/info",
     };

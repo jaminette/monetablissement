@@ -75,8 +75,9 @@ import { Abonnement, Choix, Facture, Formule, jour, pastilleFacture } from './mo
             <td class="mt-num">{{ f.reste ? (f.reste | montant: 'FCFA') : '—' }}</td>
             <td>{{ jour(f.echeance) }}</td>
             <td><span class="mt-pill {{ pastille(f.statut) }}" [title]="f.motifAnnulation ?? ''">{{ f.statutLibelle }}{{ f.joursRetard ? ' · ' + f.joursRetard + ' j' : '' }}</span>
-              @for (p of f.paiements; track p.id) { <div class="mt-t2">{{ p.recu }} · {{ p.montant | montant: 'FCFA' }} · {{ p.modeLibelle }} · {{ jour(p.date) }}</div> }</td>
+              @for (p of f.paiements; track p.id) { <a class="mt-t2 d-block" [href]="'/web-api/plateforme/factures/' + f.id + '/paiements/' + p.id + '/recu'" target="_blank" rel="noopener"><i class="fas fa-receipt"></i> {{ p.recu }} · {{ p.montant | montant: 'FCFA' }} · {{ p.modeLibelle }} · {{ jour(p.date) }}</a> }</td>
             <td class="act">
+              <a class="mt-ib" [href]="'/web-api/plateforme/factures/' + f.id + '/pdf'" target="_blank" rel="noopener" title="Facture PDF" aria-label="Facture PDF"><i class="fas fa-file-pdf"></i></a>
               @if (f.reste) {
                 <button type="button" class="mt-ib" title="Enregistrer un paiement" aria-label="Enregistrer un paiement" (click)="aPayer.set(f)"><i class="fas fa-money-bill-wave"></i></button>
                 @if (!f.paiements.length) {

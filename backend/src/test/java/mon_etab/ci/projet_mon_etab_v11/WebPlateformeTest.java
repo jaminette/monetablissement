@@ -38,6 +38,7 @@ class WebPlateformeTest {
     @Autowired AdministrateurPlateformeRepository administrateurs;
     @Autowired PasswordEncoder encodeur;
     @MockitoBean EnvoiMail mail;
+    @Autowired mon_etab.ci.projet_mon_etab_v11.service.PaydunyaService paydunya;
 
     /** Session connectée et son jeton CSRF. */
     private record Connexion(MockHttpSession session, String entete, String jeton, int statut, JsonNode corps) {
@@ -199,5 +200,91 @@ class WebPlateformeTest {
         // Les factures restent invisibles pour un chef d'établissement
         Connexion d = connexion("admin@gmail.com", "123456");
         assertThat(mvc.perform(get("/web-api/plateforme/factures").session(d.session())).andReturn().getResponse().getStatus()).isEqualTo(403);
+    }
+
+    @Test
+    void vitrinePaiementEnLigneSauvegardesEtAbonnementParEtablissement() throws Exception {
+        Connexion p = plateforme();
+        MvcResult cree = mvc.perform(p.avec(post("/web-api/plateforme/etablissements")).content("""
+                {"nom":"Institut Horizon","code":"institut-horizon","ville":"Yamoussoukro",
+                 "dirigeantPrenom":"Awa","dirigeantNom":"Koné","dirigeantEmail":"direction@horizon.ci"}""")).andReturn();
+        assertThat(cree.getResponse().getStatus()).as(cree.getResponse().getContentAsString()).isEqualTo(201);
+        long id = lire(cree).at("/etablissement/id").asLong();
+        String mdp = lire(cree).at("/dirigeant/motDePasse").asText();
+
+        // Valeur hors liste dans le corps : refus propre (400), pas d'erreur serveur
+        assertThat(mvc.perform(p.avec(put("/web-api/plateforme/etablissements/" + id)).content("{\"nom\":\"Institut Horizon\",\"type\":\"\"}"))
+                .andReturn().getResponse().getStatus()).isEqualTo(400);
+
+        // Vitrine publique de l'établissement
+        assertThat(mvc.perform(get("/e/inconnu")).andReturn().getResponse().getStatus()).isEqualTo(404);
+        MockHttpSession visiteur = new MockHttpSession();
+        MvcResult v = mvc.perform(get("/e/institut-horizon").session(visiteur)).andReturn();
+        assertThat(v.getResponse().getStatus()).isEqualTo(200);
+        assertThat(v.getResponse().getContentAsString(StandardCharsets.UTF_8)).contains("Institut Horizon").contains("/e/institut-horizon/connexion");
+        // Le visiteur garde son établissement : la page de connexion porte son nom
+        assertThat(lire(mvc.perform(get("/web-api/session").session(visiteur)).andReturn()).get("nomEtablissement").asText()).isEqualTo("Institut Horizon");
+        assertThat(lire(mvc.perform(get("/web-api/session/etablissement").session(visiteur)).andReturn()).get("code").asText()).isEqualTo("institut-horizon");
+        // Sans choix et avec plusieurs établissements : page générique, aucune donnée d'établissement
+        JsonNode anonyme = lire(mvc.perform(get("/web-api/session")).andReturn());
+        assertThat(anonyme.get("nomEtablissement").asText()).isEqualTo("Smart Academy");
+        assertThat(anonyme.get("plusieursEtablissements").asBoolean()).isTrue();
+        assertThat(lire(mvc.perform(get("/web-api/session/etablissement").param("code", "institut-horizon")).andReturn()).get("nom").asText())
+                .isEqualTo("Institut Horizon");
+
+        // La direction rédige sa vitrine
+        Connexion d = connexion("direction@horizon.ci", mdp);
+        assertThat(d.statut()).isEqualTo(200);
+        JsonNode param = lire(mvc.perform(get("/web-api/direction/parametres").session(d.session())).andReturn());
+        assertThat(param.get("vitrine").asText()).isEqualTo("/e/institut-horizon");
+        var saisie = (com.fasterxml.jackson.databind.node.ObjectNode) param.get("p");
+        saisie.put("accroche", "Excellence et discipline depuis 1990");
+        saisie.put("presentation", "Premier paragraphe.\n\nSecond paragraphe.");
+        assertThat(mvc.perform(d.avec(put("/web-api/direction/parametres")).content(saisie.toString())).andReturn().getResponse().getStatus()).isEqualTo(200);
+        String page = mvc.perform(get("/e/institut-horizon")).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(page).contains("Excellence et discipline depuis 1990").contains("Second paragraphe.");
+        // Plusieurs établissements : les sauvegardes (toute la base) passent à la plateforme
+        assertThat(mvc.perform(get("/web-api/direction/sauvegardes").session(d.session())).andReturn().getResponse().getStatus()).isEqualTo(403);
+        assertThat(lire(mvc.perform(get("/web-api/plateforme/sauvegardes").session(p.session())).andReturn()).has("fichiers")).isTrue();
+
+        // Clés PayDunya propres à l'établissement, jamais renvoyées en clair
+        String url = "/web-api/plateforme/etablissements/" + id + "/paydunya";
+        assertThat(lire(mvc.perform(get(url).session(p.session())).andReturn()).get("configure").asBoolean()).isFalse();
+        assertThat(mvc.perform(p.avec(put(url)).content("{\"masterKey\":\"MK horizon\",\"privateKey\":\"pk\",\"token\":\"t\"}"))
+                .andReturn().getResponse().getStatus()).isEqualTo(400);
+        MvcResult cles = mvc.perform(p.avec(put(url)).content("{\"masterKey\":\"MK-horizon-1234\",\"privateKey\":\"PK-horizon\",\"token\":\"TK-5678\",\"production\":false}")).andReturn();
+        assertThat(cles.getResponse().getContentAsString()).doesNotContain("MK-horizon").doesNotContain("PK-horizon");
+        assertThat(lire(cles).get("masterFin").asText()).endsWith("1234");
+        // Champ vide : la clé enregistrée est gardée
+        mvc.perform(p.avec(put(url)).content("{\"masterKey\":\"\",\"privateKey\":\"\",\"token\":\"TK-9999\",\"production\":true}")).andReturn();
+        assertThat(paydunya.cles(id).master()).isEqualTo("MK-horizon-1234");
+        assertThat(paydunya.cles(id).jeton()).isEqualTo("TK-9999");
+        assertThat(paydunya.cles(id).production()).isTrue();
+        String empreinte = java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-512")
+                .digest("MK-horizon-1234".getBytes(StandardCharsets.UTF_8)));
+        assertThat(paydunya.etablissementDeNotification(empreinte)).isEqualTo(id);
+        assertThat(paydunya.etablissementDeNotification("autre")).isNull();
+        assertThat(paydunya.cles(1L).completes()).isFalse(); // l'établissement n° 1 n'utilise pas les clés d'Horizon
+
+        // Abonnement vu par la direction, factures en PDF ; jamais celles d'un autre établissement
+        long fid = lire(mvc.perform(p.avec(post("/web-api/plateforme/formules")).content("{\"nom\":\"Essentiel\",\"prixMensuel\":30000}")).andReturn()).get("id").asLong();
+        mvc.perform(p.avec(put("/web-api/plateforme/etablissements/" + id + "/abonnement")).content("{\"formuleId\":%d,\"periodicite\":\"MENSUEL\"}".formatted(fid))).andReturn();
+        JsonNode abo = lire(mvc.perform(get("/web-api/direction/abonnement").session(d.session())).andReturn());
+        assertThat(abo.at("/abonnement/formule").asText()).isEqualTo("Essentiel");
+        assertThat(abo.get("factures").size()).isEqualTo(1);
+        long facture = abo.at("/factures/0/id").asLong();
+        MvcResult pdf = mvc.perform(get("/web-api/direction/abonnement/factures/" + facture + "/pdf").session(d.session())).andReturn();
+        assertThat(pdf.getResponse().getContentType()).isEqualTo("application/pdf");
+        assertThat(new String(pdf.getResponse().getContentAsByteArray(), 0, 4, StandardCharsets.US_ASCII)).isEqualTo("%PDF");
+        mvc.perform(p.avec(post("/web-api/plateforme/factures/" + facture + "/paiements")).content("{\"montant\":30000,\"mode\":\"VIREMENT\"}")).andReturn();
+        long paiement = lire(mvc.perform(get("/web-api/plateforme/factures/" + facture).session(p.session())).andReturn()).at("/paiements/0/id").asLong();
+        assertThat(mvc.perform(get("/web-api/plateforme/factures/" + facture + "/paiements/" + paiement + "/recu").session(p.session())).andReturn()
+                .getResponse().getContentType()).isEqualTo("application/pdf");
+        assertThat(mvc.perform(get("/web-api/direction/abonnement/factures/" + facture + "/paiements/" + paiement + "/recu").session(d.session())).andReturn()
+                .getResponse().getStatus()).isEqualTo(200);
+        Connexion autre = connexion("admin@gmail.com", "123456");
+        assertThat(mvc.perform(get("/web-api/direction/abonnement/factures/" + facture + "/pdf").session(autre.session())).andReturn()
+                .getResponse().getStatus()).isEqualTo(404);
+        assertThat(lire(mvc.perform(get("/web-api/direction/abonnement").session(autre.session())).andReturn()).get("factures").size()).isZero();
     }
 }

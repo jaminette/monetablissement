@@ -7,12 +7,13 @@ import { firstValueFrom } from 'rxjs';
 import { Retour } from '../../core/retour';
 import { MontantPipe } from '../../core/montant';
 import { AbonnementEtablissement } from './abonnement-etablissement';
+import { PaydunyaEtablissement } from './paydunya-etablissement';
 import { Choix, Creation, DetailEtablissement, Formule, MotDePasse, SaisieEtablissement, jour } from './modeles';
 
 /** Fiche d'un établissement client : création (avec le compte du chef d'établissement), modification, suspension. */
 @Component({
   selector: 'mt-plateforme-etablissement',
-  imports: [FormsModule, RouterLink, DecimalPipe, MontantPipe, AbonnementEtablissement],
+  imports: [FormsModule, RouterLink, DecimalPipe, MontantPipe, AbonnementEtablissement, PaydunyaEtablissement],
   template: `
 <form (ngSubmit)="enregistrer()">
 <div class="mt-control"><div class="in">
@@ -32,7 +33,8 @@ import { Choix, Creation, DetailEtablissement, Formule, MotDePasse, SaisieEtabli
   @if (s(); as s) {
     <div class="mt-sheet">
       <div class="mt-sheet-title"><span class="mt-av" style="background:var(--mt-pri)"><i class="fas fa-building-columns"></i></span>
-        <div><div class="mt-k">Établissement client</div><h1>{{ titre() }}</h1></div>
+        <div><div class="mt-k">Établissement client</div><h1>{{ titre() }}</h1>
+          @if (detail(); as d) { <a class="mt-t2" [href]="'/e/' + d.etablissement.code" target="_blank" rel="noopener"><i class="fas fa-globe"></i> Vitrine : {{ origine }}/e/{{ d.etablissement.code }}</a> }</div>
         @if (detail(); as d) { <span class="mt-pill ms-auto" [class.ok]="d.etablissement.statut === 'ACTIF'" [class.late]="d.etablissement.statut === 'SUSPENDU'">{{ d.etablissement.statutLibelle }}</span> }</div>
 
       @if (detail(); as d) {
@@ -112,6 +114,7 @@ import { Choix, Creation, DetailEtablissement, Formule, MotDePasse, SaisieEtabli
           } @empty { <span class="mt-muted">Aucun compte de direction.</span> }
         </section>
         <mt-abonnement-etablissement [etablissement]="d.etablissement.id + ''" />
+        <mt-paydunya-etablissement [etablissement]="d.etablissement.id + ''" />
       }
     </div>
   } @else { <div class="mt-chargement"><i class="fas fa-circle-notch fa-spin"></i></div> }
@@ -145,6 +148,7 @@ export class EtablissementPlateforme {
   protected readonly mdp = signal<MotDePasse | null>(null);
   protected readonly titre = computed(() => this.detail()?.etablissement.nom ?? (this.id() ? 'Établissement' : 'Nouvel établissement'));
   protected readonly jour = jour;
+  protected readonly origine = location.origin;
 
   async ngOnInit() {
     const passe = (history.state as { mdp?: MotDePasse } | null)?.mdp;
@@ -172,7 +176,7 @@ export class EtablissementPlateforme {
     this.detail.set(d);
     const e = d.etablissement;
     this.s.set({ nom: e.nom, code: e.code, ville: e.ville ?? '', pays: e.pays ?? '', telephone: e.telephone ?? '', email: e.email ?? '',
-      type: '', dirigeantPrenom: '', dirigeantNom: '', dirigeantEmail: '', formuleId: null, periodicite: '' });
+      type: null, dirigeantPrenom: '', dirigeantNom: '', dirigeantEmail: '', formuleId: null, periodicite: null });
   }
 
   protected async enregistrer() {

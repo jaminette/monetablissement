@@ -30,6 +30,7 @@ public class ParentPaiementWebController {
     private final ScolariteService scolarite;
     private final PaydunyaService paydunya;
     private final PaiementEnLigneService enLigne;
+    private final mon_etab.ci.projet_mon_etab_v11.service.ParametresService parametres;
 
     public record Moyen(String code, String libelle) {}
     public record Disponibilite(boolean actif, boolean test, List<Moyen> moyens) {}
@@ -98,7 +99,7 @@ public class ParentPaiementWebController {
                 ? s.echeances().stream().filter(x -> d.fraisId().equals(x.fraisId())).findFirst().map(ScolariteService.Echeance::frais).orElse("Scolarité")
                 : "Scolarité";
         String description = objet + " · " + e.getPrenom() + " " + e.getNom() + (e.getClasse() != null ? " (" + e.getClasse().getNom() + ")" : "");
-        return new Redirection(paydunya.creerFacture(d.montant(), description, d.canal(), client, "Smart Academy", retour, notification, donnees));
+        return new Redirection(paydunya.creerFacture(d.montant(), description, d.canal(), client, parametres.nomEtablissement(), retour, notification, donnees));
     }
 
     /** Au retour de PayDunya (?token=…) : confirme la facture auprès de PayDunya, puis l'enregistre (une seule fois). */

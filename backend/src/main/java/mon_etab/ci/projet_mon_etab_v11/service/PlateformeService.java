@@ -195,6 +195,8 @@ public class PlateformeService {
                 return null;
             });
             throw ex;
+        } finally {
+            mon_etab.ci.projet_mon_etab_v11.config.etablissement.EtablissementCourant.oublierUnique();
         }
         if (s.formuleId() != null) {
             facturation.definirAbonnement(e.getId(), new FacturationService.SaisieAbonnement(s.formuleId(),

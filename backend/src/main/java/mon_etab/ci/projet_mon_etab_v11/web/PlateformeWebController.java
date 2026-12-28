@@ -18,6 +18,10 @@ import java.util.Map;
 public class PlateformeWebController {
 
     private final PlateformeService plateforme;
+    private final mon_etab.ci.projet_mon_etab_v11.service.SauvegardeService sauvegardes;
+    private final mon_etab.ci.projet_mon_etab_v11.service.JournalService journal;
+    private final mon_etab.ci.projet_mon_etab_v11.config.etablissement.ExecutionEtablissement execution;
+    private final mon_etab.ci.projet_mon_etab_v11.service.ComptesPaydunyaService comptesPaydunya;
     private final mon_etab.ci.projet_mon_etab_v11.service.FacturationService facturation;
 
     public record Choix(String valeur, String libelle) {}
@@ -122,9 +126,68 @@ public class PlateformeWebController {
         return facturation.payer(id, s);
     }
 
+    @GetMapping("/factures/{id}/pdf")
+    public org.springframework.http.ResponseEntity<byte[]> facturePdf(@PathVariable Long id) {
+        return AbonnementWebController.pdf(facturation.pdfFacture(id, null), facturation.numero(id, null));
+    }
+
+    @GetMapping("/factures/{id}/paiements/{paiement}/recu")
+    public org.springframework.http.ResponseEntity<byte[]> recuPdf(@PathVariable Long id, @PathVariable Long paiement) {
+        return AbonnementWebController.pdf(facturation.pdfRecu(id, paiement, null), facturation.numero(id, paiement));
+    }
+
     @PostMapping("/factures/{id}/annuler")
     public FacturationService.FactureVue annuler(@PathVariable Long id, @RequestBody(required = false) Map<String, String> corps) {
         return facturation.annuler(id, corps == null ? null : corps.get("motif"));
+    }
+
+    // ── Sauvegardes de la base (toute la plateforme) ────────────────────────────────────────
+
+    @GetMapping("/sauvegardes")
+    public ReglagesWebController.Sauvegardes sauvegardes() {
+        return ReglagesWebController.page(sauvegardes);
+    }
+
+    @PostMapping("/sauvegardes")
+    public Map<String, Object> sauvegarder() {
+        return ReglagesWebController.creer(sauvegardes);
+    }
+
+    @GetMapping("/sauvegardes/{nom:.+}")
+    public org.springframework.http.ResponseEntity<org.springframework.core.io.Resource> telechargerSauvegarde(@PathVariable String nom) {
+        java.nio.file.Path chemin;
+        try {
+            chemin = sauvegardes.chemin(nom);
+        } catch (IllegalArgumentException e) {
+            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.NOT_FOUND, e.getMessage());
+        }
+        execution.enPlateforme(() -> {
+            journal.noter(mon_etab.ci.projet_mon_etab_v11.enums.DomaineJournal.PLATEFORME, "Téléchargement d'une sauvegarde", nom);
+            return null;
+        });
+        return org.springframework.http.ResponseEntity.ok()
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION,
+                        org.springframework.http.ContentDisposition.attachment().filename(nom).build().toString())
+                .contentType(org.springframework.http.MediaType.APPLICATION_OCTET_STREAM)
+                .body(new org.springframework.core.io.FileSystemResource(chemin));
+    }
+
+    // ── Paiement en ligne (PayDunya) de l'établissement ─────────────────────────────────────
+
+    @GetMapping("/etablissements/{id}/paydunya")
+    public mon_etab.ci.projet_mon_etab_v11.service.ComptesPaydunyaService.Etat paydunya(@PathVariable Long id) {
+        return comptesPaydunya.etat(id);
+    }
+
+    @PutMapping("/etablissements/{id}/paydunya")
+    public mon_etab.ci.projet_mon_etab_v11.service.ComptesPaydunyaService.Etat paydunya(@PathVariable Long id,
+            @RequestBody mon_etab.ci.projet_mon_etab_v11.service.ComptesPaydunyaService.Saisie s) {
+        return comptesPaydunya.enregistrer(id, s);
+    }
+
+    @DeleteMapping("/etablissements/{id}/paydunya")
+    public mon_etab.ci.projet_mon_etab_v11.service.ComptesPaydunyaService.Etat retirerPaydunya(@PathVariable Long id) {
+        return comptesPaydunya.retirer(id);
     }
 
     @PostMapping("/etablissements/{id}/direction/{compte}/mot-de-passe")

@@ -17,7 +17,7 @@ import java.util.UUID;
 @Service
 public class PhotoService {
 
-    public static final Set<String> DOSSIERS = Set.of("eleves", "enseignants");
+    public static final Set<String> DOSSIERS = Set.of("eleves", "enseignants", "logos");
     private static final Set<String> EXTENSIONS = Set.of("jpg", "jpeg", "png", "webp");
 
     private final Path racine;

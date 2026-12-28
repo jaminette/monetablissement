@@ -1,4 +1,5 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, input, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Session } from '../core/session';
@@ -10,8 +11,9 @@ import { Session } from '../core/session';
   template: `
 <main class="mt-login">
   <section class="mt-login-side" aria-hidden="true">
-    <div class="mt-brand"><span class="ic"><i class="fas fa-graduation-cap"></i></span>
-      <span>{{ session.etat()?.nomEtablissement || 'Smart Academy' }}<small>Gestion scolaire</small></span></div>
+    <div class="mt-brand">
+      @if (etab()?.logo) { <img class="mt-login-logo" [src]="etab()!.logo" alt=""> } @else { <span class="ic"><i class="fas fa-graduation-cap"></i></span> }
+      <span>{{ etab()?.nom || session.etat()?.nomEtablissement || 'Smart Academy' }}<small>{{ etab()?.accroche || 'Gestion scolaire' }}</small></span></div>
     <ul class="mt-login-points">
       <li><i class="fas fa-user-graduate"></i>Élèves, classes, notes et absences</li>
       <li><i class="fas fa-calendar-week"></i>Emplois du temps et appel en ligne</li>
@@ -25,7 +27,11 @@ import { Session } from '../core/session';
     <div class="mt-login-card">
       @if (session.etat()?.etape !== 'CODE') {
         <h2>Connexion</h2>
-        <p class="mt-t2 mb-3">Accédez à votre espace.</p>
+        <p class="mt-t2 mb-3">Accédez à votre espace{{ etab() ? ' · ' + etab()!.nom : '' }}.</p>
+        @if (etab()?.suspendu || suspendu() !== undefined) {
+          <div class="mt-alert warn mb-3" role="status"><i class="fas fa-circle-pause"></i>
+            <div>L'accès en ligne de l'établissement est suspendu. Contactez votre établissement.</div></div>
+        }
         @if (erreur()) { <div class="mt-alert late mb-3" role="alert"><i class="fas fa-triangle-exclamation"></i><div>{{ erreur() }}</div></div> }
         <form (ngSubmit)="connecter()">
           <div class="mt-field"><label for="email">Adresse e-mail</label>
@@ -37,7 +43,8 @@ import { Session } from '../core/session';
         </form>
         <p class="mt-3 mb-0 d-flex justify-content-between">
           <a class="mt-lien-discret" href="/mot-de-passe-oublie">Mot de passe oublié ?</a>
-          <a class="mt-lien-discret" href="/">Découvrir Smart Academy</a></p>
+          @if (etab(); as e) { <a class="mt-lien-discret" [href]="'/e/' + e.code">Site de l'établissement</a> }
+          @else { <a class="mt-lien-discret" href="/">Découvrir Smart Academy</a> }</p>
       } @else {
         <h2>Vérification</h2>
         <p class="mt-t2 mb-3">Saisissez le code à 6 chiffres envoyé à <b>{{ session.etat()?.destination }}</b>. Il est valable 10 minutes.</p>
@@ -52,8 +59,24 @@ import { Session } from '../core/session';
     </div>
   </section>
 </main>`,
+  styles: ['.mt-login-logo { width: 40px; height: 40px; object-fit: contain; background: #fff; border-radius: 10px; padding: 3px; flex: none; }'],
 })
 export class Connexion {
+  /** Code de l'établissement (lien /app/connexion?etab=<code>). */
+  readonly etabCode = input<string>(undefined, { alias: 'etab' });
+  /** Présent si la session a été fermée parce que l'établissement est suspendu. */
+  readonly suspendu = input<string>();
+  private readonly http = inject(HttpClient);
+  protected readonly etab = signal<{ code: string; nom: string; logo: string | null; accroche: string | null; suspendu: boolean } | null>(null);
+
+  ngOnInit() {
+    const code = this.etabCode();
+    this.http.get<any>('/web-api/session/etablissement', code ? { params: { code } } : {}).subscribe({
+      next: e => { this.etab.set(e ?? null); if (code) this.session.charger(); },
+      error: () => this.etab.set(null),
+    });
+  }
+
   protected readonly session = inject(Session);
   private readonly router = inject(Router);
   protected email = '';

@@ -45,6 +45,15 @@ public class FacturationService {
     private final PaiementPlateformeRepository paiements;
     private final EtablissementRepository etablissements;
     private final JournalService journal;
+    private final DocumentPdfService pdf;
+    private final EnvoiMail mail;
+    private final org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+    /** Émetteur imprimé sur les factures : nom, puis coordonnées séparées par « | ». */
+    @Value("${app.facturation.emetteur:Smart Academy}")
+    private String emetteurNom;
+    @Value("${app.facturation.coordonnees:}")
+    private String emetteurCoordonnees;
 
     /** Délai de paiement d'une facture, à compter du début de la période. */
     @Value("${app.facturation.delai-jours:15}")
@@ -187,7 +196,8 @@ public class FacturationService {
     }
 
     int generer(LocalDate aujourdhui) {
-        return execution.enPlateforme(() -> {
+        List<Long> emises = new ArrayList<>();
+        int total = execution.enPlateforme(() -> {
             int n = 0;
             LocalDate horizon = aujourdhui.plusDays(AVANCE_JOURS);
             for (Abonnement a : abonnements.findByActifTrue()) {
@@ -204,6 +214,7 @@ public class FacturationService {
                     f.setNumero("F" + debut.getYear() + "-" + String.format("%06d", f.getId()));
                     factures.save(f);
                     a.setProchaineFacture(suivant);
+                    emises.add(f.getId());
                     n++;
                 }
                 abonnements.save(a);
@@ -213,6 +224,47 @@ public class FacturationService {
             }
             return n;
         });
+        if (!emises.isEmpty() && mail.disponible()) {
+            java.util.concurrent.CompletableFuture.runAsync(() -> emises.forEach(id -> prevenir(id, false)));
+        }
+        return total;
+    }
+
+    /** Chaque matin : factures des périodes qui commencent bientôt, puis relance des factures passées en retard la veille. */
+    @org.springframework.scheduling.annotation.Scheduled(cron = "${app.facturation.cron:0 15 6 * * *}")
+    public void tacheQuotidienne() {
+        try {
+            generer();
+            if (mail.disponible()) {
+                LocalDate hier = LocalDate.now().minusDays(1);
+                List<Long> retards = execution.enPlateforme(() -> factures.findAll().stream()
+                        .filter(f -> !f.isAnnulee() && f.getEcheance().equals(hier) && f.paye() < f.getMontant()).map(Facture::getId).toList());
+                retards.forEach(id -> prevenir(id, true));
+            }
+        } catch (RuntimeException e) {
+            org.slf4j.LoggerFactory.getLogger(FacturationService.class).warn("Facturation quotidienne : {}", e.getMessage());
+        }
+    }
+
+    /** Prévient la direction de l'établissement (et son adresse e-mail) d'une facture émise ou en retard. */
+    void prevenir(Long id, boolean retard) {
+        try {
+            FactureVue f = facture(id);
+            List<String> a = new ArrayList<>(jdbc.queryForList(
+                    "select email from utilisateur where etablissement_id = ? and role = 'ADMIN'", String.class, f.etablissementId()));
+            jdbc.queryForList("select email from etablissements where id = ? and email is not null", String.class, f.etablissementId())
+                    .forEach(e -> { if (!a.contains(e)) a.add(e); });
+            String sujet = (retard ? "Facture en retard " : "Nouvelle facture ") + f.numero() + " · " + emetteur().nom();
+            String texte = "Bonjour,\n\n"
+                    + (retard ? "La facture " + f.numero() + " est arrivée à échéance le " + JOUR.format(f.echeance()) + " sans être soldée."
+                              : "Une nouvelle facture d'abonnement a été émise pour " + f.etablissement() + ".")
+                    + "\n\n" + f.libelle() + "\nMontant : " + f.montant() + " FCFA\nReste à payer : " + f.reste() + " FCFA"
+                    + "\nÉchéance : " + JOUR.format(f.echeance())
+                    + "\n\nLa facture se télécharge dans votre espace Direction, rubrique « Abonnement ».\n\n" + emetteur().nom();
+            a.forEach(dest -> mail.envoyer(dest, sujet, texte));
+        } catch (RuntimeException e) {
+            org.slf4j.LoggerFactory.getLogger(FacturationService.class).warn("Facture {} : e-mail non envoyé ({})", id, e.getMessage());
+        }
     }
 
     public List<FactureVue> factures(Long etablissement) {
@@ -302,6 +354,54 @@ public class FacturationService {
                     a == null || !a.isActif() ? null : a.getPeriodicite().getLibelle(), s[0], s[1], s[2]));
         }
         return m;
+    }
+
+    // ── Documents ─────────────────────────────────────────────────────────────────────────────
+
+    /** Facture en PDF ; avec {@code etablissement}, seulement si elle lui appartient (espace Direction). */
+    public byte[] pdfFacture(Long id, Long etablissement) {
+        return execution.enPlateforme(() -> {
+            Facture f = trouver(id, etablissement);
+            return pdf.facturePlateforme(emetteur(), client(f.getEtablissement()), vue(f), null);
+        });
+    }
+
+    /** Reçu d'un paiement en PDF. */
+    public byte[] pdfRecu(Long id, Long paiement, Long etablissement) {
+        return execution.enPlateforme(() -> {
+            Facture f = trouver(id, etablissement);
+            FactureVue v = vue(f);
+            PaiementVue pv = v.paiements().stream().filter(x -> x.id().equals(paiement)).findFirst()
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Paiement introuvable."));
+            return pdf.facturePlateforme(emetteur(), client(f.getEtablissement()), v, pv);
+        });
+    }
+
+    public String numero(Long id, Long paiement) {
+        return execution.enPlateforme(() -> {
+            Facture f = trouver(id);
+            if (paiement == null) return f.getNumero();
+            return f.getPaiements().stream().filter(x -> x.getId().equals(paiement)).map(PaiementPlateforme::getRecu).findFirst().orElse("recu");
+        });
+    }
+
+    private Facture trouver(Long id, Long etablissement) {
+        Facture f = trouver(id);
+        if (etablissement != null && !f.getEtablissement().getId().equals(etablissement)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Facture introuvable.");
+        }
+        return f;
+    }
+
+    private DocumentPdfService.Emetteur emetteur() {
+        List<String> lignes = Arrays.stream((emetteurCoordonnees == null ? "" : emetteurCoordonnees).split("\\|"))
+                .map(String::strip).filter(x -> !x.isEmpty()).toList();
+        return new DocumentPdfService.Emetteur(StringUtils.hasText(emetteurNom) ? emetteurNom.strip() : "Smart Academy",
+                lignes.isEmpty() ? List.of("Gestion scolaire en ligne") : lignes);
+    }
+
+    private static DocumentPdfService.Client client(Etablissement e) {
+        return new DocumentPdfService.Client(e.getNom(), e.getVille(), e.getPays(), e.getEmail(), e.getTelephone());
     }
 
     // ── Outils ────────────────────────────────────────────────────────────────────────────────

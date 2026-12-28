@@ -771,3 +771,17 @@ body.mt-vit { background: #fff; }
     background: linear-gradient(145deg, #22A3BF, #0E7490); }
 .mt-vit-equipe .postes b { display: block; font-size: 15px; color: #12204A; }
 .mt-vit-equipe .postes span { font-size: 13.5px; color: var(--mt-text2); }
+
+/* ── Vitrine d'un établissement (/e/<code>) ── */
+.mt-vit-etab .mt-etab-hero { grid-template-columns: 1fr; }
+.mt-etab-logo { display: block; width: 88px; height: 88px; object-fit: contain; border-radius: 16px; background: #fff;
+  border: 1px solid var(--mt-line); padding: 6px; margin-bottom: 18px; }
+.mt-etab-logo.petit { width: 36px; height: 36px; padding: 2px; border-radius: 9px; margin: 0; }
+.mt-etab-accroche { font-size: 19px; color: var(--mt-text2); max-width: 40em; }
+.mt-etab-hero .mt-alert { max-width: 640px; margin: 14px 0 0; }
+.mt-etab-texte { margin-top: 16px; max-width: 52em; font-size: 16px; line-height: 1.7; color: var(--mt-text); }
+.mt-etab-texte p { margin: 0 0 14px; white-space: pre-line; }
+.mt-etab-contact { list-style: none; padding: 0; margin: 18px 0 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.mt-etab-contact li { display: flex; gap: 12px; align-items: flex-start; padding: 18px; border: 1px solid var(--mt-line); border-radius: 14px; font-size: 15px; }
+.mt-etab-contact i { color: var(--mt-pri); margin-top: 3px; }
+.mt-vit-etab .mt-vit-pied .bas a { color: inherit; }

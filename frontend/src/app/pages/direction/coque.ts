@@ -32,6 +32,7 @@ const DIRECTION: Lien[] = [
   { titre: 'Paramètres', icone: 'fa-gear', module: null, route: '/direction/parametres', href: '/dirigeant/parametres' },
   { titre: 'Journal des actions', icone: 'fa-clock-rotate-left', module: null, route: '/direction/journal', href: '/dirigeant/journal' },
   { titre: 'Sauvegardes', icone: 'fa-database', module: null, route: '/direction/sauvegardes', href: '/dirigeant/sauvegardes' },
+  { titre: 'Abonnement', icone: 'fa-file-invoice-dollar', module: null, route: '/direction/abonnement' },
 ];
 
 const ENSEIGNANT: Lien[] = [
@@ -71,6 +72,7 @@ const PLATEFORME: Lien[] = [
   { titre: 'Nouvel établissement', icone: 'fa-plus', module: null, route: '/plateforme/etablissements/nouveau' },
   { groupe: 'Abonnements', titre: 'Factures', icone: 'fa-file-invoice-dollar', module: null, route: '/plateforme/factures' },
   { titre: 'Formules', icone: 'fa-tags', module: null, route: '/plateforme/formules' },
+  { groupe: 'Système', titre: 'Sauvegardes', icone: 'fa-database', module: null, route: '/plateforme/sauvegardes' },
 ];
 
 const MENUS: Record<string, Lien[]> = { direction: DIRECTION, enseignant: ENSEIGNANT, parent: PARENT, eleve: ELEVE, plateforme: PLATEFORME };
@@ -193,7 +195,9 @@ export class Coque {
     const m = this.moi();
     if (!m) return [];
     const MENU = MENUS[this.espace()] ?? [];
-    const visibles = this.espace() !== 'direction' ? MENU : MENU.filter(l => m.admin || (l.module !== null && m.droits.includes(l.module)));
+    const visibles = (this.espace() !== 'direction' ? MENU : MENU.filter(l => m.admin || (l.module !== null && m.droits.includes(l.module))))
+      // Plusieurs établissements : les sauvegardes (toute la base) relèvent de la plateforme
+      .filter(l => !(l.route === '/direction/sauvegardes' && this.session.etat()?.plusieursEtablissements));
     // Garde le titre de groupe sur le premier lien visible du groupe
     let groupe: string | undefined;
     return visibles.map(l => {
