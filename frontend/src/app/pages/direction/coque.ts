@@ -65,8 +65,14 @@ const ELEVE: Lien[] = [
   { groupe: 'Mon compte', titre: 'Ma carte', icone: 'fa-id-card', module: null, route: '/eleve/carte', href: '/eleve/carte' },
 ];
 
-const MENUS: Record<string, Lien[]> = { direction: DIRECTION, enseignant: ENSEIGNANT, parent: PARENT, eleve: ELEVE };
-const RACINES = ['/direction', '/enseignant', '/parent', '/eleve', '/direction/cours'];
+const PLATEFORME: Lien[] = [
+  { titre: 'Tableau de bord', icone: 'fa-chart-pie', module: null, route: '/plateforme' },
+  { groupe: 'Clients', titre: 'Établissements', icone: 'fa-building-columns', module: null, route: '/plateforme/etablissements' },
+  { titre: 'Nouvel établissement', icone: 'fa-plus', module: null, route: '/plateforme/etablissements/nouveau' },
+];
+
+const MENUS: Record<string, Lien[]> = { direction: DIRECTION, enseignant: ENSEIGNANT, parent: PARENT, eleve: ELEVE, plateforme: PLATEFORME };
+const RACINES = ['/direction', '/enseignant', '/parent', '/eleve', '/direction/cours', '/plateforme', '/plateforme/etablissements'];
 
 @Component({
   selector: 'mt-coque',
@@ -77,11 +83,12 @@ const RACINES = ['/direction', '/enseignant', '/parent', '/eleve', '/direction/c
   <div class="mt-topmob">
     <button type="button" class="mt-burger" aria-controls="mtSide" [attr.aria-expanded]="menuOuvert()" aria-label="Ouvrir le menu" (click)="basculerMenu()"><i class="fas fa-bars"></i></button>
     <a [routerLink]="base()" class="mt-side-brand"><span class="ic"><i class="fas fa-graduation-cap"></i></span><span class="nm">{{ session.etat()?.nomEtablissement }}</span></a>
-    <a class="mt-cloche-b ms-auto" href="/notifications" aria-label="Notifications"><i class="far fa-bell"></i>
-      @if (nonLues() > 0) { <b class="nb">{{ nonLues() > 99 ? '99+' : nonLues() }}</b> }</a>
+    @if (espace() !== 'plateforme') { <a class="mt-cloche-b ms-auto" href="/notifications" aria-label="Notifications"><i class="far fa-bell"></i>
+      @if (nonLues() > 0) { <b class="nb">{{ nonLues() > 99 ? '99+' : nonLues() }}</b> }</a> }
   </div>
   <div class="mt-side-voile" (click)="menuOuvert.set(false)"></div>
 
+  @if (espace() !== 'plateforme') {
   <div class="dropdown mt-cloche mt-cloche-fixe" data-menu>
     <button type="button" class="mt-cloche-b" (click)="basculerCloche()" [attr.aria-expanded]="clocheOuverte()"
             [attr.aria-label]="'Notifications' + (nonLues() > 0 ? ', ' + nonLues() + ' non lue(s)' : '')">
@@ -113,6 +120,7 @@ const RACINES = ['/direction', '/enseignant', '/parent', '/eleve', '/direction/c
       </div>
     }
   </div>
+  }
 
   <aside class="mt-side" id="mtSide" aria-label="Menu principal">
     <a [routerLink]="base()" class="mt-side-brand"><span class="ic"><i class="fas fa-graduation-cap"></i></span>
@@ -160,6 +168,7 @@ export class Coque {
   protected readonly session = inject(Session);
   /** Nom de l'établissement sous la marque, sauf s'il n'est pas encore renseigné (nom par défaut « Smart Academy »). */
   protected readonly sousTitre = computed(() => {
+    if (this.espace() === 'plateforme') return 'Plateforme';
     const nom = this.session.etat()?.nomEtablissement;
     return nom && nom !== 'Smart Academy' ? nom : 'Gestion scolaire';
   });
@@ -175,7 +184,7 @@ export class Coque {
   protected readonly notifsVisibles = computed(() => (this.panneau()?.notifications ?? []).filter(n => this.filtre() === 'tout' || (this.filtre() === 'nonlues' ? !n.lue : n.aTraiter)));
   protected readonly libEleves = computed(() => (this.session.etat()?.libEleve ?? 'Élève') + 's');
   protected readonly role = computed(() => ({
-    enseignant: 'Espace Enseignant', parent: 'Espace Parent', eleve: 'Espace ' + (this.session.etat()?.libEleve ?? 'Élève'),
+    enseignant: 'Espace Enseignant', parent: 'Espace Parent', plateforme: 'Back-office plateforme', eleve: 'Espace ' + (this.session.etat()?.libEleve ?? 'Élève'),
   } as Record<string, string>)[this.espace()] ?? (this.moi()?.admin ? 'Espace Direction' : 'Espace Administration'));
 
   protected readonly menu = computed(() => {
@@ -194,7 +203,10 @@ export class Coque {
   });
 
   constructor() {
-    this.http.get<Record<string, number>>('/web-api/badges').subscribe({ next: b => this.badges.set(b), error: () => {} });
+    // Pas de badges ni de notifications pour la plateforme (réservés aux établissements)
+    if (location.pathname.indexOf('/app/plateforme') !== 0) {
+      this.http.get<Record<string, number>>('/web-api/badges').subscribe({ next: b => this.badges.set(b), error: () => {} });
+    }
     // Le CSS d'origine ouvre le menu mobile avec une classe sur <body>
     effect(() => document.body.classList.toggle('mt-side-ouvert', this.menuOuvert()));
   }

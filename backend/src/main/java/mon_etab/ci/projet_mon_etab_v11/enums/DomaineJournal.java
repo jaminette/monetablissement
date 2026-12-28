@@ -10,7 +10,8 @@ public enum DomaineJournal {
     VIE_SCOLAIRE("Vie scolaire", "fa-scale-balanced"),
     PERSONNEL("Personnel et vacations", "fa-business-time"),
     PARAMETRES("Paramètres", "fa-gear"),
-    SYSTEME("Système", "fa-server");
+    SYSTEME("Système", "fa-server"),
+    PLATEFORME("Plateforme et établissements", "fa-building-columns");
 
     private final String libelle;
     private final String icone;

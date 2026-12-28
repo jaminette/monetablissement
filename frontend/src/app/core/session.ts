@@ -39,7 +39,7 @@ export class Session {
   }
 
   /** Espaces déjà passés en Angular : adresse de leur page d'accueil dans l'application. */
-  static readonly ESPACES_ANGULAR: Record<string, string> = { direction: '/direction', enseignant: '/enseignant', parent: '/parent', eleve: '/eleve' };
+  static readonly ESPACES_ANGULAR: Record<string, string> = { direction: '/direction', enseignant: '/enseignant', parent: '/parent', eleve: '/eleve', plateforme: '/plateforme' };
 
   /** Adresse de l'espace du rôle, pour ceux qui ne sont pas encore passés en Angular. */
   static espaceServeur(espace: string): string {

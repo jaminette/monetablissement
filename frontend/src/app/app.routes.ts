@@ -57,6 +57,19 @@ export const routes: Routes = [
     ],
   },
   {
+    path: 'plateforme',
+    canActivate: [espace('plateforme')],
+    loadComponent: () => import('./pages/direction/coque').then(m => m.Coque),
+    data: { espace: 'plateforme' },
+    children: [
+      { path: '', loadComponent: () => import('./pages/plateforme/tableau-de-bord').then(m => m.AccueilPlateforme), title: 'Plateforme · Smart Academy' },
+      { path: 'etablissements', loadComponent: () => import('./pages/plateforme/etablissements').then(m => m.EtablissementsPlateforme), title: 'Établissements · Smart Academy' },
+      { path: 'etablissements/nouveau', loadComponent: () => import('./pages/plateforme/etablissement-form').then(m => m.EtablissementPlateforme), title: 'Nouvel établissement · Smart Academy' },
+      { path: 'etablissements/:id', loadComponent: () => import('./pages/plateforme/etablissement-form').then(m => m.EtablissementPlateforme), title: 'Établissement · Smart Academy' },
+      { path: 'profil', loadComponent: () => import('./pages/direction/reglages/profil').then(m => m.Profil), data: { espace: 'plateforme' }, title: 'Mon profil · Smart Academy' },
+    ],
+  },
+  {
     path: 'enseignant',
     canActivate: [espace('enseignant')],
     loadComponent: () => import('./pages/direction/coque').then(m => m.Coque),

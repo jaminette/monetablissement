@@ -65,6 +65,9 @@ public class SessionWebController {
         Authentication auth;
         try {
             auth = authenticationManager.authenticate(UsernamePasswordAuthenticationToken.unauthenticated(email, id.motDePasse()));
+        } catch (org.springframework.security.authentication.LockedException e) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message",
+                    "L'accès de votre établissement est suspendu. Contactez l'équipe Smart Academy."));
         } catch (AuthenticationException e) {
             // L'échec est journalisé par JournalConnexions (événement publié par le gestionnaire d'authentification)
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "Adresse e-mail ou mot de passe incorrect."));

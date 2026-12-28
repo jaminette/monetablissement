@@ -1,0 +1,211 @@
+import { Component, computed, inject, input, signal } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
+import { FormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { Retour } from '../../core/retour';
+import { MontantPipe } from '../../core/montant';
+import { Creation, DetailEtablissement, MotDePasse, SaisieEtablissement, jour } from './modeles';
+
+interface Choix { valeur: string; libelle: string; }
+
+/** Fiche d'un établissement client : création (avec le compte du chef d'établissement), modification, suspension. */
+@Component({
+  selector: 'mt-plateforme-etablissement',
+  imports: [FormsModule, RouterLink, DecimalPipe, MontantPipe],
+  template: `
+<form (ngSubmit)="enregistrer()">
+<div class="mt-control"><div class="in">
+  <div class="mt-crumbs"><a routerLink="/plateforme/etablissements">Établissements</a><span class="sep">/</span><span class="cur">{{ titre() }}</span></div>
+  <div class="mt-actions ms-auto">
+    @if (detail(); as d) {
+      @if (d.etablissement.statut === 'ACTIF') {
+        <button type="button" class="mt-btn2" [disabled]="occupe()" (click)="suspendre()"><i class="fas fa-ban"></i>Suspendre</button>
+      } @else {
+        <button type="button" class="mt-btn2" [disabled]="occupe()" (click)="reactiver()"><i class="fas fa-circle-check"></i>Réactiver</button>
+      }
+    }
+    <a routerLink="/plateforme/etablissements" class="mt-btn2">Annuler</a>
+    <button type="submit" class="mt-btn" [disabled]="occupe() || !s()"><i class="fas fa-floppy-disk"></i>{{ id() ? 'Enregistrer' : 'Créer l\\'établissement' }}</button></div>
+</div></div>
+<main class="mt-page">
+  @if (s(); as s) {
+    <div class="mt-sheet">
+      <div class="mt-sheet-title"><span class="mt-av" style="background:var(--mt-pri)"><i class="fas fa-building-columns"></i></span>
+        <div><div class="mt-k">Établissement client</div><h1>{{ titre() }}</h1></div>
+        @if (detail(); as d) { <span class="mt-pill ms-auto" [class.ok]="d.etablissement.statut === 'ACTIF'" [class.late]="d.etablissement.statut === 'SUSPENDU'">{{ d.etablissement.statutLibelle }}</span> }</div>
+
+      @if (detail(); as d) {
+        @if (d.etablissement.statut === 'SUSPENDU') {
+          <div class="mt-alert late mb-3" role="status"><i class="fas fa-ban"></i>
+            <div><b>Accès suspendu depuis le {{ jour(d.etablissement.suspenduLe) }}.</b>
+              Personne ne peut se connecter à cet établissement ; ses données sont conservées.
+              @if (d.etablissement.motifSuspension) { <br>Motif : {{ d.etablissement.motifSuspension }} }</div></div>
+        }
+        <section class="mt-section"><h3><i class="fas fa-chart-simple"></i>Activité</h3>
+          <div class="mt-fields">
+            <div class="mt-field"><span class="mt-k">Élèves</span><div class="mt-t1">{{ d.etablissement.eleves | number }}</div></div>
+            <div class="mt-field"><span class="mt-k">Enseignants</span><div class="mt-t1">{{ d.etablissement.enseignants | number }}</div></div>
+            <div class="mt-field"><span class="mt-k">Parents</span><div class="mt-t1">{{ d.etablissement.parents | number }}</div></div>
+            <div class="mt-field"><span class="mt-k">Personnel administratif</span><div class="mt-t1">{{ d.etablissement.personnel | number }}</div></div>
+            <div class="mt-field"><span class="mt-k">Encaissé</span><div class="mt-t1">{{ d.etablissement.encaisse | montant: 'FCFA' }}</div></div>
+            <div class="mt-field"><span class="mt-k">Dernière activité</span><div class="mt-t1">{{ jour(d.etablissement.derniereActivite) }}</div></div>
+            <div class="mt-field"><span class="mt-k">Créé le</span><div class="mt-t1">{{ jour(d.etablissement.creeLe) }}</div></div>
+          </div></section>
+      }
+
+      <section class="mt-section"><h3><i class="fas fa-id-card"></i>Identité</h3>
+        <div class="mt-fields">
+          <div class="mt-field"><label for="nom">Nom de l'établissement <span class="req">*</span></label>
+            <input class="form-control" id="nom" name="nom" required maxlength="150" [(ngModel)]="s.nom"></div>
+          <div class="mt-field"><label for="code">Code</label>
+            <input class="form-control" id="code" name="code" maxlength="60" pattern="[a-z0-9]+(-[a-z0-9]+)*"
+                   [placeholder]="id() ? '' : 'Tiré du nom si vide'" [(ngModel)]="s.code">
+            <small class="mt-muted">Lettres minuscules, chiffres et tirets ; unique sur la plateforme.</small></div>
+          @if (!id()) {
+            <div class="mt-field"><label for="type">Type</label>
+              <select class="form-select" id="type" name="type" [(ngModel)]="s.type">
+                @for (t of types(); track t.valeur) { <option [value]="t.valeur">{{ t.libelle }}</option> }</select></div>
+          }
+          <div class="mt-field"><label for="ville">Ville</label>
+            <input class="form-control" id="ville" name="ville" [(ngModel)]="s.ville"></div>
+          <div class="mt-field"><label for="pays">Pays</label>
+            <input class="form-control" id="pays" name="pays" [(ngModel)]="s.pays"></div>
+          <div class="mt-field"><label for="telephone">Téléphone</label>
+            <input type="tel" class="form-control" id="telephone" name="telephone" placeholder="+225 07 00 00 00 00" [(ngModel)]="s.telephone"></div>
+          <div class="mt-field"><label for="email">E-mail de l'établissement</label>
+            <input type="email" class="form-control" id="email" name="email" [(ngModel)]="s.email"></div>
+        </div></section>
+
+      @if (!id()) {
+        <section class="mt-section"><h3><i class="fas fa-user-tie"></i>Chef d'établissement</h3>
+          <p class="mt-muted">Son compte Dirigeant est créé avec un mot de passe provisoire, affiché une seule fois après la création.</p>
+          <div class="mt-fields">
+            <div class="mt-field"><label for="dPrenom">Prénom <span class="req">*</span></label>
+              <input class="form-control" id="dPrenom" name="dirigeantPrenom" required maxlength="100" [(ngModel)]="s.dirigeantPrenom"></div>
+            <div class="mt-field"><label for="dNom">Nom <span class="req">*</span></label>
+              <input class="form-control" id="dNom" name="dirigeantNom" required maxlength="100" [(ngModel)]="s.dirigeantNom"></div>
+            <div class="mt-field"><label for="dEmail">E-mail de connexion <span class="req">*</span></label>
+              <input type="email" class="form-control" id="dEmail" name="dirigeantEmail" required [(ngModel)]="s.dirigeantEmail"></div>
+          </div></section>
+      } @else if (detail(); as d) {
+        <section class="mt-section"><h3><i class="fas fa-user-tie"></i>Comptes de direction</h3>
+          @for (c of d.direction; track c.id) {
+            <div class="d-flex align-items-center gap-3 mb-2">
+              <div class="grow"><div class="mt-t1">{{ c.nom }}</div><div class="mt-t2">{{ c.email }}</div></div>
+              <button type="button" class="mt-btn2 sm ms-auto" [disabled]="occupe()" (click)="nouveauMotDePasse(c.id, c.nom)"><i class="fas fa-key"></i>Nouveau mot de passe</button>
+            </div>
+          } @empty { <span class="mt-muted">Aucun compte de direction.</span> }
+        </section>
+      }
+    </div>
+  } @else { <div class="mt-chargement"><i class="fas fa-circle-notch fa-spin"></i></div> }
+</main>
+</form>
+@if (mdp(); as r) {
+  <div class="mt-mdp-provisoire" role="alertdialog" aria-labelledby="mtMdpTitre">
+    <div class="mt-alert ok"><i class="fas fa-key"></i>
+      <div><b id="mtMdpTitre">Mot de passe provisoire de {{ r.nom }}</b><br>
+        Identifiant : <b>{{ r.email }}</b><br>
+        Mot de passe : <code style="font-size:16px">{{ r.motDePasse }}</code><br>
+        <small>Notez-le et transmettez-le maintenant : il ne sera plus affiché. La personne pourra le changer depuis son profil.</small></div>
+      <button type="button" class="btn-close ms-auto" aria-label="Fermer" (click)="mdp.set(null)"></button></div>
+  </div>
+}`,
+  styles: [`.mt-mdp-provisoire { position: fixed; top: 76px; left: 50%; transform: translateX(-50%); z-index: 1080; width: min(560px, calc(100vw - 24px));
+    box-shadow: 0 18px 48px rgba(16,24,40,.22); border-radius: 12px; }
+    .mt-mdp-provisoire .mt-alert { margin: 0; align-items: flex-start; }
+    .grow { flex: 1; min-width: 0; }`],
+})
+export class EtablissementPlateforme {
+  readonly id = input<string>();
+  private readonly http = inject(HttpClient);
+  private readonly router = inject(Router);
+  private readonly retour = inject(Retour);
+  protected readonly s = signal<SaisieEtablissement | null>(null);
+  protected readonly detail = signal<DetailEtablissement | null>(null);
+  protected readonly types = signal<Choix[]>([]);
+  protected readonly occupe = signal(false);
+  protected readonly mdp = signal<MotDePasse | null>(null);
+  protected readonly titre = computed(() => this.detail()?.etablissement.nom ?? (this.id() ? 'Établissement' : 'Nouvel établissement'));
+  protected readonly jour = jour;
+
+  async ngOnInit() {
+    const passe = (history.state as { mdp?: MotDePasse } | null)?.mdp;
+    if (passe) {
+      this.mdp.set(passe);
+      history.replaceState({ ...history.state, mdp: undefined }, '');
+    }
+    try {
+      this.types.set(await firstValueFrom(this.http.get<Choix[]>('/web-api/plateforme/types')));
+      if (this.id()) {
+        await this.charger();
+      } else {
+        this.s.set({ nom: '', code: '', ville: '', pays: 'Côte d\'Ivoire', telephone: '', email: '', type: 'SECONDAIRE',
+          dirigeantPrenom: '', dirigeantNom: '', dirigeantEmail: '' });
+      }
+    } catch (err) {
+      this.retour.erreur(err);
+      this.router.navigateByUrl('/plateforme/etablissements');
+    }
+  }
+
+  private async charger() {
+    const d = await firstValueFrom(this.http.get<DetailEtablissement>(`/web-api/plateforme/etablissements/${this.id()}`));
+    this.detail.set(d);
+    const e = d.etablissement;
+    this.s.set({ nom: e.nom, code: e.code, ville: e.ville ?? '', pays: e.pays ?? '', telephone: e.telephone ?? '', email: e.email ?? '',
+      type: '', dirigeantPrenom: '', dirigeantNom: '', dirigeantEmail: '' });
+  }
+
+  protected async enregistrer() {
+    const saisie = this.s();
+    if (!saisie) return;
+    this.occupe.set(true);
+    try {
+      if (this.id()) {
+        await firstValueFrom(this.http.put(`/web-api/plateforme/etablissements/${this.id()}`, saisie));
+        this.retour.ok('Établissement enregistré.');
+        await this.charger();
+      } else {
+        const c = await firstValueFrom(this.http.post<Creation>('/web-api/plateforme/etablissements', saisie));
+        this.retour.ok(`${c.etablissement.nom} est créé.`);
+        // Le mot de passe provisoire s'affiche sur la fiche du nouvel établissement (passé par l'état de navigation)
+        await this.router.navigate(['/plateforme/etablissements', c.etablissement.id], { state: { mdp: c.dirigeant } });
+      }
+    } catch (err) { this.retour.erreur(err); } finally { this.occupe.set(false); }
+  }
+
+  protected async suspendre() {
+    const nom = this.detail()?.etablissement.nom ?? 'cet établissement';
+    const motif = await this.retour.demanderTexte('Suspendre l\'établissement',
+      `Plus personne ne pourra se connecter à ${nom} (direction, enseignants, parents, élèves) ; les sessions ouvertes seront fermées. Les données sont conservées.`,
+      'Motif (facultatif)', 'Suspendre', true);
+    if (motif === null) return;
+    await this.action(`/web-api/plateforme/etablissements/${this.id()}/suspendre`, { motif }, `${nom} est suspendu.`);
+  }
+
+  protected async reactiver() {
+    const nom = this.detail()?.etablissement.nom ?? 'cet établissement';
+    if (!await this.retour.confirmer('Réactiver l\'établissement', `Rouvrir l'accès à ${nom} ?`, 'Réactiver', 'fa-circle-check')) return;
+    await this.action(`/web-api/plateforme/etablissements/${this.id()}/reactiver`, {}, `${nom} est réactivé.`);
+  }
+
+  protected async nouveauMotDePasse(compte: number, nom: string) {
+    if (!await this.retour.confirmer('Nouveau mot de passe', `Créer un mot de passe provisoire pour ${nom} ? L'ancien ne fonctionnera plus.`, 'Créer', 'fa-key')) return;
+    this.occupe.set(true);
+    try {
+      this.mdp.set(await firstValueFrom(this.http.post<MotDePasse>(`/web-api/plateforme/etablissements/${this.id()}/direction/${compte}/mot-de-passe`, {})));
+    } catch (err) { this.retour.erreur(err); } finally { this.occupe.set(false); }
+  }
+
+  private async action(url: string, corps: object, message: string) {
+    this.occupe.set(true);
+    try {
+      await firstValueFrom(this.http.post(url, corps));
+      this.retour.ok(message);
+      await this.charger();
+    } catch (err) { this.retour.erreur(err); } finally { this.occupe.set(false); }
+  }
+}

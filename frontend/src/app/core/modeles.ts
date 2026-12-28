@@ -1,6 +1,6 @@
 export interface Moi {
   id: number; nomComplet: string; prenom: string; email: string; initiales: string;
-  role: string; roleLibelle: string; espace: 'direction' | 'enseignant' | 'parent' | 'eleve';
+  role: string; roleLibelle: string; espace: 'direction' | 'enseignant' | 'parent' | 'eleve' | 'plateforme';
   admin: boolean; droits: string[]; nonLues: number;
 }
 

@@ -35,6 +35,10 @@ body:has(.mt-shell[data-espace="parent"]) {
 body:has(.mt-shell[data-espace="eleve"]) {
   --mt-pri: #B34A07; --mt-pri-h: #8A3905; --mt-hover: #FDEDE2; --mt-infobg: #FDEDE2; --mt-infofg: #7A3305; --mt-pri-fonce: #5C2604;
   --bs-primary: #B34A07; --bs-primary-rgb: 179,74,7; --bs-link-color: #B34A07; --bs-link-hover-color: #8A3905; }
+/* Plateforme (back-office des établissements) : ardoise sombre, distincte des rôles d'un établissement */
+body:has(.mt-shell[data-espace="plateforme"]) {
+  --mt-pri: #334155; --mt-pri-h: #1E293B; --mt-hover: #EEF1F5; --mt-infobg: #EEF1F5; --mt-infofg: #1E293B; --mt-pri-fonce: #0F172A;
+  --bs-primary: #334155; --bs-primary-rgb: 51,65,85; --bs-link-color: #334155; --bs-link-hover-color: #1E293B; }
 
 /* ── Base ─────────────────────────────────────────────────────────────── */
 body.mt, body.mt-legacy { font-family: var(--mt-font) !important; font-size: 14px; color: var(--mt-text); background: var(--mt-page); }
