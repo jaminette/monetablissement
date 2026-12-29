@@ -3,6 +3,8 @@
 databases:
   - name: monetab-db
     databaseName: monetablissement
+    # Europe (Francfort) : le plus proche de l'Afrique de l'Ouest ; la base et le service doivent être dans la même région
+    region: frankfurt
     # Même version majeure que le client pg_dump de l'image (Dockerfile) : sauvegardes compatibles
     postgresMajorVersion: "17"
     plan: free
@@ -11,6 +13,7 @@ services:
   - type: web
     name: smart-academy
     runtime: docker
+    region: frankfurt
     plan: free
     healthCheckPath: /actuator/health
     envVars:
