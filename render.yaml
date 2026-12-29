@@ -3,6 +3,8 @@
 databases:
   - name: monetab-db
     databaseName: monetablissement
+    # Même version majeure que le client pg_dump de l'image (Dockerfile) : sauvegardes compatibles
+    postgresMajorVersion: "17"
     plan: free
 
 services:

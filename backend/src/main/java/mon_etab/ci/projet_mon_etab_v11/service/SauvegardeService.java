@@ -43,7 +43,8 @@ public class SauvegardeService {
     private final Path dossier;
     private final boolean auto;
     private final int conserver;
-    private final JournalService journal;
+    /** Paresseux : une sauvegarde peut précéder les migrations, avant que JPA (et donc le journal) existe. */
+    private final org.springframework.beans.factory.ObjectProvider<JournalService> journal;
 
     public SauvegardeService(@Value("${spring.datasource.url:}") String url,
                              @Value("${spring.datasource.username:}") String utilisateur,
@@ -52,7 +53,7 @@ public class SauvegardeService {
                              @Value("${app.sauvegarde.dossier:${user.home}/monetab-sauvegardes}") String dossier,
                              @Value("${app.sauvegarde.auto:false}") boolean auto,
                              @Value("${app.sauvegarde.conserver:14}") int conserver,
-                             JournalService journal) {
+                             org.springframework.beans.factory.ObjectProvider<JournalService> journal) {
         this.url = url;
         this.utilisateur = utilisateur;
         this.motDePasse = motDePasse;
@@ -95,11 +96,22 @@ public class SauvegardeService {
             sauvegarder();
         } catch (RuntimeException e) {
             log.error("Sauvegarde automatique impossible : {}", e.getMessage());
-            journal.noterPour(null, DomaineJournal.SYSTEME, "Échec de la sauvegarde automatique", e.getMessage());
+            journal.getObject().noterPour(null, DomaineJournal.SYSTEME, "Échec de la sauvegarde automatique", e.getMessage());
         }
     }
 
-    public synchronized Fichier sauvegarder() {
+    public Fichier sauvegarder() {
+        Fichier f = creer();
+        journal.getObject().noterPour(null, DomaineJournal.SYSTEME, "Sauvegarde de la base", f.nom() + " · " + f.tailleLisible());
+        return f;
+    }
+
+    /** Sauvegarde sans écrire au journal (avant les migrations, quand JPA n'est pas encore prêt). */
+    public Fichier sauvegarderSansJournal() {
+        return creer();
+    }
+
+    private synchronized Fichier creer() {
         Cible c = cible(url);
         if (c == null) {
             throw new IllegalStateException("Les sauvegardes ne fonctionnent qu'avec une base PostgreSQL.");
@@ -124,10 +136,10 @@ public class SauvegardeService {
                 Files.deleteIfExists(partiel);
                 throw new IllegalStateException("pg_dump a échoué : " + (sortie.length() > 300 ? sortie.substring(0, 300) : sortie));
             }
+            verifier(partiel);
             Files.move(partiel, cibleFichier, StandardCopyOption.ATOMIC_MOVE);
             Fichier f = fichier(cibleFichier);
             purger();
-            journal.noterPour(null, DomaineJournal.SYSTEME, "Sauvegarde de la base", nom + " · " + f.tailleLisible());
             log.info("Sauvegarde créée : {} ({})", cibleFichier, f.tailleLisible());
             return f;
         } catch (IOException e) {
@@ -136,6 +148,36 @@ public class SauvegardeService {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("Sauvegarde interrompue.", e);
+        }
+    }
+
+    /**
+     * Relit le fichier avec pg_restore --list : une sauvegarde tronquée ou corrompue est refusée au lieu d'être
+     * gardée (et de remplacer une bonne sauvegarde à la rotation).
+     */
+    private void verifier(Path fichier) throws IOException, InterruptedException {
+        String pgRestore = pgDump.replaceAll("pg_dump(\\.exe)?$", "pg_restore$1");
+        if (pgRestore.equals(pgDump)) {
+            return;
+        }
+        Process p;
+        try {
+            p = new ProcessBuilder(pgRestore, "--list", fichier.toString()).redirectErrorStream(true).start();
+        } catch (IOException e) {
+            log.warn("pg_restore introuvable : la sauvegarde n'est pas relue ({})", e.getMessage());
+            return;
+        }
+        String sortie = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        boolean fini = p.waitFor(5, TimeUnit.MINUTES);
+        if (fini && p.exitValue() != 0 && sortie.contains("unsupported version")) {
+            // pg_restore plus ancien que pg_dump : il ne sait pas relire le fichier, qui n'est pas en cause
+            log.warn("Sauvegarde non relue : pg_restore est plus ancien que pg_dump ({}).", sortie.trim());
+            return;
+        }
+        if (!fini || p.exitValue() != 0 || !sortie.contains("TABLE DATA")) {
+            p.destroyForcibly();
+            Files.deleteIfExists(fichier);
+            throw new IllegalStateException("La sauvegarde produite est illisible et n'a pas été gardée.");
         }
     }
 

@@ -19,7 +19,7 @@ import java.util.List;
  *   <li>PostgreSQL : retire les unicités devenues propres à chaque établissement (libellé d'année, code élève)
  *       et garantit qu'une adresse e-mail ne sert qu'à un seul compte sur toute la plateforme.</li>
  * </ol>
- * Hibernate ({@code ddl-auto=update}) a déjà ajouté la colonne {@code etablissement_id} quand ce code s'exécute.
+ * Flyway a déjà créé ou mis à niveau le schéma (colonne {@code etablissement_id} comprise) quand ce code s'exécute.
  */
 @Component
 @Slf4j
