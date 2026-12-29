@@ -62,7 +62,7 @@ public class PlateformeService {
 
     public record Compte(Long id, String nom, String email) {}
 
-    public record Detail(Ligne etablissement, List<Compte> direction) {}
+    public record Detail(Ligne etablissement, List<Compte> direction, String notes) {}
 
     public record Saisie(String nom, String code, String ville, String pays, String telephone, String email,
                          TypeEtablissement type, String dirigeantPrenom, String dirigeantNom, String dirigeantEmail,
@@ -95,7 +95,7 @@ public class PlateformeService {
             Ligne ligne = lignes().stream().filter(l -> l.id().equals(id)).findFirst()
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Établissement introuvable."));
             return new Detail(ligne, direction(id).stream()
-                    .map(u -> new Compte(u.getId(), nomComplet(u), u.getEmail())).toList());
+                    .map(u -> new Compte(u.getId(), nomComplet(u), u.getEmail())).toList(), trouver(id).getNotesInternes());
         });
     }
 
@@ -263,6 +263,46 @@ public class PlateformeService {
             journal.noter(DomaineJournal.PLATEFORME, "Mot de passe provisoire d'un chef d'établissement",
                     nomComplet(d) + " (" + d.getEmail() + ") · " + trouver(etablissement).getNom());
             return new MotDePasse(nomComplet(d), d.getEmail(), mdp);
+        });
+    }
+
+    /** Compte de direction supplémentaire (adjoint, intendant…), avec un mot de passe provisoire. */
+    public MotDePasse ajouterDirection(Long etablissement, String prenom, String nom, String email) {
+        String p = obligatoire(prenom, "Le prénom est obligatoire.");
+        String n = obligatoire(nom, "Le nom est obligatoire.");
+        String mail = obligatoire(email, "L'e-mail est obligatoire.").toLowerCase(Locale.ROOT);
+        if (!EMAIL.matcher(mail).matches()) {
+            throw new IllegalArgumentException("L'e-mail n'est pas valide.");
+        }
+        String nomEtab = execution.enPlateforme(() -> {
+            if (utilisateurs.findByEmail(mail).isPresent()) {
+                throw new IllegalArgumentException("L'e-mail " + mail + " est déjà utilisé par un compte de la plateforme.");
+            }
+            return trouver(etablissement).getNom();
+        });
+        String mdp = PersonnelService.motDePasseProvisoire();
+        execution.executer(etablissement, () -> {
+            dirigeants.save(Dirigeant.builder().prenom(p).nom(n).email(mail)
+                    .motDePasse(passwordEncoder.encode(mdp)).role(UserRole.ADMIN).build());
+            journal.noter(DomaineJournal.COMPTES, "Compte de direction créé par la plateforme", p + " " + n + " (" + mail + ")");
+        });
+        execution.enPlateforme(() -> {
+            journal.noter(DomaineJournal.PLATEFORME, "Compte de direction ajouté", p + " " + n + " (" + mail + ") · " + nomEtab);
+            return null;
+        });
+        return new MotDePasse(p + " " + n, mail, mdp);
+    }
+
+    public String enregistrerNotes(Long id, String notes) {
+        String t = texte(notes);
+        if (t != null && t.length() > 4000) {
+            throw new IllegalArgumentException("Les notes comptent 4 000 caractères au plus.");
+        }
+        return execution.enPlateforme(() -> {
+            Etablissement e = trouver(id);
+            e.setNotesInternes(t);
+            etablissements.save(e);
+            return t;
         });
     }
 

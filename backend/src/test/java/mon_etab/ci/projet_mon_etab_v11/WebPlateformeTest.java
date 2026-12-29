@@ -310,4 +310,104 @@ class WebPlateformeTest {
                 .getResponse().getStatus()).isEqualTo(404);
         assertThat(lire(mvc.perform(get("/web-api/direction/abonnement").session(autre.session())).andReturn()).get("factures").size()).isZero();
     }
+
+    @Test
+    void pilotageJournalAdministrateursRelancesEtExports() throws Exception {
+        Connexion p = plateforme();
+        long fid = lire(mvc.perform(p.avec(post("/web-api/plateforme/formules"))
+                .content("{\"nom\":\"Pilotage\",\"prixMensuel\":40000}")).andReturn()).get("id").asLong();
+        long etab = lire(mvc.perform(p.avec(post("/web-api/plateforme/etablissements")).content("""
+                {"nom":"Lycée Pilote","email":"contact@pilote.ci","dirigeantPrenom":"Awa","dirigeantNom":"Koné","dirigeantEmail":"direction@pilote.ci"}"""))
+                .andReturn()).at("/etablissement/id").asLong();
+        mvc.perform(p.avec(put("/web-api/plateforme/etablissements/" + etab + "/abonnement"))
+                .content("{\"formuleId\":%d,\"periodicite\":\"MENSUEL\",\"dateDebut\":\"%s\"}".formatted(fid, java.time.LocalDate.now().minusDays(40)))).andReturn();
+        JsonNode fs = lire(mvc.perform(get("/web-api/plateforme/factures").param("etablissement", "" + etab).session(p.session())).andReturn());
+        long enRetard = java.util.stream.StreamSupport.stream(fs.spliterator(), false)
+                .filter(x -> x.get("statut").asText().equals("EN_RETARD")).findFirst().orElseThrow().get("id").asLong();
+
+        // Tableau de bord : revenu récurrent, 12 mois, échéances, activité de la plateforme
+        JsonNode t = lire(mvc.perform(get("/web-api/plateforme/tableau").session(p.session())).andReturn());
+        assertThat(t.get("revenuMensuel").asLong()).isGreaterThanOrEqualTo(40000);
+        assertThat(t.get("revenus").size()).isEqualTo(12);
+        assertThat(t.get("echeances").size()).isGreaterThan(0);
+        assertThat(t.get("activite").toString()).contains("Établissement créé");
+
+        // Relance : impossible sans serveur d'e-mail, puis envoyée à la direction et à l'adresse de l'établissement
+        String relance = "/web-api/plateforme/factures/" + enRetard + "/relancer";
+        assertThat(mvc.perform(p.avec(post(relance))).andReturn().getResponse().getStatus()).isEqualTo(400);
+        org.mockito.Mockito.when(mail.disponible()).thenReturn(true);
+        org.mockito.Mockito.when(mail.envoyer(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.anyString())).thenReturn(true);
+        try {
+            JsonNode r = lire(mvc.perform(p.avec(post(relance))).andReturn());
+            assertThat(r.get("envois").asInt()).isEqualTo(2);
+            org.mockito.Mockito.verify(mail).envoyer(org.mockito.ArgumentMatchers.eq("direction@pilote.ci"),
+                    org.mockito.ArgumentMatchers.startsWith("Facture en retard"), org.mockito.ArgumentMatchers.anyString());
+            assertThat(lire(mvc.perform(get("/web-api/plateforme/factures/" + enRetard).session(p.session())).andReturn())
+                    .get("relanceeLe").isNull()).isFalse();
+            assertThat(lire(mvc.perform(p.avec(post("/web-api/plateforme/factures/relancer-retards"))).andReturn()).get("factures").asInt())
+                    .isGreaterThanOrEqualTo(1);
+        } finally {
+            org.mockito.Mockito.reset(mail);
+        }
+
+        // Journal : actions de la plateforme seulement, pas celles des établissements
+        String du = java.time.LocalDate.now().minusDays(1).toString(), au = java.time.LocalDate.now().toString();
+        JsonNode j = lire(mvc.perform(get("/web-api/plateforme/journal").param("du", du).param("au", au).session(p.session())).andReturn());
+        assertThat(j.get("lignes").toString()).contains("Relance de facture").contains("Établissement créé")
+                .doesNotContain("Compte du chef d'établissement créé par la plateforme");
+        MvcResult csv = mvc.perform(get("/web-api/plateforme/journal/export.csv").param("du", du).param("au", au).session(p.session())).andReturn();
+        assertThat(csv.getResponse().getContentType()).startsWith("text/csv");
+        assertThat(csv.getResponse().getContentAsString(StandardCharsets.UTF_8)).contains("Relance de facture");
+
+        // Exports
+        assertThat(mvc.perform(get("/web-api/plateforme/etablissements/export.csv").session(p.session())).andReturn()
+                .getResponse().getContentAsString(StandardCharsets.UTF_8)).contains("Lycée Pilote;lycee-pilote");
+        assertThat(mvc.perform(get("/web-api/plateforme/factures/export.csv").session(p.session())).andReturn()
+                .getResponse().getContentAsString(StandardCharsets.UTF_8)).contains("Lycée Pilote").contains("En retard");
+
+        // Compte de direction supplémentaire, e-mail unique, connexion possible
+        String dir = "/web-api/plateforme/etablissements/" + etab + "/direction";
+        JsonNode adj = lire(mvc.perform(p.avec(post(dir)).content("{\"prenom\":\"Issa\",\"nom\":\"Traoré\",\"email\":\"adjoint@pilote.ci\"}")).andReturn());
+        assertThat(mvc.perform(p.avec(post(dir)).content("{\"prenom\":\"X\",\"nom\":\"Y\",\"email\":\"adjoint@pilote.ci\"}")).andReturn()
+                .getResponse().getStatus()).isEqualTo(400);
+        assertThat(connexion("adjoint@pilote.ci", adj.get("motDePasse").asText()).statut()).isEqualTo(200);
+
+        // Notes internes
+        mvc.perform(p.avec(put("/web-api/plateforme/etablissements/" + etab + "/notes")).content("{\"notes\":\"Contrat signé le 12/09\"}")).andReturn();
+        JsonNode detail = lire(mvc.perform(get("/web-api/plateforme/etablissements/" + etab).session(p.session())).andReturn());
+        assertThat(detail.get("notes").asText()).isEqualTo("Contrat signé le 12/09");
+        assertThat(detail.get("direction").size()).isEqualTo(2);
+
+        // Administrateurs : ajout, connexion, nouveau mot de passe, retrait (pas soi-même)
+        JsonNode admins = lire(mvc.perform(get("/web-api/plateforme/administrateurs").session(p.session())).andReturn());
+        long moi = java.util.stream.StreamSupport.stream(admins.spliterator(), false).filter(a -> a.get("moi").asBoolean()).findFirst().orElseThrow().get("id").asLong();
+        JsonNode nouvel = lire(mvc.perform(p.avec(post("/web-api/plateforme/administrateurs"))
+                .content("{\"prenom\":\"Mariam\",\"nom\":\"Sy\",\"email\":\"mariam@smart-academy.ci\"}")).andReturn());
+        Connexion m = connexion("mariam@smart-academy.ci", nouvel.get("motDePasse").asText());
+        assertThat(m.statut()).isEqualTo(200);
+        assertThat(mvc.perform(get("/web-api/plateforme/tableau").session(m.session())).andReturn().getResponse().getStatus()).isEqualTo(200);
+        long idMariam = java.util.stream.StreamSupport.stream(lire(mvc.perform(get("/web-api/plateforme/administrateurs").session(p.session())).andReturn()).spliterator(), false)
+                .filter(a -> a.get("email").asText().equals("mariam@smart-academy.ci")).findFirst().orElseThrow().get("id").asLong();
+        assertThat(mvc.perform(p.avec(delete("/web-api/plateforme/administrateurs/" + moi))).andReturn().getResponse().getStatus()).isEqualTo(400);
+        assertThat(lire(mvc.perform(p.avec(post("/web-api/plateforme/administrateurs/" + idMariam + "/mot-de-passe"))).andReturn())
+                .get("motDePasse").asText()).isNotBlank();
+        assertThat(mvc.perform(p.avec(delete("/web-api/plateforme/administrateurs/" + idMariam))).andReturn().getResponse().getStatus()).isEqualTo(204);
+        assertThat(connexion("mariam@smart-academy.ci", nouvel.get("motDePasse").asText()).statut()).isNotEqualTo(200);
+
+        // Les factures de cet établissement sont soldées : les totaux vérifiés par les autres tests ne bougent pas
+        mvc.perform(p.avec(post("/web-api/plateforme/etablissements/" + etab + "/abonnement/resilier"))).andReturn();
+        for (JsonNode f : lire(mvc.perform(get("/web-api/plateforme/factures").param("etablissement", "" + etab).session(p.session())).andReturn())) {
+            if (f.get("reste").asLong() > 0) {
+                mvc.perform(p.avec(post("/web-api/plateforme/factures/" + f.get("id").asLong() + "/paiements"))
+                        .content("{\"montant\":%d,\"mode\":\"VIREMENT\"}".formatted(f.get("reste").asLong()))).andReturn();
+            }
+        }
+
+        // Rien de tout cela pour un chef d'établissement
+        Connexion d = connexion("admin@gmail.com", "123456");
+        for (String u : new String[]{"/web-api/plateforme/tableau", "/web-api/plateforme/administrateurs", "/web-api/plateforme/etablissements/export.csv"}) {
+            assertThat(mvc.perform(get(u).session(d.session())).andReturn().getResponse().getStatus()).as(u).isEqualTo(403);
+        }
+    }
 }

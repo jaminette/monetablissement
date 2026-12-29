@@ -23,6 +23,10 @@ public class PlateformeWebController {
     private final mon_etab.ci.projet_mon_etab_v11.config.etablissement.ExecutionEtablissement execution;
     private final mon_etab.ci.projet_mon_etab_v11.service.ComptesPaydunyaService comptesPaydunya;
     private final mon_etab.ci.projet_mon_etab_v11.service.FacturationService facturation;
+    private final mon_etab.ci.projet_mon_etab_v11.service.PilotagePlateformeService pilotage;
+
+    private static final java.time.format.DateTimeFormatter JOUR = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final java.time.format.DateTimeFormatter HEURE = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
 
     public record Choix(String valeur, String libelle) {}
 
@@ -193,5 +197,133 @@ public class PlateformeWebController {
     @PostMapping("/etablissements/{id}/direction/{compte}/mot-de-passe")
     public PlateformeService.MotDePasse motDePasse(@PathVariable Long id, @PathVariable Long compte) {
         return plateforme.motDePasseDirection(id, compte);
+    }
+
+    // ── Pilotage : tableau de bord, journal, administrateurs ─────────────────────────────────
+
+    @GetMapping("/tableau")
+    public mon_etab.ci.projet_mon_etab_v11.service.PilotagePlateformeService.Tableau tableau() {
+        return pilotage.tableau();
+    }
+
+    @GetMapping("/journal")
+    public mon_etab.ci.projet_mon_etab_v11.service.PilotagePlateformeService.Journal journal(
+            @RequestParam @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate du,
+            @RequestParam @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate au,
+            @RequestParam(required = false) String q) {
+        return pilotage.journal(du, au, q);
+    }
+
+    @GetMapping("/journal/export.csv")
+    public org.springframework.http.ResponseEntity<byte[]> exportJournal(
+            @RequestParam @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate du,
+            @RequestParam @org.springframework.format.annotation.DateTimeFormat(iso = org.springframework.format.annotation.DateTimeFormat.ISO.DATE) java.time.LocalDate au,
+            @RequestParam(required = false) String q) {
+        StringBuilder csv = new StringBuilder("\uFEFFDate;Auteur;Nom;Domaine;Action;Détail;Adresse IP\r\n");
+        for (var j : pilotage.exportJournal(du, au, q)) {
+            ligne(csv, j.quand().format(HEURE), j.auteur(), j.nomAuteur(), j.domaine(), j.action(), j.detail(), j.ip());
+        }
+        return csv(csv, "journal-plateforme-" + du + "-" + au + ".csv");
+    }
+
+    @GetMapping("/administrateurs")
+    public List<mon_etab.ci.projet_mon_etab_v11.service.PilotagePlateformeService.Administrateur> administrateurs() {
+        return pilotage.administrateurs();
+    }
+
+    @PostMapping("/administrateurs")
+    @ResponseStatus(HttpStatus.CREATED)
+    public PlateformeService.MotDePasse ajouterAdministrateur(@RequestBody Map<String, String> c) {
+        return pilotage.ajouterAdministrateur(c.get("prenom"), c.get("nom"), c.get("email"));
+    }
+
+    @PostMapping("/administrateurs/{id}/mot-de-passe")
+    public PlateformeService.MotDePasse motDePasseAdministrateur(@PathVariable Long id) {
+        return pilotage.motDePasseAdministrateur(id);
+    }
+
+    @DeleteMapping("/administrateurs/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void retirerAdministrateur(@PathVariable Long id) {
+        pilotage.retirerAdministrateur(id);
+    }
+
+    // ── Fiche établissement : direction, notes ──────────────────────────────────────────────
+
+    @PostMapping("/etablissements/{id}/direction")
+    @ResponseStatus(HttpStatus.CREATED)
+    public PlateformeService.MotDePasse ajouterDirection(@PathVariable Long id, @RequestBody Map<String, String> c) {
+        return plateforme.ajouterDirection(id, c.get("prenom"), c.get("nom"), c.get("email"));
+    }
+
+    @PutMapping("/etablissements/{id}/notes")
+    public Map<String, String> notes(@PathVariable Long id, @RequestBody Map<String, String> c) {
+        String n = plateforme.enregistrerNotes(id, c.get("notes"));
+        return java.util.Collections.singletonMap("notes", n);
+    }
+
+    // ── Relances et exports ─────────────────────────────────────────────────────────────────
+
+    @PostMapping("/factures/{id}/relancer")
+    public FacturationService.Relance relancer(@PathVariable Long id) {
+        return facturation.relancer(id);
+    }
+
+    @PostMapping("/factures/relancer-retards")
+    public FacturationService.Relance relancerRetards() {
+        return facturation.relancerRetards();
+    }
+
+    @GetMapping("/etablissements/export.csv")
+    public org.springframework.http.ResponseEntity<byte[]> exportEtablissements() {
+        StringBuilder csv = new StringBuilder("\uFEFFÉtablissement;Code;Ville;Pays;Téléphone;E-mail;État;Chef d'établissement;E-mail du chef;"
+                + "Élèves;Enseignants;Parents;Personnel;Formule;Périodicité;Dû (FCFA);En retard (FCFA);Créé le;Dernière activité\r\n");
+        for (var e : plateforme.synthese().liste()) {
+            ligne(csv, e.nom(), e.code(), e.ville(), e.pays(), e.telephone(), e.email(), e.statutLibelle(), e.dirigeant(), e.dirigeantEmail(),
+                    e.eleves(), e.enseignants(), e.parents(), e.personnel(), e.formule(), e.periodicite(), e.du(), e.enRetard(),
+                    e.creeLe() == null ? null : e.creeLe().format(JOUR), e.derniereActivite() == null ? null : e.derniereActivite().format(JOUR));
+        }
+        return csv(csv, "etablissements-" + java.time.LocalDate.now() + ".csv");
+    }
+
+    @GetMapping("/factures/export.csv")
+    public org.springframework.http.ResponseEntity<byte[]> exportFactures() {
+        StringBuilder csv = new StringBuilder("\uFEFFNuméro;Établissement;Libellé;Début;Fin;Montant (FCFA);Payé (FCFA);Reste (FCFA);"
+                + "Émise le;Échéance;État;Jours de retard\r\n");
+        for (var f : facturation.factures(null)) {
+            ligne(csv, f.numero(), f.etablissement(), f.libelle(), f.periodeDebut().format(JOUR), f.periodeFin().format(JOUR),
+                    f.montant(), f.paye(), f.reste(), f.emiseLe().format(JOUR), f.echeance().format(JOUR), f.statutLibelle(), f.joursRetard());
+        }
+        return csv(csv, "factures-" + java.time.LocalDate.now() + ".csv");
+    }
+
+    private static void ligne(StringBuilder csv, Object... champs) {
+        for (int i = 0; i < champs.length; i++) {
+            if (i > 0) {
+                csv.append(';');
+            }
+            csv.append(champ(champs[i] == null ? null : String.valueOf(champs[i])));
+        }
+        csv.append("\r\n");
+    }
+
+    /** Champ CSV : point-virgule et guillemets neutralisés, formules de tableur désamorcées. */
+    static String champ(String s) {
+        if (s == null) {
+            return "";
+        }
+        String t = s.replace("\r", " ").replace("\n", " ");
+        if (!t.isEmpty() && "=+-@".indexOf(t.charAt(0)) >= 0 && !t.matches("-?\\d+")) {
+            t = "'" + t;
+        }
+        return t.contains(";") || t.contains("\"") ? "\"" + t.replace("\"", "\"\"") + "\"" : t;
+    }
+
+    private static org.springframework.http.ResponseEntity<byte[]> csv(StringBuilder csv, String nom) {
+        return org.springframework.http.ResponseEntity.ok()
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION,
+                        org.springframework.http.ContentDisposition.attachment().filename(nom).build().toString())
+                .contentType(new org.springframework.http.MediaType("text", "csv", java.nio.charset.StandardCharsets.UTF_8))
+                .body(csv.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 }

@@ -8,7 +8,9 @@ import { Retour } from '../../core/retour';
 import { MontantPipe } from '../../core/montant';
 import { AbonnementEtablissement } from './abonnement-etablissement';
 import { PaydunyaEtablissement } from './paydunya-etablissement';
-import { Choix, Creation, DetailEtablissement, Formule, MotDePasse, SaisieEtablissement, jour } from './modeles';
+import { Choix, Creation, DetailEtablissement, Formule, MotDePasse, SaisieEtablissement, depuis, jour } from './modeles';
+
+type Onglet = 'apercu' | 'identite' | 'abonnement' | 'paiement' | 'direction' | 'notes';
 
 /** Fiche d'un établissement client : création (avec le compte du chef d'établissement), modification, suspension. */
 @Component({
@@ -26,8 +28,10 @@ import { Choix, Creation, DetailEtablissement, Formule, MotDePasse, SaisieEtabli
         <button type="button" class="mt-btn2" [disabled]="occupe()" (click)="reactiver()"><i class="fas fa-circle-check"></i>Réactiver</button>
       }
     }
-    <a routerLink="/plateforme/etablissements" class="mt-btn2">Annuler</a>
-    <button type="submit" class="mt-btn" [disabled]="occupe() || !s()"><i class="fas fa-floppy-disk"></i>{{ id() ? 'Enregistrer' : 'Créer l\\'établissement' }}</button></div>
+    <a routerLink="/plateforme/etablissements" class="mt-btn2">{{ !id() || onglet() === 'identite' ? 'Annuler' : 'Fermer' }}</a>
+    @if (!id() || onglet() === 'identite') {
+      <button type="submit" class="mt-btn" [disabled]="occupe() || !s()"><i class="fas fa-floppy-disk"></i>{{ id() ? 'Enregistrer' : 'Créer l\\'établissement' }}</button>
+    }</div>
 </div></div>
 <main class="mt-page">
   @if (s(); as s) {
@@ -44,18 +48,111 @@ import { Choix, Creation, DetailEtablissement, Formule, MotDePasse, SaisieEtabli
               Personne ne peut se connecter à cet établissement ; ses données sont conservées.
               @if (d.etablissement.motifSuspension) { <br>Motif : {{ d.etablissement.motifSuspension }} }</div></div>
         }
-        <section class="mt-section"><h3><i class="fas fa-chart-simple"></i>Activité</h3>
-          <div class="mt-fields">
-            <div class="mt-field"><span class="mt-k">Élèves</span><div class="mt-t1">{{ d.etablissement.eleves | number }}</div></div>
-            <div class="mt-field"><span class="mt-k">Enseignants</span><div class="mt-t1">{{ d.etablissement.enseignants | number }}</div></div>
-            <div class="mt-field"><span class="mt-k">Parents</span><div class="mt-t1">{{ d.etablissement.parents | number }}</div></div>
-            <div class="mt-field"><span class="mt-k">Personnel administratif</span><div class="mt-t1">{{ d.etablissement.personnel | number }}</div></div>
-            <div class="mt-field"><span class="mt-k">Encaissé</span><div class="mt-t1">{{ d.etablissement.encaisse | montant: 'FCFA' }}</div></div>
-            <div class="mt-field"><span class="mt-k">Dernière activité</span><div class="mt-t1">{{ jour(d.etablissement.derniereActivite) }}</div></div>
-            <div class="mt-field"><span class="mt-k">Créé le</span><div class="mt-t1">{{ jour(d.etablissement.creeLe) }}</div></div>
-          </div></section>
-      }
+        <nav class="mt-onglets" role="tablist" aria-label="Rubriques de la fiche">
+          @for (o of onglets; track o.v) {
+            <button type="button" role="tab" [class.on]="onglet() === o.v" [attr.aria-selected]="onglet() === o.v" (click)="onglet.set(o.v)">
+              <i class="fas" [class]="o.i"></i>{{ o.l }}
+              @if (o.v === 'direction') { <span class="nb">{{ d.direction.length }}</span> }
+              @if (o.v === 'abonnement' && d.etablissement.enRetard) { <span class="nb late">!</span> }
+              @if (o.v === 'notes' && d.notes) { <span class="nb">•</span> }
+            </button>
+          }
+        </nav>
 
+        @switch (onglet()) {
+          @case ('apercu') {
+            <div class="mt-resume-etab">
+              <div><div class="k">Élèves</div><div class="v">{{ d.etablissement.eleves | number }}</div></div>
+              <div><div class="k">Enseignants</div><div class="v">{{ d.etablissement.enseignants | number }}</div></div>
+              <div><div class="k">Parents</div><div class="v">{{ d.etablissement.parents | number }}</div></div>
+              <div><div class="k">Personnel administratif</div><div class="v">{{ d.etablissement.personnel | number }}</div></div>
+              <div><div class="k">Encaissé (scolarité)</div><div class="v" [title]="d.etablissement.encaisse | montant: 'FCFA'">{{ d.etablissement.encaisse | montant }}</div></div>
+              <div><div class="k">Dû à la plateforme</div><div class="v" [class.late]="d.etablissement.enRetard > 0">{{ d.etablissement.du | montant }}</div></div>
+            </div>
+            <section class="mt-section"><h3><i class="fas fa-circle-info"></i>En bref</h3>
+              <div class="mt-fields">
+                <div class="mt-field"><span class="mt-k">Abonnement</span><div class="mt-t1">
+                  @if (d.etablissement.formule) { {{ d.etablissement.formule }} · {{ d.etablissement.periodicite }} } @else { <span class="mt-pill warn">Aucun</span> }</div></div>
+                <div class="mt-field"><span class="mt-k">Paiements</span><div class="mt-t1">
+                  @if (d.etablissement.enRetard) { <span class="mt-pill late">{{ d.etablissement.enRetard | montant: 'FCFA' }} en retard · {{ d.etablissement.joursRetard }} j</span> }
+                  @else if (d.etablissement.du) { À jour · {{ d.etablissement.du | montant: 'FCFA' }} à venir } @else { À jour }</div></div>
+                <div class="mt-field"><span class="mt-k">Chef d'établissement</span><div class="mt-t1">{{ d.etablissement.dirigeant || '—' }}</div>
+                  @if (d.etablissement.dirigeantEmail) { <div class="mt-t2">{{ d.etablissement.dirigeantEmail }}</div> }</div>
+                <div class="mt-field"><span class="mt-k">Contact</span><div class="mt-t1">{{ d.etablissement.telephone || '—' }}</div>
+                  @if (d.etablissement.email) { <div class="mt-t2"><a [href]="'mailto:' + d.etablissement.email">{{ d.etablissement.email }}</a></div> }</div>
+                <div class="mt-field"><span class="mt-k">Ville</span><div class="mt-t1">{{ d.etablissement.ville || '—' }}{{ d.etablissement.pays ? ', ' + d.etablissement.pays : '' }}</div></div>
+                <div class="mt-field"><span class="mt-k">Dernière activité</span><div class="mt-t1">{{ depuis(d.etablissement.derniereActivite) }}</div></div>
+                <div class="mt-field"><span class="mt-k">Client depuis le</span><div class="mt-t1">{{ jour(d.etablissement.creeLe) }}</div></div>
+              </div></section>
+            @if (d.notes) {
+              <section class="mt-section"><h3><i class="fas fa-note-sticky"></i>Notes internes</h3>
+                <p class="mb-0" style="white-space:pre-line">{{ d.notes }}</p></section>
+            }
+          }
+          @case ('identite') {
+            <section class="mt-section"><h3><i class="fas fa-id-card"></i>Identité</h3>
+              <div class="mt-fields">
+                <div class="mt-field"><label for="nom">Nom de l'établissement <span class="req">*</span></label>
+                  <input class="form-control" id="nom" name="nom" required maxlength="150" [(ngModel)]="s.nom"></div>
+                <div class="mt-field"><label for="code">Code</label>
+                  <input class="form-control" id="code" name="code" maxlength="60" pattern="[a-z0-9]+(-[a-z0-9]+)*"
+                         [placeholder]="id() ? '' : 'Tiré du nom si vide'" [(ngModel)]="s.code">
+                  <small class="mt-muted">Lettres minuscules, chiffres et tirets ; unique sur la plateforme.</small></div>
+                @if (!id()) {
+                  <div class="mt-field"><label for="type">Type</label>
+                    <select class="form-select" id="type" name="type" [(ngModel)]="s.type">
+                      @for (t of types(); track t.valeur) { <option [value]="t.valeur">{{ t.libelle }}</option> }</select></div>
+                }
+                <div class="mt-field"><label for="ville">Ville</label>
+                  <input class="form-control" id="ville" name="ville" [(ngModel)]="s.ville"></div>
+                <div class="mt-field"><label for="pays">Pays</label>
+                  <input class="form-control" id="pays" name="pays" [(ngModel)]="s.pays"></div>
+                <div class="mt-field"><label for="telephone">Téléphone</label>
+                  <input type="tel" class="form-control" id="telephone" name="telephone" placeholder="+225 07 00 00 00 00" [(ngModel)]="s.telephone"></div>
+                <div class="mt-field"><label for="email">E-mail de l'établissement</label>
+                  <input type="email" class="form-control" id="email" name="email" [(ngModel)]="s.email"></div>
+              </div></section>
+
+          }
+          @case ('abonnement') { <mt-abonnement-etablissement [etablissement]="d.etablissement.id + ''" /> }
+          @case ('paiement') { <mt-paydunya-etablissement [etablissement]="d.etablissement.id + ''" /> }
+          @case ('direction') {
+            <section class="mt-section mb-4"><h3><i class="fas fa-user-tie"></i>Comptes de direction</h3>
+              <p class="mt-muted">Ces comptes ouvrent l'espace Direction de l'établissement. La plateforme ne voit pas ses données ; elle peut seulement créer un compte ou donner un mot de passe provisoire.</p>
+              @for (c of d.direction; track c.id) {
+                <div class="d-flex align-items-center gap-3 mb-2">
+                  <span class="mt-av" style="background:var(--mt-pri)">{{ initiales(c.nom) }}</span>
+                  <div class="grow"><div class="mt-t1">{{ c.nom }}</div><div class="mt-t2">{{ c.email }}</div></div>
+                  <button type="button" class="mt-btn2 sm ms-auto" [disabled]="occupe()" (click)="nouveauMotDePasse(c.id, c.nom)"><i class="fas fa-key"></i>Nouveau mot de passe</button>
+                </div>
+              } @empty { <div class="mt-alert warn mb-2"><i class="fas fa-triangle-exclamation"></i><div>Aucun compte de direction : personne ne peut administrer cet établissement.</div></div> }
+            </section>
+            <section class="mt-section"><h3><i class="fas fa-user-plus"></i>Ajouter un compte de direction</h3>
+              <div class="mt-fields">
+                <div class="mt-field"><label for="nPrenom">Prénom <span class="req">*</span></label>
+                  <input class="form-control" id="nPrenom" maxlength="100" [(ngModel)]="nouveau.prenom" [ngModelOptions]="{ standalone: true }"></div>
+                <div class="mt-field"><label for="nNom">Nom <span class="req">*</span></label>
+                  <input class="form-control" id="nNom" maxlength="100" [(ngModel)]="nouveau.nom" [ngModelOptions]="{ standalone: true }"></div>
+                <div class="mt-field"><label for="nEmail">E-mail de connexion <span class="req">*</span></label>
+                  <input type="email" class="form-control" id="nEmail" [(ngModel)]="nouveau.email" [ngModelOptions]="{ standalone: true }"></div>
+              </div>
+              <button type="button" class="mt-btn sm mt-2" [disabled]="occupe() || !nouveau.prenom.trim() || !nouveau.nom.trim() || !nouveau.email.trim()" (click)="ajouterDirection()">
+                <i class="fas fa-plus"></i>Créer le compte</button>
+            </section>
+          }
+          @case ('notes') {
+            <section class="mt-section"><h3><i class="fas fa-note-sticky"></i>Notes internes</h3>
+              <p class="mt-muted">Suivi commercial, contacts, engagements : visibles seulement par les administrateurs de la plateforme.</p>
+              <textarea class="form-control" rows="10" maxlength="4000" [(ngModel)]="notes" [ngModelOptions]="{ standalone: true }"
+                        placeholder="Ex. : contrat signé le 12/09, interlocuteur comptable M. Koné, relance prévue fin du mois…"></textarea>
+              <div class="d-flex align-items-center gap-2 mt-2">
+                <span class="mt-t2">{{ notes.length }} / 4 000</span>
+                <button type="button" class="mt-btn sm ms-auto" [disabled]="occupe() || notes === (d.notes ?? '')" (click)="enregistrerNotes()"><i class="fas fa-floppy-disk"></i>Enregistrer les notes</button>
+              </div>
+            </section>
+          }
+        }
+      } @else {
       <section class="mt-section"><h3><i class="fas fa-id-card"></i>Identité</h3>
         <div class="mt-fields">
           <div class="mt-field"><label for="nom">Nom de l'établissement <span class="req">*</span></label>
@@ -104,17 +201,7 @@ import { Choix, Creation, DetailEtablissement, Formule, MotDePasse, SaisieEtabli
                   <option value="MENSUEL">Mensuel</option><option value="TRIMESTRIEL">Trimestriel</option><option value="ANNUEL">Annuel</option></select></div>
             }
           </div></section>
-      } @else if (detail(); as d) {
-        <section class="mt-section"><h3><i class="fas fa-user-tie"></i>Comptes de direction</h3>
-          @for (c of d.direction; track c.id) {
-            <div class="d-flex align-items-center gap-3 mb-2">
-              <div class="grow"><div class="mt-t1">{{ c.nom }}</div><div class="mt-t2">{{ c.email }}</div></div>
-              <button type="button" class="mt-btn2 sm ms-auto" [disabled]="occupe()" (click)="nouveauMotDePasse(c.id, c.nom)"><i class="fas fa-key"></i>Nouveau mot de passe</button>
-            </div>
-          } @empty { <span class="mt-muted">Aucun compte de direction.</span> }
-        </section>
-        <mt-abonnement-etablissement [etablissement]="d.etablissement.id + ''" />
-        <mt-paydunya-etablissement [etablissement]="d.etablissement.id + ''" />
+      }
       }
     </div>
   } @else { <div class="mt-chargement"><i class="fas fa-circle-notch fa-spin"></i></div> }
@@ -137,6 +224,8 @@ import { Choix, Creation, DetailEtablissement, Formule, MotDePasse, SaisieEtabli
 })
 export class EtablissementPlateforme {
   readonly id = input<string>();
+  /** Rubrique ouverte d'emblée (paramètre « onglet » de l'adresse). */
+  readonly ongletInitial = input<string>(undefined, { alias: 'onglet' });
   private readonly http = inject(HttpClient);
   private readonly router = inject(Router);
   private readonly retour = inject(Retour);
@@ -148,9 +237,19 @@ export class EtablissementPlateforme {
   protected readonly mdp = signal<MotDePasse | null>(null);
   protected readonly titre = computed(() => this.detail()?.etablissement.nom ?? (this.id() ? 'Établissement' : 'Nouvel établissement'));
   protected readonly jour = jour;
+  protected readonly depuis = depuis;
   protected readonly origine = location.origin;
+  protected readonly onglet = signal<Onglet>('apercu');
+  protected readonly onglets: { v: Onglet; l: string; i: string }[] = [
+    { v: 'apercu', l: 'Aperçu', i: 'fa-gauge' }, { v: 'identite', l: 'Identité', i: 'fa-id-card' },
+    { v: 'abonnement', l: 'Abonnement et factures', i: 'fa-file-invoice-dollar' }, { v: 'paiement', l: 'Paiement en ligne', i: 'fa-credit-card' },
+    { v: 'direction', l: 'Direction', i: 'fa-user-tie' }, { v: 'notes', l: 'Notes internes', i: 'fa-note-sticky' }];
+  protected nouveau = { prenom: '', nom: '', email: '' };
+  protected notes = '';
 
   async ngOnInit() {
+    const o = this.ongletInitial();
+    if (o && this.onglets.some(x => x.v === o)) this.onglet.set(o as Onglet);
     const passe = (history.state as { mdp?: MotDePasse } | null)?.mdp;
     if (passe) {
       this.mdp.set(passe);
@@ -174,6 +273,7 @@ export class EtablissementPlateforme {
   private async charger() {
     const d = await firstValueFrom(this.http.get<DetailEtablissement>(`/web-api/plateforme/etablissements/${this.id()}`));
     this.detail.set(d);
+    this.notes = d.notes ?? '';
     const e = d.etablissement;
     this.s.set({ nom: e.nom, code: e.code, ville: e.ville ?? '', pays: e.pays ?? '', telephone: e.telephone ?? '', email: e.email ?? '',
       type: null, dirigeantPrenom: '', dirigeantNom: '', dirigeantEmail: '', formuleId: null, periodicite: null });
@@ -218,6 +318,29 @@ export class EtablissementPlateforme {
     try {
       this.mdp.set(await firstValueFrom(this.http.post<MotDePasse>(`/web-api/plateforme/etablissements/${this.id()}/direction/${compte}/mot-de-passe`, {})));
     } catch (err) { this.retour.erreur(err); } finally { this.occupe.set(false); }
+  }
+
+  protected async ajouterDirection() {
+    this.occupe.set(true);
+    try {
+      this.mdp.set(await firstValueFrom(this.http.post<MotDePasse>(`/web-api/plateforme/etablissements/${this.id()}/direction`, this.nouveau)));
+      this.nouveau = { prenom: '', nom: '', email: '' };
+      this.retour.ok('Compte de direction créé.');
+      await this.charger();
+    } catch (err) { this.retour.erreur(err); } finally { this.occupe.set(false); }
+  }
+
+  protected async enregistrerNotes() {
+    this.occupe.set(true);
+    try {
+      await firstValueFrom(this.http.put(`/web-api/plateforme/etablissements/${this.id()}/notes`, { notes: this.notes }));
+      this.retour.ok('Notes enregistrées.');
+      await this.charger();
+    } catch (err) { this.retour.erreur(err); } finally { this.occupe.set(false); }
+  }
+
+  protected initiales(nom: string) {
+    return nom.split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0].toUpperCase()).join('');
   }
 
   private async action(url: string, corps: object, message: string) {

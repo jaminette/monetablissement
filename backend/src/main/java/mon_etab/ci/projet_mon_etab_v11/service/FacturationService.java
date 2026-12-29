@@ -88,7 +88,13 @@ public class FacturationService {
     public record FactureVue(Long id, String numero, Long etablissementId, String etablissement, String libelle,
                              LocalDate periodeDebut, LocalDate periodeFin, long montant, long paye, long reste,
                              LocalDate emiseLe, LocalDate echeance, long joursRetard, String statut, String statutLibelle,
-                             String motifAnnulation, List<PaiementVue> paiements) {}
+                             String motifAnnulation, List<PaiementVue> paiements, LocalDateTime relanceeLe) {}
+
+    /** Résultat d'une relance : factures relancées et e-mails partis. */
+    public record Relance(int factures, int envois) {}
+
+    /** Objet de l'avis envoyé à la direction d'un établissement. */
+    enum Avis { NOUVELLE, RAPPEL, RETARD }
 
     public record SaisiePaiement(Long montant, LocalDate date, ModePaiement mode, String reference, String note) {}
 
@@ -225,7 +231,7 @@ public class FacturationService {
             return n;
         });
         if (!emises.isEmpty() && mail.disponible()) {
-            java.util.concurrent.CompletableFuture.runAsync(() -> emises.forEach(id -> prevenir(id, false)));
+            java.util.concurrent.CompletableFuture.runAsync(() -> emises.forEach(id -> prevenir(id, Avis.NOUVELLE)));
         }
         return total;
     }
@@ -239,32 +245,94 @@ public class FacturationService {
                 LocalDate hier = LocalDate.now().minusDays(1);
                 List<Long> retards = execution.enPlateforme(() -> factures.findAll().stream()
                         .filter(f -> !f.isAnnulee() && f.getEcheance().equals(hier) && f.paye() < f.getMontant()).map(Facture::getId).toList());
-                retards.forEach(id -> prevenir(id, true));
+                retards.forEach(id -> prevenir(id, Avis.RETARD));
             }
         } catch (RuntimeException e) {
             org.slf4j.LoggerFactory.getLogger(FacturationService.class).warn("Facturation quotidienne : {}", e.getMessage());
         }
     }
 
-    /** Prévient la direction de l'établissement (et son adresse e-mail) d'une facture émise ou en retard. */
-    void prevenir(Long id, boolean retard) {
+    /** Prévient la direction de l'établissement (et son adresse e-mail) d'une facture ; renvoie le nombre d'e-mails partis. */
+    int prevenir(Long id, Avis avis) {
         try {
             FactureVue f = facture(id);
             List<String> a = new ArrayList<>(jdbc.queryForList(
                     "select email from utilisateur where etablissement_id = ? and role = 'ADMIN'", String.class, f.etablissementId()));
             jdbc.queryForList("select email from etablissements where id = ? and email is not null", String.class, f.etablissementId())
                     .forEach(e -> { if (!a.contains(e)) a.add(e); });
-            String sujet = (retard ? "Facture en retard " : "Nouvelle facture ") + f.numero() + " · " + emetteur().nom();
-            String texte = "Bonjour,\n\n"
-                    + (retard ? "La facture " + f.numero() + " est arrivée à échéance le " + JOUR.format(f.echeance()) + " sans être soldée."
-                              : "Une nouvelle facture d'abonnement a été émise pour " + f.etablissement() + ".")
+            String sujet = switch (avis) {
+                case NOUVELLE -> "Nouvelle facture ";
+                case RAPPEL -> "Rappel : facture ";
+                case RETARD -> "Facture en retard ";
+            } + f.numero() + " · " + emetteur().nom();
+            String intro = switch (avis) {
+                case NOUVELLE -> "Une nouvelle facture d'abonnement a été émise pour " + f.etablissement() + ".";
+                case RAPPEL -> "Pour rappel, la facture " + f.numero() + " arrive à échéance le " + JOUR.format(f.echeance()) + ".";
+                case RETARD -> "La facture " + f.numero() + " est arrivée à échéance le " + JOUR.format(f.echeance()) + " sans être soldée.";
+            };
+            String texte = "Bonjour,\n\n" + intro
                     + "\n\n" + f.libelle() + "\nMontant : " + f.montant() + " FCFA\nReste à payer : " + f.reste() + " FCFA"
                     + "\nÉchéance : " + JOUR.format(f.echeance())
                     + "\n\nLa facture se télécharge dans votre espace Direction, rubrique « Abonnement ».\n\n" + emetteur().nom();
-            a.forEach(dest -> mail.envoyer(dest, sujet, texte));
+            int n = 0;
+            for (String dest : a) {
+                if (mail.envoyer(dest, sujet, texte)) {
+                    n++;
+                }
+            }
+            return n;
         } catch (RuntimeException e) {
             org.slf4j.LoggerFactory.getLogger(FacturationService.class).warn("Facture {} : e-mail non envoyé ({})", id, e.getMessage());
+            return 0;
         }
+    }
+
+    /** Relance à la main d'une facture ouverte (rappel avant l'échéance, avis de retard après). */
+    public Relance relancer(Long id) {
+        if (!mail.disponible()) {
+            throw new IllegalArgumentException("Aucun serveur d'e-mail n'est configuré : la relance ne peut pas partir.");
+        }
+        FactureVue f = facture(id);
+        if (f.reste() <= 0) {
+            throw new IllegalArgumentException("La facture " + f.numero() + " n'a plus rien à payer.");
+        }
+        int n = prevenir(id, Statut.EN_RETARD.name().equals(f.statut()) ? Avis.RETARD : Avis.RAPPEL);
+        if (n == 0) {
+            throw new IllegalArgumentException("Aucun e-mail n'est parti : l'établissement n'a pas d'adresse ou l'envoi a échoué.");
+        }
+        noterRelance(List.of(id), f.numero() + " · " + f.etablissement() + " · " + n + " e-mail(s)");
+        return new Relance(1, n);
+    }
+
+    /** Relance toutes les factures en retard. */
+    public Relance relancerRetards() {
+        if (!mail.disponible()) {
+            throw new IllegalArgumentException("Aucun serveur d'e-mail n'est configuré : la relance ne peut pas partir.");
+        }
+        List<Long> retards = factures(null).stream().filter(f -> Statut.EN_RETARD.name().equals(f.statut())).map(FactureVue::id).toList();
+        int envois = 0;
+        List<Long> relancees = new ArrayList<>();
+        for (Long id : retards) {
+            int n = prevenir(id, Avis.RETARD);
+            if (n > 0) {
+                envois += n;
+                relancees.add(id);
+            }
+        }
+        if (!relancees.isEmpty()) {
+            noterRelance(relancees, relancees.size() + " facture(s) en retard · " + envois + " e-mail(s)");
+        }
+        return new Relance(relancees.size(), envois);
+    }
+
+    private void noterRelance(List<Long> ids, String detail) {
+        execution.enPlateforme(() -> {
+            LocalDateTime maintenant = LocalDateTime.now();
+            factures.findAllById(ids).forEach(x -> x.setRelanceeLe(maintenant));
+            factures.flush();
+            journal.noter(DomaineJournal.PLATEFORME, "Relance de facture", detail);
+            return null;
+        });
     }
 
     public List<FactureVue> factures(Long etablissement) {
@@ -426,7 +494,7 @@ public class FacturationService {
                 f.getPeriodeDebut(), f.getPeriodeFin(), f.getMontant(), paye, f.isAnnulee() ? 0 : Math.max(0, f.getMontant() - paye),
                 f.getEmiseLe(), f.getEcheance(), retard, s.name(), s.getLibelle(), f.getMotifAnnulation(),
                 f.getPaiements().stream().map(p -> new PaiementVue(p.getId(), p.getRecu(), p.getMontant(), p.getDate(), p.getMode().name(),
-                        p.getMode().getLibelle(), p.getReference(), p.getNote(), p.getEnregistrePar())).toList());
+                        p.getMode().getLibelle(), p.getReference(), p.getNote(), p.getEnregistrePar())).toList(), f.getRelanceeLe());
     }
 
     private static String texte(String v) {

@@ -71,6 +71,8 @@ export const routes: Routes = [
       { path: 'formules', loadComponent: () => import('./pages/plateforme/formules').then(m => m.FormulesPlateforme), title: 'Formules · Smart Academy' },
       { path: 'sauvegardes', loadComponent: () => import('./pages/direction/reglages/sauvegardes').then(m => m.Sauvegardes),
         data: { api: '/web-api/plateforme/sauvegardes', telechargement: '/web-api/plateforme/sauvegardes/' }, title: 'Sauvegardes · Smart Academy' },
+      { path: 'journal', loadComponent: () => import('./pages/plateforme/journal-plateforme').then(m => m.JournalPlateformePage), title: 'Journal de la plateforme · Smart Academy' },
+      { path: 'administrateurs', loadComponent: () => import('./pages/plateforme/administrateurs').then(m => m.AdministrateursPlateforme), title: 'Administrateurs · Smart Academy' },
       { path: 'profil', loadComponent: () => import('./pages/direction/reglages/profil').then(m => m.Profil), data: { espace: 'plateforme' }, title: 'Mon profil · Smart Academy' },
     ],
   },

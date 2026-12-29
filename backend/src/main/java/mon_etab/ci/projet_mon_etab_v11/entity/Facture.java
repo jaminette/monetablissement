@@ -55,6 +55,9 @@ public class Facture {
 
     private LocalDateTime annuleeLe;
 
+    /** Dernière relance envoyée à la main. */
+    private LocalDateTime relanceeLe;
+
     @OneToMany(mappedBy = "facture", cascade = CascadeType.ALL)
     @OrderBy("date asc, id asc")
     @Builder.Default

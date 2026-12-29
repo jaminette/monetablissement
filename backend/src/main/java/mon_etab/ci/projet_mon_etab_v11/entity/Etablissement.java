@@ -48,6 +48,10 @@ public class Etablissement {
 
     private LocalDateTime creeLe;
 
+    /** Notes internes de la plateforme (suivi commercial, contacts) : jamais montrées à l'établissement. */
+    @Column(length = 4000)
+    private String notesInternes;
+
     @PrePersist
     void dater() {
         if (creeLe == null) {

@@ -5,7 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { Retour } from '../../core/retour';
 import { MontantPipe } from '../../core/montant';
 import { PaiementFacture } from './paiement-facture';
-import { Abonnement, Choix, Facture, Formule, jour, pastilleFacture } from './modeles';
+import { Abonnement, Choix, Facture, Formule, Relance, depuis, jour, pastilleFacture } from './modeles';
 
 /** Bloc « Abonnement et factures » de la fiche d'un établissement (dans le formulaire de la fiche : pas de <form> ici). */
 @Component({
@@ -75,11 +75,13 @@ import { Abonnement, Choix, Facture, Formule, jour, pastilleFacture } from './mo
             <td class="mt-num">{{ f.reste ? (f.reste | montant: 'FCFA') : '—' }}</td>
             <td>{{ jour(f.echeance) }}</td>
             <td><span class="mt-pill {{ pastille(f.statut) }}" [title]="f.motifAnnulation ?? ''">{{ f.statutLibelle }}{{ f.joursRetard ? ' · ' + f.joursRetard + ' j' : '' }}</span>
+              @if (f.relanceeLe && f.reste) { <span class="mt-t2 d-block"><i class="fas fa-paper-plane"></i> Relancée {{ depuis(f.relanceeLe) }}</span> }
               @for (p of f.paiements; track p.id) { <a class="mt-t2 d-block" [href]="'/web-api/plateforme/factures/' + f.id + '/paiements/' + p.id + '/recu'" target="_blank" rel="noopener"><i class="fas fa-receipt"></i> {{ p.recu }} · {{ p.montant | montant: 'FCFA' }} · {{ p.modeLibelle }} · {{ jour(p.date) }}</a> }</td>
             <td class="act">
               <a class="mt-ib" [href]="'/web-api/plateforme/factures/' + f.id + '/pdf'" target="_blank" rel="noopener" title="Facture PDF" aria-label="Facture PDF"><i class="fas fa-file-pdf"></i></a>
               @if (f.reste) {
                 <button type="button" class="mt-ib" title="Enregistrer un paiement" aria-label="Enregistrer un paiement" (click)="aPayer.set(f)"><i class="fas fa-money-bill-wave"></i></button>
+                <button type="button" class="mt-ib" [disabled]="occupe()" [title]="f.statut === 'EN_RETARD' ? 'Envoyer un avis de retard' : 'Envoyer un rappel'" aria-label="Relancer par e-mail" (click)="relancer(f)"><i class="fas fa-paper-plane"></i></button>
                 @if (!f.paiements.length) {
                   <button type="button" class="mt-ib" title="Annuler la facture" aria-label="Annuler la facture" (click)="annuler(f)"><i class="fas fa-ban"></i></button>
                 }
@@ -108,6 +110,7 @@ export class AbonnementEtablissement {
   protected readonly occupe = signal(false);
   protected readonly aPayer = signal<Facture | null>(null);
   protected readonly jour = jour;
+  protected readonly depuis = depuis;
   protected readonly pastille = pastilleFacture;
   protected e: { formuleId: number | null; periodicite: string; dateDebut: string } = { formuleId: null, periodicite: 'MENSUEL', dateDebut: '' };
 
@@ -153,6 +156,19 @@ export class AbonnementEtablissement {
     try {
       await firstValueFrom(this.http.post(`/web-api/plateforme/etablissements/${this.etablissement()}/abonnement/resilier`, {}));
       this.retour.ok('Abonnement résilié.');
+      await this.charger();
+    } catch (err) { this.retour.erreur(err); } finally { this.occupe.set(false); }
+  }
+
+  protected async relancer(f: Facture) {
+    const retard = f.statut === 'EN_RETARD';
+    if (!await this.retour.confirmer(retard ? 'Avis de retard' : 'Rappel de facture',
+      `Envoyer par e-mail ${retard ? 'un avis de retard' : 'un rappel'} pour la facture ${f.numero} à la direction de l'établissement ?`,
+      'Envoyer', 'fa-paper-plane')) return;
+    this.occupe.set(true);
+    try {
+      const r = await firstValueFrom(this.http.post<Relance>(`/web-api/plateforme/factures/${f.id}/relancer`, {}));
+      this.retour.ok(`Relance envoyée · ${r.envois} e-mail(s).`);
       await this.charger();
     } catch (err) { this.retour.erreur(err); } finally { this.occupe.set(false); }
   }

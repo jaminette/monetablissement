@@ -14,7 +14,7 @@ export interface Synthese {
 }
 
 export interface CompteDirection { id: number; nom: string; email: string; }
-export interface DetailEtablissement { etablissement: EtablissementLigne; direction: CompteDirection[]; }
+export interface DetailEtablissement { etablissement: EtablissementLigne; direction: CompteDirection[]; notes: string | null; }
 export interface MotDePasse { nom: string; email: string; motDePasse: string; }
 export interface Creation { etablissement: EtablissementLigne; dirigeant: MotDePasse; }
 
@@ -44,7 +44,7 @@ export interface Facture {
   id: number; numero: string; etablissementId: number; etablissement: string; libelle: string;
   periodeDebut: string; periodeFin: string; montant: number; paye: number; reste: number;
   emiseLe: string; echeance: string; joursRetard: number; statut: StatutFacture; statutLibelle: string;
-  motifAnnulation: string | null; paiements: PaiementFacture[];
+  motifAnnulation: string | null; paiements: PaiementFacture[]; relanceeLe: string | null;
 }
 
 /** Classe de pastille pour l'état d'une facture. */
@@ -57,4 +57,32 @@ export function jour(iso: string | null): string {
   if (!iso) return '—';
   const [a, m, j] = iso.slice(0, 10).split('-');
   return `${j}/${m}/${a}`;
+}
+
+export interface Relance { factures: number; envois: number; }
+
+export interface Tableau {
+  revenuMensuel: number; factureMois: number; encaisseMois: number; encaisseMoisPrecedent: number; recouvrement: number;
+  revenus: { mois: string; facture: number; encaisse: number }[];
+  echeances: { id: number; numero: string; etablissementId: number; etablissement: string; reste: number; echeance: string; jours: number; statut: StatutFacture }[];
+  activite: { quand: string; auteur: string; action: string; detail: string | null; icone: string }[];
+}
+
+export interface LigneJournal {
+  quand: string; auteur: string; nomAuteur: string | null; domaine: string; icone: string; action: string; detail: string | null; ip: string | null;
+}
+export interface JournalPlateforme { total: number; lignes: LigneJournal[]; echecs24h: Record<string, number>; }
+
+export interface Administrateur { id: number; nom: string; email: string; moi: boolean; derniereConnexion: string | null; }
+
+/** « 2026-12-28T10:15:00 » → « il y a 3 h », « hier », « le 12/11/2026 ». */
+export function depuis(iso: string | null): string {
+  if (!iso) return '—';
+  const ecart = (Date.now() - new Date(iso).getTime()) / 60000;
+  if (ecart < 1) return 'à l\'instant';
+  if (ecart < 60) return `il y a ${Math.floor(ecart)} min`;
+  if (ecart < 1440) return `il y a ${Math.floor(ecart / 60)} h`;
+  if (ecart < 2880) return 'hier';
+  if (ecart < 10080) return `il y a ${Math.floor(ecart / 1440)} jours`;
+  return 'le ' + jour(iso);
 }
